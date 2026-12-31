@@ -1,0 +1,30 @@
+name: Daily Escalation loot update
+on:
+  schedule:
+    # 08:05 UTC daily, just after the 08:00 UTC Escalation reset.
+    # GitHub cron can run a few minutes late; that is fine.
+    - cron: "5 8 * * *"
+    # Second try at 08:35 UTC in case ProtoTrack publishes late.
+    - cron: "35 8 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: escalation-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch today's Escalation rotation from ProtoTrack
+        run: python3 scripts/update_escalation.py
+      - name: Commit if the rotation changed
+        run: |
+          if git diff --quiet -- escalation.json; then
+            echo "Rotation unchanged, nothing to commit."
+            exit 0
+          fi
+          git config user.name "escalation-bot"
+          git config user.email "actions@github.com"
+          git add escalation.json
+          git commit -m "Daily Escalation loot $(date -u +%F)"
+          git push
