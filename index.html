@@ -20,6 +20,12 @@ main{max-width:1100px;margin:auto;padding:18px}
 .controls{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px}
 input,select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font:inherit}
 input[type=search]{flex:1;min-width:220px}
+.searchwrap{position:relative;flex:1;min-width:min(320px,100%)}.searchwrap input{width:100%}
+#search-suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel2);border:1px solid var(--accent);border-radius:12px;overflow:hidden;z-index:20;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+#search-suggest button{display:flex;justify-content:space-between;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:12px 14px;text-align:left}
+#search-suggest button:last-child{border-bottom:0}#search-suggest button:hover,#search-suggest button.active{background:var(--panel)}
+#search-suggest .kind{color:var(--accent2);font-size:13px;white-space:nowrap}
+#search-count{flex-basis:100%;margin:0;color:var(--accent2);font-weight:650}.matchwhy{color:var(--good);font-size:14px;margin:6px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;color:var(--text);width:100%}
 .card:hover{border-color:var(--accent)}
@@ -116,7 +122,7 @@ details.expand .body{white-space:pre-wrap;margin-top:14px;line-height:1.75}
 </div></nav>
 <main>
 <div class="controls" id="controls">
-<input type="search" id="q" placeholder="Search build, gear set, exotic, weapon, talent, code…" aria-label="Search builds">
+<div class="searchwrap"><input type="search" id="q" placeholder="Search Striker, Coyote, Memento, Lexington, Turmoil…" aria-label="Search builds by gear set, exotic, named item, weapon or talent" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-suggest"><div id="search-suggest" class="hidden" role="listbox"></div></div><p id="search-count" aria-live="polite"></p>
 <select id="fcat" aria-label="Category"><option value="">All categories</option></select>
 <select id="fmode" aria-label="Game mode"><option value="">All modes</option></select>
 <select id="fsort" aria-label="Sort builds"><option value="tier">Sort: Meta tier</option><option value="saved">Sort: Saved first</option><option value="name">Sort: Name</option></select><div class="filterchips" id="filter-chips" aria-label="Quick filters"></div>
@@ -196,8 +202,54 @@ const ESC_FALLBACK={
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function code(name){let h=2166136261;for(const c of name){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const A="0123456789ABCDEFGHJKMNPQRSTVWXYZ";let s="";for(let i=0;i<6;i++){s=A[h%32]+s;h=Math.floor(h/32)}return "D2-"+s}
-DATA.builds.forEach(b=>{b.slug=slug(b.name);b.code=code(b.name);
- b.hay=(b.name+" "+b.category+" "+b.mode+" "+b.gear+" "+b.exotic+" "+b.talents+" "+b.weapons+" "+b.code+" "+b.slug).toLowerCase()});
+DATA.builds.forEach(b=>{b.slug=slug(b.name);b.code=code(b.name)});
+/* ---- Search: structured equipped + alternate gear/exotics/named/weapons/talents ---- */
+const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/['’]/g,"").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+function editDist(a,b){if(Math.abs(a.length-b.length)>2)return 9;let prev=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[b.length]}
+function tokenScore(q,tok){if(!q||!tok)return 0;if(tok===q)return 10;if(tok.startsWith(q))return 8;if(q.length>=3&&tok.includes(q))return 6;if(q.length>=5&&tok[0]===q[0]&&Math.abs(tok.length-q.length)<=2&&editDist(q,tok)<=(q.length>=8?2:1))return 4;return 0}
+function fieldScore(q,field){const n=field.n;if(!n)return 0;let sc=0;if(n.includes(q))sc=12;
+ for(const qt of q.split(" ")){let best=0;for(const tok of (field.toks||n.split(" "))){const v=tokenScore(qt,tok);if(v>best){best=v;if(best===10)break}}if(!best)return 0;sc+=best}
+ return sc*field.w}
+function cleanItem(x){return String(x||"").replace(/\s*\(exotic\)\s*$/i,"").trim()}
+function searchFields(b){
+ const F=[];const add=(label,text,w,kind)=>{text=cleanItem(text);if(text){const n=norm(text);F.push({label,text,n,toks:[...new Set(n.split(" "))],w,kind:kind||label})}};
+ add("Build",b.name,3,"Build");add("Code",b.code+" "+b.slug,3,"Code");add("Category",b.category+" "+b.mode+" "+b.metaRole,1.5,"Mode / role");
+ const seen=new Set();
+ const addGear=(gear,proto)=>{String(gear||"").split("\n").forEach(line=>{
+   const m=line.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads):\s*(.+)$/);
+   if(m){const item=cleanItem(m[2].split(/\s+—\s+/)[0]);const key=m[1]+norm(item);if(!seen.has(key)){seen.add(key);add("Equipped "+m[1],item,3,"Equipped gear");
+     const par=item.match(/^(.+?)\s*\((.+)\)$/);if(par){add("Equipped "+m[1],par[1],3,"Named item");add("Equipped "+m[1],par[2],3,"Gear set / brand")}}}
+   else if(/^(Brand|Gear|Set):/i.test(line)||/\balt\b/i.test(line)){add("Alternate / set bonus",line.replace(/^(Brand|Gear|Set):\s*/i,""),1.6,"Alternate gear")}
+ })};
+ addGear(b.gear);if(b.proto)addGear(b.proto.gear,true);
+ String(b.exotic||"").split("\n").forEach(x=>{if(!/^none\b/i.test(x.trim()))add("Exotic",x.split("(")[0],3.2,"Exotic")});
+ const addTalents=t=>String(t||"").split("\n").forEach(line=>{const main=line.replace(/^(Chest|Backpack|Other):\s*/i,"").split("(")[0];add("Talent",main,3,"Talent");
+   const alt=line.match(/alt:\s*([^);]+)/i);if(alt)add("Alternate talent",alt[1],1.8,"Alternate talent")});
+ addTalents(b.talents);if(b.proto)addTalents(b.proto.talents);
+ const addWeapons=w=>String(w||"").split("\n").forEach(line=>{const m=line.match(/^(Primary|Secondary|Sidearm|Skills|Specialization):\s*(.+)$/i);
+   if(m){let item=m[2].split("(")[0].split(",")[0].replace(/striker (drone|shield)/gi,"").replace(/\s*\+\s*$/,"").trim();add(m[1],item,3,m[1]==="Skills"?"Skill":m[1]==="Specialization"?"Specialization":"Weapon");
+     const alt=line.match(/alt:\s*([^);]+)/i);if(alt)add("Alternate "+m[1],alt[1],1.8,"Alternate weapon")}});
+ addWeapons(b.weapons);if(b.proto)addWeapons(b.proto.weapons);
+ /* Full text as low-weight fallback so named pieces mentioned anywhere still match. */
+ add("Mentioned in build",[b.gear,b.talents,b.weapons,b.basis].join(" "),0.45,"Mentioned / alternate");
+ return F}
+DATA.builds.forEach(b=>{b._fields=searchFields(b);b.hay=b._fields.map(f=>f.n).join(" ")});
+function searchScore(b,rawQ){const q=norm(String(rawQ||"").replace(/^#/,""));if(!q)return{score:1,why:[]};
+ let total=0;const why=[];
+ for(const qt of q.split(" ")){let best=0,bestF=null;
+   for(const f of b._fields){const sc=fieldScore(qt,f);if(sc>best){best=sc;bestF=f}}
+   if(!best)return{score:0,why:[]};total+=best;if(bestF&&!why.includes(bestF.label+": "+bestF.text))why.push(bestF.label+": "+(bestF.text.length>90?bestF.text.slice(0,90)+"…":bestF.text))}
+ const phrase=Math.max(0,...b._fields.map(f=>f.n.includes(q)?18*f.w:0));return{score:total+phrase,why:why.slice(0,3)}}
+const SEARCH_VOCAB=(()=>{const map=new Map();
+ const put=(label,kind,slug)=>{label=cleanItem(label).replace(/\s+/g," ").trim();if(!label||label.length<3||label.length>48)return;
+   const key=norm(label);if(!key)return;let v=map.get(key);if(!v){v={label,kind,n:key,builds:new Set()};map.set(key,v)}v.builds.add(slug)};
+ DATA.builds.forEach(b=>b._fields.forEach(f=>{if(f.w>=3&&f.kind!=="Build"&&f.kind!=="Code"){put(f.text,f.kind,b.slug);
+   f.text.split(/[^A-Za-z0-9]+/).forEach(w=>{if(w.length>=4&&!/^(mask|chest|holster|backpack|gloves|kneepads|perfect|gear|brand|weapon|damage|armor|skill|tier)$/i.test(w))put(w,f.kind,b.slug)})}}));
+ const list=[...map.values()];list.forEach(v=>{v.count=v.builds.size;delete v.builds});
+ return list.sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label))})();
+function searchSuggestions(raw){const q=norm(raw);if(q.length<2)return[];
+ return SEARCH_VOCAB.map(v=>{let sc=0;for(const tok of v.n.split(" "))sc=Math.max(sc,tok.startsWith(q)?10:tokenScore(q,tok)>=4&&tok[0]===q[0]?4:0);return{v,sc:sc+(v.n.startsWith(q)?20:0)}}).filter(x=>x.sc>0)
+  .sort((a,b)=>b.sc-a.sc||b.v.count-a.v.count).slice(0,8).map(x=>x.v)}
 const byName=Object.fromEntries(DATA.builds.map(b=>[b.name,b]));
 const tierRank={S:0,A:1,B:2,C:3};
 let favs=new Set(JSON.parse(localStorage.getItem("d2-favs")||"[]"));
@@ -211,26 +263,31 @@ function corePips(b,gear){const slots=slotParts(gear||b.gear);let r=0,bl=0,y=0,u
  return `<div class="pips" aria-label="Core split ${r} red, ${bl} blue, ${y} yellow">${"●".repeat(0)}${Array(r).fill('<span class="pip red" title="Red core"></span>').join("")}${Array(bl).fill('<span class="pip blue" title="Blue core"></span>').join("")}${Array(y).fill('<span class="pip yellow" title="Yellow core"></span>').join("")}${Array(u).fill('<span class="pip unknown" title="Core not parsed"></span>').join("")}<span class="meta">${r}R / ${bl}B / ${y}Y</span></div>`}
 function gearTiles(b,gear){const slots=slotParts(gear||b.gear);return `<div class="geartiles">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—"};return `<div class="tile ${/exotic/i.test(x.item)?"exotic":""}"><span class="slot">${sn}</span><span class="item">${esc(x.item.replace(/\s*\(exotic\)$/i,""))}</span></div>`}).join("")}</div>`}
 let compareSet=new Set(store("d2-compare",[]));
-function card(b){return `<article class="card">${badges(b)}<h3>${favs.has(b.slug)?"★ ":""}${esc(b.name)}</h3><p class="meta">${esc(b.category)}<br>${esc(b.mode)}<br>Exotic: ${esc(b.exotic.replace(/\n/g," · "))}</p>${corePips(b)}${gearTiles(b)}<div class="cardactions"><button class="action primary" onclick="openBuild('${b.slug}')">Open build</button><button class="action" aria-pressed="${favs.has(b.slug)}" onclick="toggleFavSlug('${b.slug}')">${favs.has(b.slug)?"★ Saved":"☆ Save"}</button><button class="action" aria-pressed="${compareSet.has(b.slug)}" onclick="toggleCompare('${b.slug}')">${compareSet.has(b.slug)?"✓ Comparing":"＋ Compare"}</button><button class="action" onclick="copyLoadoutSlug('${b.slug}',this)">Copy loadout</button></div></article>`}
+function card(b){return `<article class="card">${badges(b)}<h3>${favs.has(b.slug)?"★ ":""}${esc(b.name)}</h3><p class="meta">${esc(b.category)}<br>${esc(b.mode)}<br>Exotic: ${esc(b.exotic.replace(/\n/g," · "))}</p>${b._why&&b._why.length&&$("#q").value.trim()?`<p class="matchwhy">Matches: ${esc(b._why.join(" · "))}</p>`:""}${corePips(b)}${gearTiles(b)}<div class="cardactions"><button class="action primary" onclick="openBuild('${b.slug}')">Open build</button><button class="action" aria-pressed="${favs.has(b.slug)}" onclick="toggleFavSlug('${b.slug}')">${favs.has(b.slug)?"★ Saved":"☆ Save"}</button><button class="action" aria-pressed="${compareSet.has(b.slug)}" onclick="toggleCompare('${b.slug}')">${compareSet.has(b.slug)?"✓ Comparing":"＋ Compare"}</button><button class="action" onclick="copyLoadoutSlug('${b.slug}',this)">Copy loadout</button></div></article>`}
 let chipState=new Set();
 const CHIPS=[["S tier","tier:S"],["A tier","tier:A"],["Solo","mode:solo"],["Group","mode:group"],["PvP","mode:pvp"],["Legendary","mode:legendary"],["Escalation","mode:escalation"],["Saved","saved"]];
 function renderChips(){$("#filter-chips").innerHTML=CHIPS.map(([label,key])=>`<button class="fchip" aria-pressed="${chipState.has(key)}" onclick="toggleChip('${key}')">${label}</button>`).join("")+(chipState.size?`<button class="fchip" onclick="clearChips()">Clear filters ×</button>`:"")}
 window.toggleChip=function(k){chipState.has(k)?chipState.delete(k):chipState.add(k);renderChips();renderMeta();if(rendered.has("builds"))renderBuilds()};
 window.clearChips=function(){chipState.clear();renderChips();renderMeta();if(rendered.has("builds"))renderBuilds()};
 function chipMatch(b){for(const k of chipState){if(k.startsWith("tier:")&&b.tier!==k.slice(5))return false;if(k==="saved"&&!favs.has(b.slug))return false;if(k.startsWith("mode:")&&!(b.mode+" "+b.category).toLowerCase().includes(k.slice(5)))return false}return true}
-function filters(){const q=$("#q").value.trim().toLowerCase(),c=$("#fcat").value,m=$("#fmode").value;
- return DATA.builds.filter(b=>chipMatch(b)&&(!q||q.split(/\s+/).every(w=>b.hay.includes(w.replace(/^#/,""))))&&(!c||b.category.startsWith(c))&&(!m||b.mode.toLowerCase().includes(m.toLowerCase())))}
+function filters(){const raw=$("#q").value.trim(),c=$("#fcat").value,m=$("#fmode").value;
+ const list=DATA.builds.map(b=>{const r=searchScore(b,raw);b._score=r.score;b._why=r.why;return b})
+  .filter(b=>chipMatch(b)&&b._score>0&&(!c||b.category.startsWith(c))&&(!m||b.mode.toLowerCase().includes(m.toLowerCase())));
+ const el=$("#search-count");if(el)el.textContent=raw?`${list.length} result${list.length===1?"":"s"} for “${raw}” across all ${DATA.builds.length} builds`:"";
+ return raw?list.sort((a,b)=>(b._score-a._score)||(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank):list}
 const CATPLAIN={"Weapon DPS":"Shoot enemies down fast","Skill & Status":"Turrets, drones, fire and crowd control","Tank & Support":"Stay alive and protect the team","Hybrid & PvP":"Mixed damage, healing and player-vs-player"};
 function glossaryHTML(){return expand("New here? Plain-English terms",`<div class="glossary">${[["Red / Blue / Yellow cores","Red = weapon damage. Blue = armor. Yellow = stronger skills."],["CHC / CHD","Critical Hit Chance / Critical Hit Damage. CHC caps at 60%."],["HazPro","Hazard Protection — resist fire, shock, bleed and other status effects. Caps at 100%."],["PfE","Protection from Elites — take less damage from yellow-bar elites. Caps at 80%."],["Prototype","A stronger upgraded version of normal gear and weapons. Exotics do not get Prototype versions."],["Talent","A special bonus on chest, backpack or a weapon. Hover or tap a talent line to see what it does."],["Exotic","Rare named gear or weapon with a unique talent. Only one exotic gear piece can be worn."],["Meta / tier","Meta means strongest current choices. S is best, then A, B and C."]].map(x=>`<div class="term"><b>${x[0]}</b><br>${x[1]}</div>`).join("")}</div>`)}
 function categoryCards(){const cats=[...new Set(DATA.builds.map(b=>b.category.split(" — ")[0]))].sort();return `<h2>Build categories</h2><div class="catgrid">${cats.map(c=>{const n=DATA.builds.filter(b=>b.category.startsWith(c)).length;return `<button class="catcard" aria-pressed="${$("#fcat").value===c}" onclick="pickCategory('${esc(c).replace(/'/g,"\\'")}')"><b>${esc(c)}</b><span>${esc(CATPLAIN[c]||"")}<br>${n} builds →</span></button>`}).join("")}</div>`}
 window.pickCategory=function(c){$("#fcat").value=$("#fcat").value===c?"":c;renderMeta();if(rendered.has("builds"))renderBuilds();window.scrollTo({top:0,behavior:"smooth"})};
-function renderMeta(){const list=filters();const names=new Set(list.map(b=>b.name));
+function renderMeta(){const list=filters();const raw=$("#q").value.trim();
+ if(raw){$("#view-meta").innerHTML=`<h2>Search results</h2><p class="count">${list.length} of ${DATA.builds.length} builds match “${esc(raw)}” — equipped and alternate gear, exotics, named items, weapons and talents included</p><div class="grid">${list.map(card).join("")||'<p class="count">No builds match — try Striker, Coyote, Memento, Lexington or Turmoil.</p>'}</div>`;return}
+ const names=new Set(list.map(b=>b.name));
  const rows=DATA.absoluteMeta.filter(r=>names.has(r["Absolute Meta Build (Rank One in Role)"]));
  $("#view-meta").innerHTML=glossaryHTML()+categoryCards()+`<h2>Absolute Meta — #1 in each of 27 roles</h2><p class="count">${rows.length} shown · one build per card</p><div class="grid">`+
  rows.map(r=>{const b=byName[r["Absolute Meta Build (Rank One in Role)"]];return b?card(b):""}).join("")+"</div>"}
 function renderBuilds(){const sort=$("#fsort")?$("#fsort").value:"tier";
- const list=filters().slice().sort((a,b)=>sort==="saved"?((favs.has(b.slug)?1:0)-(favs.has(a.slug)?1:0))||(tierRank[a.tier]-tierRank[b.tier]):sort==="name"?a.name.localeCompare(b.name):(tierRank[a.tier]-tierRank[b.tier])||a.name.localeCompare(b.name));
- $("#builds-list").innerHTML=categoryCards()+`<h2>All builds</h2><p class="count">${list.length} of ${DATA.builds.length} builds · Y8S4 · updated Dec 31, 2026 · one build per card</p><div class="grid">${list.map(card).join("")||'<p class="count">No builds match — clear a filter chip.</p>'}</div>`}
+ const rawQ=$("#q").value.trim();const list=filters().slice().sort((a,b)=>rawQ?((b._score-a._score)||(tierRank[a.tier]-tierRank[b.tier])):sort==="saved"?((favs.has(b.slug)?1:0)-(favs.has(a.slug)?1:0))||(tierRank[a.tier]-tierRank[b.tier]):sort==="name"?a.name.localeCompare(b.name):(tierRank[a.tier]-tierRank[b.tier])||a.name.localeCompare(b.name));
+ $("#builds-list").innerHTML=categoryCards()+`<h2>${rawQ?"Search results":"All builds"}</h2><p class="count">${list.length} of ${DATA.builds.length} builds${rawQ?` match “${esc(rawQ)}”`:""} · Y8S4 · updated Dec 31, 2026 · one build per card</p><div class="grid">${list.map(card).join("")||'<p class="count">No builds match — try Striker, Coyote, Memento, Lexington or Turmoil, or clear a filter chip.</p>'}</div>`}
 function renderModes(){$("#modes-wrap").innerHTML="<h2>Builds by game mode</h2>"+DATA.modes.map(m=>
  `<div class="mission"><h3>${esc(m["Game Mode"])}</h3>
  <p>Solo: ${buildLink(m["Top Solo Build"])}<br>Group / Meta: ${buildLink(m["Top Group / Meta Build"])}<br>Support: ${buildLink(m["Support / Utility Option"])}</p>
@@ -356,7 +413,7 @@ window.browsePick=function(i){
 let myTier=store("d2-mytier",{S:[],A:[],B:[],C:[],D:[]});let sharedTier=null;
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
-function tierOptions(q){q=(q||"").toLowerCase();return DATA.builds.filter(b=>!q||b.name.toLowerCase().includes(q)||b.category.toLowerCase().includes(q)).map(b=>`<option value="${b.slug}">${esc(b.name)} (${b.tier})</option>`).join("")}
+function tierOptions(q){return DATA.builds.filter(b=>searchScore(b,q||"").score>0).map(b=>`<option value="${b.slug}">${esc(b.name)} (${b.tier})</option>`).join("")}
 window.tierSearch=function(){const sel=$("#tl-build");if(sel)sel.innerHTML=tierOptions($("#tl-q").value)};
 function renderTierList(){
  const viewing=sharedTier!==null, list=viewing?sharedTier:myTier;
@@ -478,7 +535,23 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>showTab(t.dataset.tab
 const cats=[...new Set(DATA.builds.map(b=>b.category.split(" — ")[0]))].sort();
 cats.forEach(c=>$("#fcat").insertAdjacentHTML("beforeend",`<option>${esc(c)}</option>`));
 ["PvE","PvP","Dark Zone","Legendary","Escalations","Raid","Countdown","Conflict","Heroic"].forEach(m=>$("#fmode").insertAdjacentHTML("beforeend",`<option>${m}</option>`));
-["q","fcat","fmode","fsort"].forEach(id=>$("#"+id).addEventListener("input",()=>{renderMeta();if(rendered.has("builds"))renderBuilds()}));
+["fcat","fmode","fsort"].forEach(id=>$("#"+id).addEventListener("input",()=>{renderMeta();if(rendered.has("builds"))renderBuilds()}));
+let suggestItems=[],suggestIdx=-1;
+function hideSuggest(){$("#search-suggest").classList.add("hidden");$("#q").setAttribute("aria-expanded","false");suggestIdx=-1}
+function showSuggest(){const raw=$("#q").value.trim();suggestItems=searchSuggestions(raw);const box=$("#search-suggest");
+ if(!suggestItems.length){hideSuggest();return}
+ box.innerHTML=suggestItems.map((v,i)=>`<button type="button" role="option" data-i="${i}" class="${i===suggestIdx?"active":""}"><span>${esc(v.label)}</span><span class="kind">${esc(v.kind)} · ${v.count}× equipped / primary</span></button>`).join("");
+ box.classList.remove("hidden");$("#q").setAttribute("aria-expanded","true");
+ box.querySelectorAll("button").forEach(btn=>btn.addEventListener("mousedown",e=>{e.preventDefault();pickSuggest(+btn.dataset.i)}))}
+window.pickSuggest=function(i){const v=suggestItems[i];if(!v)return;$("#q").value=v.label;hideSuggest();renderMeta();if(rendered.has("builds"))renderBuilds();$("#q").focus()};
+$("#q").addEventListener("input",()=>{suggestIdx=-1;showSuggest();renderMeta();if(rendered.has("builds"))renderBuilds()});
+$("#q").addEventListener("focus",showSuggest);
+$("#q").addEventListener("blur",()=>setTimeout(hideSuggest,150));
+$("#q").addEventListener("keydown",e=>{
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();if(!suggestItems.length)showSuggest();
+   suggestIdx=e.key==="ArrowDown"?Math.min(suggestIdx+1,suggestItems.length-1):Math.max(suggestIdx-1,0);showSuggest()}
+ else if(e.key==="Enter"&&suggestIdx>=0){e.preventDefault();pickSuggest(suggestIdx)}
+ else if(e.key==="Escape")hideSuggest()});
 
 /* ---- Supabase auth + profile sync (guest local fallback) ---- */
 const SUPABASE_URL="https://iweqyfuxvxuumwhtlsrf.supabase.co";
