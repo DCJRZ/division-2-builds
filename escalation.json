@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-31",
+  "source": "ProtoTrack",
+  "sourceUrl": "https://prototrack.gg/target-loot/target-loot.php",
+  "fetchedAtUtc": "2026-12-31T21:30:03Z",
+  "resetUtc": "08:00",
+  "missions": [
+    {
+      "mission": "The Pentagon",
+      "loot": "Gila Guard",
+      "priority": false
+    },
+    {
+      "mission": "DARPA Research Labs",
+      "loot": "Electrique",
+      "priority": false
+    },
+    {
+      "mission": "District Union Arena",
+      "loot": "China Light Industries",
+      "priority": false
+    },
+    {
+      "mission": "Roosevelt Island",
+      "loot": "Marksman Rifle",
+      "priority": false
+    },
+    {
+      "mission": "Space Administration HQ",
+      "loot": "Walker, Harris & Co",
+      "priority": true
+    }
+  ],
+  "vendorCaches": [
+    {
+      "cache": "Prototype Gear Cache",
+      "contents": "Masks"
+    },
+    {
+      "cache": "Prototype Weapon Cache",
+      "contents": "Pistols"
+    },
+    {
+      "cache": "Weapon Talent Schematics",
+      "contents": "Light Machine Gun Talent Schematic"
+    },
+    {
+      "cache": "Gear Talent Schematics",
+      "contents": "Body Armor Talent Schematic"
+    },
+    {
+      "cache": "Advanced Schematics",
+      "contents": "Advanced Gear Schematic"
+    },
+    {
+      "cache": "Experimental Schematics",
+      "contents": "Experimental Group B Schematic"
+    }
+  ]
+}
