@@ -355,10 +355,6 @@ html[data-theme=light] .rv-icon{background:#2a2118}
 .rv-main{flex:1;min-width:0}
 .rv-main .rv-name{font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .rv-main .rv-meta{color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.rv-score{flex:0 0 auto;text-align:right}
-.rv-score b{font-size:17px;font-variant-numeric:tabular-nums}
-.rv-score .rv-bar{width:74px;height:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-top:4px}
-.rv-score .rv-bar i{display:block;height:100%;background:var(--accent)}
 .rv-pill{flex:0 0 auto;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;border:1px solid}
 .rv-pill.keep{color:#3ecf7a;border-color:rgba(62,207,122,.7);background:rgba(62,207,122,.18)}
 .rv-pill.modify{color:#ffd21f;border-color:rgba(255,210,31,.7);background:rgba(255,210,31,.18)}
@@ -381,8 +377,6 @@ details[open]>.rv-chev,details[open]>summary .rv-chev{transform:rotate(90deg)}
 .rv-statrow .rv-roll{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rv-statrow .rv-track{grid-column:1/-1;height:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
 .rv-statrow .rv-track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.rv-modes{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:13.5px;margin:10px 0}
-.rv-modes .stars{color:var(--accent2);letter-spacing:1px;text-shadow:none}
 .rv-best{color:var(--accent2);font-weight:850}
 .rv-row{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
 .rv-row.verdict-keep{border-left-color:#3ecf7a}.rv-row.verdict-modify{border-left-color:#e8c832}
@@ -445,7 +439,6 @@ details.rv-checklist>summary{cursor:pointer;font-size:19px;font-weight:850;paddi
 @media(max-width:700px){
  .rv-steps{grid-template-columns:1fr}
  .rv-detail{padding-left:14px}
- .rv-score .rv-bar{width:52px}
  .rv-copy>summary,.rv-row>summary{gap:9px;padding:11px 12px}
  .rv-icon{width:38px;height:38px;font-size:13px}
  .rv-pill{padding:3px 8px}
@@ -500,14 +493,12 @@ html[data-theme=light] .rv-plainstats li.change-to{color:#8a6d00}
 .rv-main .rv-meta{color:#93a5c4}
 .rv-bestcopy{color:#ffd21f;font-weight:850}
 .rv-right{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.rv-score2{color:#93a5c4;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
 .rv-detail{color:#e8edf7}
 .rv-plainstats li{color:#e8edf7}
 .rv-plainstats li span{color:#93a5c4}
 .rv-plainstats .rv-track{display:block;height:6px;border-radius:99px;background:#0b1220;border:1px solid #2a3752;overflow:hidden;margin-top:3px}
 .rv-plainstats .rv-track i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1a,#ffb066)}
 .rv-plainstats .rv-rollpct{color:#93a5c4;font-size:12.5px;font-weight:700;margin-left:8px;text-transform:none;letter-spacing:0}
-.rv-modes{color:#93a5c4;margin:10px 0 0}
 /* Verdict icon on every numbered piece line: green check = keep,
    yellow circle = modify, red x = trash. First thing on the line so
    the whole list can be scanned at a glance. */
@@ -2051,16 +2042,15 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
     :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}${exoticCheck?" Exact stats it should have are below — optimize any roll under them.":""}${exoticCheck&&exoticCheck.noBuild?" Not in the 95 builds yet — meta exact stats, keep the best copy.":""}`;
    const rvKey=(typeof RV_CUR_KEY!=="undefined"?RV_CUR_KEY:"")+":"+i;
    const rvDone=typeof rvDoneSet==="function"&&rvDoneSet().has(rvKey);
-   return `<details class="rv-row verdict-${vk}${rvDone?" done":""}" data-verdict="${vk}" data-rv-key="${esc(rvKey)}" data-idx="${i}" data-score="${info.score}" data-slot="${esc(slot)}" data-search="${esc(norm(name+" "+slot+" "+rarity+" "+brand+" "+(goesBuild?goesBuild.name:"")))}">
+   return `<details class="rv-row verdict-${vk}${rvDone?" done":""}" data-verdict="${vk}" data-rv-key="${esc(rvKey)}" data-idx="${i}" data-slot="${esc(slot)}" data-search="${esc(norm(name+" "+slot+" "+rarity+" "+brand+" "+(goesBuild?goesBuild.name:"")))}">
    <summary>${rvVerdictIcon(vk)}<span class="rv-num">#${dispNum||i+1}</span>${isMod?rvModIcon():""}
    <span class="rv-main"><span class="rv-name">${esc(name)}${isBest?' <span class="rv-bestcopy">★ Best copy</span>':""}</span>
    <span class="rv-meta" style="display:block">${esc(meta)}${forLine?" · "+esc(forLine):""}</span></span>
-   <span class="rv-right">${rvPill(vk)}<span class="rv-score2">${info.score}%</span></span><span class="rv-chev" aria-hidden="true">›</span></summary>
+   <span class="rv-right">${rvPill(vk)}</span><span class="rv-chev" aria-hidden="true">›</span></summary>
    <div class="rv-detail">
    <p class="rv-action">${action}</p>
    ${exoticCheck?`<div class="rv-exact"><b>Exact stats it should have</b><ul>${exoticCheck.targets.map(v=>`<li>${esc(plainStatText(v))}</li>`).join("")}</ul></div>`:""}
    ${reviewPlainStats(exoticCheck?stats.filter(x=>!/target/i.test(x.label||"")):stats,slot)}
-   <p class="rv-modes"><span>PvE <span class="stars">${apStars(info.pve)}</span> ${info.pve}%</span><span>PvP <span class="stars">${apStars(info.pvp)}</span> ${info.pvp}%</span></p>
    ${goesBuild&&vk!=="delete"?`<div class="rv-buildline"><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">See this build</button></div>`:""}
    <button type="button" class="rv-donebtn" onclick="rvToggleDone(this)">${rvDone?"✓ Done in game — tap to undo":"Mark done in game"}</button>
    </div></details>`;
@@ -2086,9 +2076,9 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
 /* ---- Stash Cleaner (in every review) ----
    Keep / Modify / Remove columns, duplicates grouped together here ONLY —
    the numbered list below stays in exact video order with duplicates where
-   they appeared. Each copy gets a score %, attribute popularity
-   bars (% of builds equipping it that want that stat), stat roll bars
-   (% of max), and PvE / PvP star ratings from the builds that use it.
+   they appeared. No letter grade and no percentage score on the
+   cards — verdict icon and pill only. Stat roll bars (% of max) show
+   on tap; the internal score only picks the best duplicate copy.
    Division 2 facts only: our 95 builds, their target stats, real roll maxes. */
 /* Roll % of max — maxes from game-data/attributes.csv (range_max -> proto_max).
    Gear: WD core 15->22.5, Armor 170k->255k, CHC 6->9, CHD 12->18, HSD 10->15,
@@ -2617,8 +2607,7 @@ window.rvToggleHideDone=function(btn){
 window.rvSort=function(sel){
  const wrap=rvWrap(sel),list=wrap.querySelector(".rv-list"),rows=[...list.querySelectorAll(".rv-row")];
  const mode=sel.value;
- rows.sort((a,b)=>mode==="score"?(+b.dataset.score-+a.dataset.score)||(+a.dataset.idx-+b.dataset.idx)
-  :mode==="trash"?((a.dataset.verdict==="delete"?0:a.dataset.verdict==="modify"?1:2)-(b.dataset.verdict==="delete"?0:b.dataset.verdict==="modify"?1:2))||(+a.dataset.idx-+b.dataset.idx)
+ rows.sort((a,b)=>mode==="trash"?((a.dataset.verdict==="delete"?0:a.dataset.verdict==="modify"?1:2)-(b.dataset.verdict==="delete"?0:b.dataset.verdict==="modify"?1:2))||(+a.dataset.idx-+b.dataset.idx)
   :(+a.dataset.idx-+b.dataset.idx));
  rows.forEach(r=>list.appendChild(r));
  list.querySelectorAll(".rv-segment").forEach(seg=>seg.hidden=mode!=="video");
@@ -2655,7 +2644,7 @@ function rvToolsHTML(infos,es){
   <div class="rv-tools-row">
    <input type="search" class="rv-q" placeholder="${es?"Buscar pieza, build, set…":"Search piece, build, set…"}" aria-label="Search review pieces" oninput="rvFilterInput(this)">
    <select class="rv-slotf" aria-label="Filter by slot" onchange="rvFilterInput(this)"><option value="all">${es?"Todas las piezas":"All slots"}</option>${slots.map(x=>`<option>${esc(x)}</option>`).join("")}</select>
-   <select aria-label="Sort review" onchange="rvSort(this)"><option value="video">${es?"Orden del video":"Video order"}</option><option value="score">${es?"Mejor puntaje":"Best score"}</option><option value="trash">${es?"Basura primero":"Trash first"}</option></select>
+   <select aria-label="Sort review" onchange="rvSort(this)"><option value="video">${es?"Orden del video":"Video order"}</option><option value="trash">${es?"Basura primero":"Trash first"}</option></select>
   </div>
   <div class="rv-tools-row">
    <button type="button" class="rv-chipbtn" data-vf="all" aria-pressed="true" onclick="rvVerdictFilter(this)">All ${infos.length}</button>
@@ -3784,7 +3773,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Score on each card; tap for stat roll bars, PvE/PvP stars, and its build. An exotic in none of the 95 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\". Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 95 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\". Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
