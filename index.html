@@ -2839,7 +2839,7 @@ function rvBuildGuideHTML(analysis,saved){
  </article>`;
  }).join("");
  return `<section class="rv-guides"><h4>Builds you can make</h4>
- <p class="rv-farmsub">${analysis.ready.length} ready now · ${analysis.almost.length} almost there (missing 1–2 pieces).
+ <p class="rv-farmsub">${analysis.ready.length} ready now · ${analysis.almost.length} almost there.
  ${saved?"These builds are saved to your profile ★ — find them under Saved, in your profile, and in Inventory below."
         :"When this review is posted, these builds are saved to the player's profile ★ automatically."}
  Each guide shows what you have, what you still need to get, and how to put it together in Division 2.</p>
@@ -3478,8 +3478,6 @@ function renderInventory(){
     review results — have vs don't have. */
  const subsHTML=submissionsPanel(),uploadHTML=uploadPanel();
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
- const near=DATA.builds.map(b=>({b,st:inventoryStatus(b)})).filter(x=>x.st.missing.length>=1&&x.st.missing.length<=2)
-  .sort((a,b)=>a.st.missing.length-b.st.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank).slice(0,12);
  const guideBySlug=new Map(buildGuides().map(g=>[g.slug,g]));
  $("#view-inventory").innerHTML=`<h2>${LANG==="es"?"Inventario":"Inventory"}</h2>
  <div class="rv-steps">
@@ -3492,15 +3490,13 @@ function renderInventory(){
  ${savedGuidesPanel()}
  <h2>${LANG==="es"?"3 · Puedes hacer ahora":"3 · Build now"} (${makeable.length})</h2>
  <p class="count">${LANG==="es"?"Actualizado desde tu revisión: ✓ Guardar y 🟡 Modificar cuentan como «tienes»; ✕ Basura no. Cada build muestra lo que tienes y lo que no tienes.":"Updated from your review results: ✓ Keep and 🟡 Modify count as “you have it”; ✕ Trash does not. Every build below shows what you have and what you don't have."}</p>
- <div class="rv-guidecards">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(b=>buildNowCardHTML(b,guideBySlug.get(b.slug))).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna completa — mira «Casi» abajo: ahí ves lo que tienes y lo que no tienes.":"No complete build yet — check “Almost there” below to see what you have and what you don't have."}</p>`}</div>
- <h2>${LANG==="es"?"Casi — te faltan 1-2 piezas":"Almost there — missing 1–2 pieces"}</h2>
- <div class="rv-guidecards">${near.map(({b})=>buildNowCardHTML(b,guideBySlug.get(b.slug))).join("")||'<p class="count">—</p>'}</div>
+ <div class="rv-guidecards">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(b=>buildNowCardHTML(b,guideBySlug.get(b.slug))).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna completa — cuando las piezas de tu revisión completen una build, aparecerá aquí automáticamente.":"No complete build yet — as pieces from your review complete a build, it will show here automatically."}</p>`}</div>
  <details class="rv-checklist" ${ownedSet.size?"":"open"}><summary>${LANG==="es"?"Lista de piezas que tienes":"Owned-pieces checklist"} (${ownedSet.size} / ${INVENTORY_ITEMS.length})</summary>
  <p class="count">${LANG==="es"?"Marca el equipo y las armas que tienes. Una build es realizable con las 6 piezas y las armas equipadas.":"Tick the gear and weapons you own. A build is makeable with all 6 gear pieces plus its equipped weapons."}</p>
  <div class="panel"><div class="statgrid">
  <div class="stat"><span class="meta">${LANG==="es"?"Piezas en inventario":"Pieces owned"}</span><b>${ownedSet.size} / ${INVENTORY_ITEMS.length}</b></div>
  <div class="stat"><span class="meta">${LANG==="es"?"Builds realizables":"Makeable builds"}</span><b>${makeable.length} / ${DATA.builds.length}</b></div>
- <div class="stat"><span class="meta">${LANG==="es"?"A 1-2 piezas":"Within 1–2 pieces"}</span><b>${near.length}</b></div></div>
+</div>
  <div class="controls" style="margin-top:16px"><input type="search" id="inv-q" placeholder="${LANG==="es"?"Buscar pieza o arma…":"Search a piece or weapon…"}" value="${esc(invQuery)}" oninput="invQuery=this.value;renderInventoryList()">
  <select id="inv-filter" onchange="invFilter=this.value;renderInventoryList()"><option value="all" ${invFilter==="all"?"selected":""}>${LANG==="es"?"Todo":"All"}</option><option value="owned" ${invFilter==="owned"?"selected":""}>${LANG==="es"?"En inventario":"Owned"}</option><option value="missing" ${invFilter==="missing"?"selected":""}>${LANG==="es"?"Faltan":"Missing"}</option></select>
  <button class="btn2" onclick="clearInventory()">${LANG==="es"?"Borrar inventario":"Clear inventory"}</button></div></div>
