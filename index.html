@@ -102,6 +102,7 @@ dialog{max-width:980px;padding:30px;border-radius:22px}
 .slotcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:20px}
 .slotcard h4{margin:0 0 8px;color:var(--accent2);text-transform:uppercase;letter-spacing:.07em;font-size:13px}
 .slotcard .item{font-size:20px;font-weight:800;line-height:1.35}.slotcard p{color:var(--muted);margin:10px 0 0;white-space:pre-wrap}
+.augmentline{margin-top:12px;padding:10px 12px;border-left:3px solid var(--accent);background:rgba(255,122,26,.10);border-radius:0 10px 10px 0;line-height:1.55}.augmentline strong{color:var(--accent2)}.augmentline.exotic{border-left-color:var(--muted);background:transparent;color:var(--muted)}.weaponline{padding:10px 0;border-bottom:1px solid var(--line)}.weaponline:last-child{border-bottom:0}
 details.expand{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0}
 details.expand summary{cursor:pointer;font-size:19px;font-weight:800;color:var(--accent2)}
 details.expand .body{white-space:pre-wrap;margin-top:14px;line-height:1.75}
@@ -134,7 +135,7 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 <body>
 <header>
 <h1>Division 2 <span>Builds</span></h1>
-<p class="sub">94 complete builds for new and veteran players. Pick a category, open one spacious build card, copy the loadout, and farm today’s Escalation drops. Simple view explains terms; Veteran stats shows exact numbers. View-only. Daily loot data: <a href="https://prototrack.gg/target-loot/target-loot.php" target="_blank" rel="noopener">ProtoTrack</a>.</p>
+<p class="sub">94 complete builds for new and veteran players. Pick a category, open one spacious build card, copy the loadout, and farm today’s Escalation drops. One clear view explains terms and shows exact numbers. View-only. Daily loot data: <a href="https://prototrack.gg/target-loot/target-loot.php" target="_blank" rel="noopener">ProtoTrack</a>.</p>
 <div class="utilitybar"><button class="btn2" id="theme-toggle" onclick="toggleTheme()">☀️ Light</button><label class="meta">Language <select id="lang-select" onchange="setLang(this.value)" aria-label="Language / Idioma"><option value="en">English</option><option value="es">Español</option></select></label><button class="btn2" id="install-btn" onclick="installApp()">Install app</button></div>
 <div class="resetstrip" aria-label="Reset countdowns">
 <div class="resetcard"><b data-i18n="dailyLoot">Daily targeted loot reset</b><span class="cd" data-countdown="daily">--:--:--</span><br><span class="meta" data-reset-local="daily"></span></div>
@@ -357,14 +358,23 @@ function renderEscalation(escData,stale){
 async function loadEscalation(){try{const r=await fetch("escalation.json",{cache:"no-store"});if(!r.ok)throw 0;renderEscalation(await r.json(),false)}
  catch(e){renderEscalation(ESC_FALLBACK,true)}}
 /* ---- Detail ---- */
-let current=null,proto=false,veteran=localStorage.getItem("d2-veteran")==="1";
+let current=null,proto=false;
 window.openBuild=function(s){current=DATA.builds.find(b=>b.slug===s);proto=false;drawDetail();
  const d=$("#detail");openDlg(d);history.replaceState(null,"","#"+s)};
 
 function field(t,v){return v?`<div class="field"><h4>${t}</h4><p>${esc(v)}</p></div>`:""}
 function expand(title,body,open){return body?`<details class="expand" ${open?"open":""}><summary>${title}</summary><div class="body">${body}</div></details>`:""}
 function talentHTML(v){return String(v||"").split("\n").map(line=>{const m=line.match(/\(([^)]+)\)/);const tip=m?m[1]:"Tap/hover: exact talent text shown here; no invented values.";return `<span class="talentline" tabindex="0" title="${esc(tip)}">${esc(line)}</span>`}).join("")}
-function slotLayout(gear){const slots=slotParts(gear);return `<div class="slotgrid">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—",attrs:""};return `<div class="slotcard"><h4>${sn}</h4><div class="item">${esc(x.item)}</div>${x.attrs?`<p>${esc(x.attrs)}</p>`:""}</div>`}).join("")}</div>`}
+
+const AUGMENT_EFFECTS={Quantum:"When taking damage, 4.3% chance of gaining 70% damage resistance for 2s (cannot refresh while active)",Echo:"Every bullet fired has a 3.0% chance to deal its damage twice",Atomize:"Increases Grenade Radius and Damage by 21.5%",Amalgam:"Every bullet fired has a 4.3% chance to apply a random Status Effect (5s cooldown)",Trapper:"Increases Status Effect Duration by 14.0%",Entropy:"Health is increased by 14.0% of your base Total Armor",Anomaly:"Receive healing of 8.5% of the damage dealt by your Skills",Paradox:"6.0% chance of refilling your Magazine by 2 for each bullet fired",Synesthesia:"14.0% chance of reducing Skill Cooldowns by 0.2s for each bullet hit"};
+function parseAugments(text){const out={};String(text||"").split("\n").forEach(line=>{const i=line.indexOf(":");if(i<0)return;const left=line.slice(0,i).trim(),right=line.slice(i+1).trim();let targets=[];if(left==="All non-exotic gear")targets=SLOTNAMES.slice();else if(/^Weapons/.test(left))targets=["Primary","Secondary","Sidearm"];else if(left==="Exotics")return;else targets=left.split("/").map(x=>x.trim());targets.forEach(t=>{if([...SLOTNAMES,"Primary","Secondary","Sidearm"].includes(t))out[t]=right})});return out}
+function augmentHTML(slot,augMap,itemLine){let raw=augMap?augMap[slot]:"";if(/^exotic\/named/i.test(raw)&&/\bnamed\b/i.test(itemLine||"")&&!/\bexotic\b/i.test(itemLine||""))raw="";if(!raw){if(/\bexotic\b/i.test(itemLine||""))raw="exotic — no prototype/augment";else{const vals=Object.values(augMap||{}).filter(v=>/Lv10/.test(v));const counts={};vals.forEach(v=>{const m=v.match(/^(\w+) Lv10/);if(m)counts[m[1]]=(counts[m[1]]||0)+1});const best=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];raw=best?best[0]+" Lv10 (recommended — not stated for this piece)":"not stated"}}
+ if(/^exotic/i.test(raw)&&!/Lv10/.test(raw.replace(/\(.*\)/,"")))return `<div class="augmentline exotic"><strong>Augment:</strong> Exotic — no Prototype augment</div>`;
+ const m=raw.match(/^(Quantum|Echo|Atomize|Amalgam|Trapper|Entropy|Anomaly|Paradox|Synesthesia) Lv(\d+)/);
+ if(m){const paren=(raw.match(/\([^)]*(?:alt|recommended|schematic|prototypes normally)[^)]*\)/i)||[""])[0];const note=raw.includes("recommended")?" (recommended — not stated for this piece)":paren?" "+paren:"";return `<div class="augmentline"><strong>Augment: ${m[1]} Lv${m[2]}</strong> — ${esc(AUGMENT_EFFECTS[m[1]]||"")}${esc(note)}</div>`}
+ return `<div class="augmentline"><strong>Augment:</strong> ${esc(raw)}</div>`}
+function weaponHTML(text,augMap){return String(text||"").split("\n").map(line=>{const m=line.match(/^(Primary|Secondary|Sidearm):\s*(.+)$/);if(!m)return `<div class="weaponline">${esc(line)}</div>`;return `<div class="weaponline"><strong>${m[1]}:</strong> ${esc(m[2])}${augMap?augmentHTML(m[1],augMap,line):""}</div>`}).join("")}
+function slotLayout(gear,augMap){const slots=slotParts(gear);return `<div class="slotgrid">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—",attrs:""};return `<div class="slotcard"><h4>${sn}</h4><div class="item">${esc(x.item)}</div>${x.attrs?`<p>${esc(x.attrs)}</p>`:""}${augMap?augmentHTML(sn,augMap,x.item+" "+x.attrs):""}</div>`}).join("")}</div>`}
 function farmItems(b){const slots=slotParts(b.gear);const items=SLOTNAMES.map(sn=>`${sn}: ${(slots[sn]||{}).item||"—"}`);String(b.weapons||"").split("\n").forEach(l=>{if(/^(Primary|Secondary|Sidearm):/.test(l))items.push(l.split("(")[0].trim())});return items}
 function farmHTML(b){const key="d2-farm-"+b.slug,done=new Set(store(key,[])),items=farmItems(b),pct=items.length?Math.round(done.size/items.length*100):0;
  return `<p class="count">Farm progress on this device: ${done.size}/${items.length} pieces (${pct}%)</p><div class="progress"><i style="width:${pct}%"></i></div>${items.map((x,i)=>`<label class="checkrow"><input type="checkbox" ${done.has(i)?"checked":""} onchange="toggleFarm(${i},this.checked)"><span>${esc(x)}</span></label>`).join("")}`}
@@ -375,18 +385,18 @@ function drawDetail(keepScroll){const b=current,p=b.proto,d=$("#detail"),st=keep
  <p class="meta">${esc(b.category)} · ${esc(b.mode)}<br>Code ${esc(b.code)} · Y8S4 · Updated Dec 31, 2026</p>
  ${corePips(b,proto?p.gear:b.gear)}
  <div class="toggle" role="group" aria-label="Standard or Prototype"><button aria-pressed="${!proto}" onclick="setProto(false)">Standard</button>
- <button aria-pressed="${proto}" onclick="setProto(true)">Prototype</button><button aria-pressed="${!veteran}" onclick="setVeteran(false)">Simple view</button><button aria-pressed="${veteran}" onclick="setVeteran(true)">Veteran stats</button></div><p class="count">${veteran?"Veteran stats: exact targets, augments and ranking math shown.":"Simple view: what to wear and what it does. Switch to Veteran stats for exact numbers."}</p>
- <h3>${proto?"Prototype":"Standard"} gear layout</h3>${slotLayout(proto?p.gear:b.gear)}
+ <button aria-pressed="${proto}" onclick="setProto(true)">Prototype</button></div><p class="count">All build info in one clear view: gear, talents, weapons, exact target stats, augments and ranking math.</p>
+ <h3>${proto?"Prototype":"Standard"} gear layout</h3>${slotLayout(proto?p.gear:b.gear,proto?parseAugments(p.augments):null)}
  ${expand("Exotic",esc(proto?p.exotic:b.exotic),true)}
  ${expand("Chest & backpack talents — hover/tap a line for its explanation",talentHTML(proto?p.talents:b.talents),true)}
- ${expand("Weapons, skills & specialization",esc(proto?p.weapons:b.weapons))}
- ${veteran?expand("Target attributes & mods — exact veteran stats",esc(proto?p.targets:b.targets),true):expand("What stats to look for",esc(proto?p.targets:b.targets))}
+ ${expand("Weapons, skills & specialization",weaponHTML(proto?p.weapons:b.weapons,proto?parseAugments(p.augments):null),true)}
+ ${expand("Target attributes & mods — exact stats to look for",esc(proto?p.targets:b.targets),true)}
  ${proto?expand("Augments / schematics (Lv10)",esc(p.augments))+expand("What changed vs normal",esc(p.changed)):""}
  ${expand("Farm progress checklist",farmHTML(b))}
- ${veteran?expand("Why this rank — veteran detail",esc(b.basis),true):""}${glossaryHTML()}
+ ${expand("Why this rank",esc(b.basis),true)}${glossaryHTML()}
  <div class="stickyactions"><button class="action" aria-pressed="${favs.has(b.slug)}" onclick="toggleFav()">${favs.has(b.slug)?"★ Saved":"☆ Save"}</button><button class="action" onclick="copyLoadout(this)">Copy loadout</button><button class="action" aria-pressed="${compareSet.has(b.slug)}" onclick="toggleCompare('${b.slug}')">${compareSet.has(b.slug)?"✓ Comparing":"＋ Compare"}</button><button class="action" onclick="copyShareSlug(current.slug,this)">Share</button><button class="action primary" onclick="document.querySelector('#detail').close()">Done</button></div></div>`;
  if(keepScroll)d.scrollTop=st}
-window.setProto=function(v){proto=v;drawDetail(true)};window.setVeteran=function(v){veteran=v;localStorage.setItem("d2-veteran",v?"1":"0");queueSync();drawDetail(true)};
+window.setProto=function(v){proto=v;drawDetail(true)};
 window.toggleFav=function(){toggleFavSlug(current.slug)};
 window.toggleFavSlug=function(slug){favs.has(slug)?favs.delete(slug):favs.add(slug);localStorage.setItem("d2-favs",JSON.stringify([...favs]));queueSync();if(current&&current.slug===slug&&$("#detail").open)drawDetail(true);renderMeta();if(rendered.has("builds"))renderBuilds()};
 function loadoutText(b,useProto){const x=useProto?b.proto:b;return `${b.name} (${b.code}) — ${useProto?"Prototype":"Standard"}\n${b.category} · ${b.mode}\n\nGEAR\n${x.gear}\n\nEXOTIC\n${x.exotic}\n\nTALENTS\n${x.talents}\n\nWEAPONS / SKILLS / SPEC\n${x.weapons}\n\nTARGETS\n${x.targets}${useProto?`\n\nAUGMENTS\n${b.proto.augments}`:""}\n\n${location.origin+location.pathname.replace(/[^/]*$/,"")}share/${b.slug}.html`}
@@ -774,13 +784,13 @@ let authUser=null,syncTimer=null,syncing=false,applyingRemote=false,lastSyncMsg=
 const SITE_URL=location.origin+location.pathname;
 function collectLocal(){
  const farm={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("d2-farm-"))farm[k.slice(8)]=store(k,[])}
- return {version:2,favs:[...favs],farm,tier:myTier,custom:store("d2-custom",null),compare:[...compareSet],veteran:veteran?"1":"0",inventory:[...ownedSet],reviews:reviewSubmissions(),theme:document.documentElement.dataset.theme||"dark",lang:LANG,updatedAt:new Date().toISOString()};
+ return {version:2,favs:[...favs],farm,tier:myTier,custom:store("d2-custom",null),compare:[...compareSet],inventory:[...ownedSet],reviews:reviewSubmissions(),theme:document.documentElement.dataset.theme||"dark",lang:LANG,updatedAt:new Date().toISOString()};
 }
 function writeLocal(d){
  localStorage.setItem("d2-favs",JSON.stringify(d.favs||[]));
  localStorage.setItem("d2-compare",JSON.stringify(d.compare||[]));
  localStorage.setItem("d2-mytier",JSON.stringify(d.tier||{S:[],A:[],B:[],C:[],D:[]}));
- localStorage.setItem("d2-veteran",d.veteran==="1"?"1":"0");
+ 
  if(d.custom)localStorage.setItem("d2-custom",JSON.stringify(d.custom));
  Object.entries(d.farm||{}).forEach(([slug,items])=>localStorage.setItem("d2-farm-"+slug,JSON.stringify(items||[])));
  localStorage.setItem("d2-inventory",JSON.stringify(d.inventory||[]));
@@ -795,7 +805,7 @@ function mergeData(local,remote){
  return {version:2,favs:union(remote.favs,local.favs),farm,tier,
   custom:local.custom||remote.custom||null,
   compare:union(remote.compare,local.compare).slice(0,3),
-  veteran:localStorage.getItem("d2-veteran")!==null?local.veteran:(remote.veteran||"0"),
+  
   inventory:union(remote.inventory,local.inventory),
   reviews:[...new Map([...(remote.reviews||[]),...(local.reviews||[])].map(x=>[x.id||x.submittedAt,x])).values()].sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt))).slice(0,5),
   theme:localStorage.getItem("d2-theme")?local.theme:(remote.theme||local.theme||"dark"),lang:localStorage.getItem("d2-lang")?local.lang:(remote.lang||local.lang||"en"),
@@ -803,7 +813,7 @@ function mergeData(local,remote){
 }
 function applyData(d){
  applyingRemote=true;writeLocal(d);
- favs=new Set(d.favs||[]);compareSet=new Set(d.compare||[]);myTier=d.tier||{S:[],A:[],B:[],C:[],D:[]};veteran=d.veteran==="1";
+ favs=new Set(d.favs||[]);compareSet=new Set(d.compare||[]);myTier=d.tier||{S:[],A:[],B:[],C:[],D:[]};
  ownedSet=new Set(d.inventory||[]);
  if(d.theme){document.documentElement.dataset.theme=d.theme;applyTheme()}
  if(d.lang&&d.lang!==LANG){LANG=d.lang;applyLang()}
@@ -848,7 +858,7 @@ window.openAuth=function(){
  const d=$("#auth-dialog");
  if(authUser){
   const farmCount=Object.values(collectLocal().farm).reduce((n,a)=>n+(a||[]).length,0);
-  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Your profile</h2><div class="profilebox"><p><b>${esc(authUser.email)}</b></p><p class="meta">${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${compareSet.size} in compare · ${veteran?"Veteran stats":"Simple view"}</p><p class="meta">${esc(lastSyncMsg||"Profile sync is on.")}</p></div><button class="btn" onclick="syncNow()">Sync now</button><button class="btn2" onclick="authLogout()">Log out</button>`;
+  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Your profile</h2><div class="profilebox"><p><b>${esc(authUser.email)}</b></p><p class="meta">${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${compareSet.size} in compare</p><p class="meta">${esc(lastSyncMsg||"Profile sync is on.")}</p></div><button class="btn" onclick="syncNow()">Sync now</button><button class="btn2" onclick="authLogout()">Log out</button>`;
  }else{
   d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Log in / Sign up</h2><p class="count">Save builds, farm progress, tier list, custom build and compare across devices. Guest saves on this device merge into your profile when you log in.</p><div class="oauthrow"><button class="btn2" onclick="authOAuth('discord')">Continue with Discord</button><button class="btn2" onclick="authOAuth('google')">Continue with Google</button></div><p class="meta">Discord/Google need their providers enabled in the Supabase dashboard first — email login always works.</p><div class="authform"><label>Email<input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Password<input id="auth-pass" type="password" autocomplete="current-password" placeholder="Password"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn" onclick="authLogin()">Log in</button><button class="btn2" onclick="authSignup()">Create account</button></div></div>`;
  }
