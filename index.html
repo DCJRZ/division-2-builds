@@ -1788,16 +1788,33 @@ function reviewFarmListLines(b,missing){
    Sources, in order: an explicit Change line, a recalibrate X -> Y /
    X instead of Y statement in the review text, the piece's target
    stats, then the assigned build's target stats for that slot. */
+const RV_KNOWN_STATS=new Set(["weapon damage","armor","skill tier","critical hit chance","critical hit damage","headshot damage","weapon handling","hazard protection","status effects","skill damage","skill haste","skill duration","repair skills","incoming repairs","armor regen","health","explosive resistance","explosive damage","protection from elites","damage to armor","damage to health","damage to targets out of cover","health damage","armor on kill","swap speed","magazine size","rate of fire","reload speed","grenade damage","bleed resistance","burn resistance","shock resistance","disrupt resistance","blind resistance","disorient resistance","ensnare resistance","pulse resistance"]);
+function rvIsKnownStat(name){return RV_KNOWN_STATS.has(name)||/ damage$/.test(name)||/ resistance$/.test(name)}
 function rvStatEntries(texts){
  const out=[];
- (texts||[]).forEach(t=>String(t||"").split("·").forEach(part=>{
+ (texts||[]).forEach(t=>rvSplitStats(t).forEach(part=>{
   const text=part.trim();if(!text||/\(gear mod\)|\(mod\)/i.test(text))return;
-  let name=reviewStatName(text.replace(/\([^)]*\)/g,""));
+  let name=reviewStatName(text.replace(/\([^)]*\)/g,"").replace(/^(?:core|attribute|attributes|stat|stats|roll|rolls)\s*:\s*/i,""));
   if(name==="handling")name="weapon handling";
-  if(!name||/^(armor|health)$/.test(name)&&!/\%/.test(text))return;
+  if(!name||!rvIsKnownStat(name))return;
+  if(/^(armor|health)$/.test(name)&&!/\%/.test(text))return;
   const val=(text.match(/[+-]?[\d,.]+\s*%/)||[])[0]||"";
   out.push({name,text:plainStatText(text),val:val.replace(/\s+/g,"")});
  }));
+ return out;
+}
+/* Stats that only appear inside a sentence (older saved reviews):
+   "+4.5% Critical Hit Chance", "Weapon Handling (+8.0%)", "+6% CHC". */
+function rvScanStats(text){
+ const out=[],seen=new Set();
+ const names=[...RV_KNOWN_STATS].sort((a,b)=>b.length-a.length);
+ const re=new RegExp("([+-]?[\\d,.]+\\s*%)\\s*("+names.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+"|CHC|CHD|HSD|DTTOOC|DTA|HazPro|PfE|handling)\\b","gi");
+ let m;while((m=re.exec(String(text||"")))){
+  let name=reviewStatName(m[2]);if(name==="handling")name="weapon handling";
+  const val=m[1].replace(/\s+/g,""),k=name+"|"+val;
+  if(seen.has(k))continue;seen.add(k);
+  out.push({name,text:val+" "+rvStatLabel(name),val});
+ }
  return out;
 }
 function rvStatLabel(name){
@@ -1815,6 +1832,12 @@ function rvStatKey(name,val){const n=parseFloat(String(val==null?"":val).replace
  return String(name||"")+"|"+(isNaN(n)?"":n)}
 function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
  const actual=rvStatEntries(stats.filter(x=>!/target|look for|augment|talent/i.test(x.label||"")).map(x=>x.text));
+ /* Older reviews sometimes bury the rolls in a sentence instead of
+    stat lines — recover them so the red stat can still be named. */
+ if(!actual.some(a=>!/weapon damage|armor|skill tier/.test(a.name))){
+  (extraLines||[]).filter(l=>/attribute|core|roll|shown|minor/i.test(l)&&!/target/i.test(l))
+   .forEach(l=>rvScanStats(l).forEach(e=>{if(!actual.some(a=>a.name===e.name))actual.push(e)}));
+ }
  let targets=rvStatEntries(stats.filter(x=>/target/i.test(x.label||"")).map(x=>x.text));
  if(goesBuild&&slot){
   const line=String(goesBuild.targets||"").split("\n").map(v=>v.trim())
@@ -1843,13 +1866,14 @@ function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
    const a=i===3?m[2]:m[1],b=i===3?m[1]:m[2];
    if(/stat marked/i.test(a))continue;
    from=from||rvFindStat(actual,a);
-   to=to||rvFindStat(targets,b)||(reviewStatName(b)?{name:reviewStatName(b)==="handling"?"weapon handling":reviewStatName(b),text:plainStatText(b.trim()),val:(b.match(/[+-]?[\d,.]+\s*%/)||[""])[0]}:null);
+   const bName=reviewStatName(b)==="handling"?"weapon handling":reviewStatName(b);
+   to=to||rvFindStat(targets,b)||(rvIsKnownStat(bName)?{name:bName,text:plainStatText(b.trim()),val:(b.match(/[+-]?[\d,.]+\s*%/)||[""])[0]}:null);
    if(from&&to)break;
   }
  }
  if(!from){const m=text.match(/([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s+(?:minor\s+)?is off-target/i);if(m)from=rvFindStat(actual,m[1])}
  if(!to){const m=text.match(/look for\s+(?:a\s+)?([A-Za-z][A-Za-z /-]*?)\s+minor/i);
-  if(m&&reviewStatName(m[1]))to=rvFindStat(targets,m[1])||{name:reviewStatName(m[1]),text:plainStatText(m[1].trim()),val:""}}
+  if(m&&rvIsKnownStat(reviewStatName(m[1])))to=rvFindStat(targets,m[1])||{name:reviewStatName(m[1]),text:plainStatText(m[1].trim()),val:""}}
  const actualNames=new Set(actual.map(a=>a.name)),targetNames=new Set(targets.map(t=>t.name));
  if(!from)from=actual.find(a=>targets.length&&!targetNames.has(a.name)&&!/weapon damage|armor|skill tier/.test(a.name))||null; /* never the core */
  if(!to)to=targets.find(t=>!actualNames.has(t.name))||null;
@@ -1868,6 +1892,25 @@ function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
   }
  }
  if(!from&&to)from=[...actual].reverse().find(a=>a.name!==to.name&&!/weapon damage|armor|skill tier/.test(a.name))||null;
+ /* Mask #10 case: the only minor IS the target stat, just rolled low
+    (e.g. Critical Hit Chance under max, mod slot aside). Name that
+    exact stat in red and the max it should be in green — never
+    "recalibrate one attribute" with no stat named. */
+ let sameStat=false;
+ if(!from&&to){const cur=actual.find(a=>a.name===to.name);
+  if(cur){from=cur;sameStat=true;
+   const proto=/prototype/i.test(rarity||"");
+   const maxes={"critical hit chance":proto?"+9%":"+6%","critical hit damage":proto?"+18%":"+12%",
+    "headshot damage":proto?"+15%":"+10%","weapon handling":proto?"+12%":"+8%",
+    "hazard protection":proto?"+15%":"+10%","status effects":proto?"+15%":"+10%",
+    "skill damage":proto?"+15%":"+10%","skill haste":proto?"+15%":"+12%",
+    "repair skills":proto?"+30%":"+20%","incoming repairs":proto?"+30%":"+20%",
+    "explosive resistance":proto?"+15%":"+10%","protection from elites":"+13%",
+    "damage to targets out of cover":proto?"+15%":"+10%","damage to armor":proto?"+9%":"+6%"};
+   const tgt=targets.find(t=>t.name===to.name&&t.val);
+   if(tgt&&parseFloat(tgt.val)>parseFloat(cur.val||0)){to=tgt;toText=rvStatLabel(to.name)+" ("+to.val+" max)"}
+   else if(maxes[to.name]){to={name:to.name,val:maxes[to.name]};toText=rvStatLabel(to.name)+" ("+to.val+" max)"}
+  }}
  if(from&&!to){
   const proto=/prototype/i.test(rarity||"");
   const crit=[["critical hit damage",proto?"+18%":"+12%"],["critical hit chance",proto?"+9%":"+6%"]]
@@ -1879,12 +1922,16 @@ function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
   const fromText=rvStatLabel(from.name)+(from.val?" ("+from.val+")":"");
   if(!toText)toText=rvStatLabel(to.name)+(to.val?" ("+to.val+")":"");
   /* Red stat to change, green correct stat right next to it. */
-  return {html:"Change "+rvStatFromHTML(fromText)+" to "+rvStatToHTML(toText)+altText,
-   fromKeys:[rvStatKey(from.name,from.val)]};
+  return {html:(sameStat?"Optimize ":"Change ")+rvStatFromHTML(fromText)+" to "+rvStatToHTML(toText)+altText,
+   fromKeys:[rvStatKey(from.name,from.val),from.name+"|"]};
  }
- if(to)return {html:"Recalibrate one attribute to "+
-   rvStatToHTML(rvStatLabel(to.name)+(to.val?" ("+to.val+")":"")),fromKeys:[]};
- return {html:"Recalibrate the off-target attribute to the target stat below",fromKeys:[]};
+ if(to)return {html:"Change "+rvStatFromHTML("the minor on this piece (not shown in the video)")+
+   " to "+rvStatToHTML(rvStatLabel(to.name)+(to.val?" ("+to.val+" max)":"")),fromKeys:[]};
+ const anyFrom=[...actual].reverse().find(a=>!/weapon damage|armor|skill tier/.test(a.name));
+ if(anyFrom)return {html:"Change "+rvStatFromHTML(rvStatLabel(anyFrom.name)+(anyFrom.val?" ("+anyFrom.val+")":""))+
+   " to "+rvStatToHTML("the target stat below"),fromKeys:[rvStatKey(anyFrom.name,anyFrom.val),anyFrom.name+"|"]};
+ return {html:"Change "+rvStatFromHTML("the minor on this piece (not shown in the video)")+
+   " to "+rvStatToHTML("the target stat below"),fromKeys:[]};
 }
 
 /* Exotics: exact stats it should have, so the player knows what to
@@ -3914,7 +3961,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\" and never \"recalibrate one attribute to Critical Hit Chance\" without naming which stat comes off; if the only minor is already that stat rolled low, write \"Optimize Critical Hit Chance (+4.5%) to Critical Hit Chance (+6% max)\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -4176,7 +4223,19 @@ window.adminDraft=function(){
     ...(e.verdict==="modify"&&!/exotic/i.test(rarityOf(e))?(()=>{const tv=e.targetVals||[];
       const act=rvStatEntries(e.obs.stats||[]),tgt=rvStatEntries(tv);
       const tn=new Set(tgt.map(t=>t.name)),an=new Set(act.map(a=>a.name));
-      const f=act.find(a=>!tn.has(a.name)),t=tgt.find(x=>!an.has(x.name));
+      const minor=a=>!/weapon damage|armor|skill tier/.test(a.name);
+      /* Always name the exact stat coming off (never the core, never
+         vague): off-target minor first, else the low target minor
+         itself, else the last minor on the piece. */
+      let t=tgt.find(x=>!an.has(x.name)&&minor(x))||tgt.find(x=>minor(x))||null;
+      let f=act.find(a=>minor(a)&&!tn.has(a.name))
+        ||(t?act.find(a=>a.name===t.name):null)
+        ||[...act].reverse().find(a=>minor(a)&&(!t||a.name!==t.name))||null;
+      if(f&&t&&f.name===t.name&&(!t.val||parseFloat(t.val)<=parseFloat(f.val||0))){
+       const proto=/prototype/i.test(rarityOf(e));
+       const maxes={"critical hit chance":proto?"+9%":"+6%","critical hit damage":proto?"+18%":"+12%","headshot damage":proto?"+15%":"+10%"};
+       if(maxes[t.name])t={name:t.name,text:maxes[t.name]+" "+rvStatLabel(t.name),val:maxes[t.name]};
+      }
       return [...(f&&t?["Change: "+f.text+" -> "+t.text]:[]),...tv.map(v=>"Target stat: "+v)]})():[]),
     ...(e.verdict==="modify"&&primary?(()=>{const b=builds.find(x=>x.name===e.goes)||primary;
       const talent=reviewTalentText(b,e.slot,e.label);
