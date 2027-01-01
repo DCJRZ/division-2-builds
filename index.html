@@ -1382,7 +1382,12 @@ function reviewSectionKind(h){const x=String(h||"").toLowerCase();
  if(/delete|deconstruct/.test(x))return"delete";
  if(/shd|mods/.test(x))return"shd";
  return"other"}
-function reviewCleanTitle(x){return String(x||"").replace(/^[-•]\s*/,"").replace(/^#?\d+[.)]\s*/,"").trim()}
+/* Exactly ONE verdict icon per item: the rv-vicon at the start of its
+   row. Stored review text may carry its own verdict glyphs (emoji
+   squares, check, circle, x) in titles/names/stats — strip them all
+   so an item never shows two. */
+function rvStripVerdictIcons(x){return String(x||"").replace(/[\u{1F7E9}\u{1F7E8}\u{1F7E5}\u{1F7E2}\u{1F7E1}\u{1F534}\u2705\u274C\u2714\u2713\u25CF\u2715\u2716\uFE0F]/gu,"").replace(/\s{2,}/g," ").trim()}
+function reviewCleanTitle(x){return rvStripVerdictIcons(String(x||"").replace(/^[-•]\s*/,"").replace(/^#?\d+[.)]?\s*/,""))}
 function reviewExpandDuplicates(entry){
  const m=entry.title.match(/\s*[×x]\s*(\d+)\s*$/i);
  if(!m||+m[1]<2||+m[1]>20)return[entry];
@@ -1628,7 +1633,7 @@ function reviewCardHTML(e,i,sec,isBest){
  const suffixSlot=title.match(/^(.+?)\s+—\s+(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm)$/i);
  if(suffixSlot&&!name){name=title;slot=slot||suffixSlot[2]}
  if(!name)name=title;
- name=name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,"").trim();
+ name=rvStripVerdictIcons(name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,""));
  if(/^weapons?$/i.test(slot))slot="Weapon";
  if(!slot)slot=sec.kind==="summary"?"Summary":(sec.kind==="makeable"||sec.kind==="almost")?"Build":"Gear";
  if(!rarity)rarity=reviewRarity(name,title+" "+lines.join(" "),slot);
@@ -1784,7 +1789,7 @@ function cleanerPieceInfo(e,i){
  const ts=String(e.title||"").match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
  if(ts){slot=slot||ts[1];name=name||ts[2].trim()}
  if(!name)name=String(e.title||"").trim();
- name=name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,"").trim();
+ name=rvStripVerdictIcons(name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,""));
  if(!slot)slot="Gear";
  const stats=lines.filter(l=>/^(Stat|Roll|Attribute|Core|Mod):/i.test(l)||/^[+-]\s*[\d]/.test(l))
   .map(l=>l.replace(/^(Stat|Roll|Attribute|Core|Mod):\s*/i,"").trim());
@@ -1837,7 +1842,7 @@ function reviewPlainStats(stats,slot){
  return `<ul class="rv-plainstats">${stats.map(x=>{
   const l=lab(x.label||"");
   const pct=(!l)?apStatRollPct(x.text,slot):null;
-  return `<li class="${l==="Change to"?"change-to":""}">${l?`<span>${esc(l)}</span>`:""}${esc(plainStatText(x.text))}${pct!==null?`<span class="rv-rollpct">${pct}% of max</span><span class="rv-track"><i style="width:${pct}%"></i></span>`:""}</li>`}).join("")}</ul>`;
+  return `<li class="${l==="Change to"?"change-to":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${pct!==null?`<span class="rv-rollpct">${pct}% of max</span><span class="rv-track"><i style="width:${pct}%"></i></span>`:""}</li>`}).join("")}</ul>`;
 }
 window.rvFilter=function(btn,kind){
  const wrap=btn.closest(".reviewwrap");if(!wrap)return;
@@ -1864,11 +1869,11 @@ function reviewHTML(text,es){
   return `<div class="reviewwrap"><div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div></div>`;
  }
  return `<div class="reviewwrap">
-  <p class="rv-legend">Your pieces, in the same order as your video. ${rvVerdictIcon("keep")}<b class="keep">Keep</b> = use it as is. ${rvVerdictIcon("modify")}<b class="modify">Modify</b> = change 1 stat. ${rvVerdictIcon("delete")}<b class="delete">Trash</b> = get rid of it. The letter is the roll grade (S+ best, F worst). Tap a piece to see its stats.</p>
+  <p class="rv-legend">Your pieces, in the same order as your video. <b class="keep">Keep</b> = use it as is. <b class="modify">Modify</b> = change 1 stat. <b class="delete">Trash</b> = get rid of it. The letter is the roll grade (S+ best, F worst). Tap a piece to see its stats.</p>
   <div class="rv-counts">
-   <button type="button" class="rv-count keep" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'keep')"><b>${count("keep")}</b><span>✓ Keep</span><small>Tap to see only these</small></button>
-   <button type="button" class="rv-count modify" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'modify')"><b>${count("modify")}</b><span>● Modify</span><small>Tap to see only these</small></button>
-   <button type="button" class="rv-count delete" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'delete')"><b>${count("delete")}</b><span>✕ Trash</span><small>Tap to see only these</small></button>
+   <button type="button" class="rv-count keep" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'keep')"><b>${count("keep")}</b><span>Keep</span><small>Tap to see only these</small></button>
+   <button type="button" class="rv-count modify" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'modify')"><b>${count("modify")}</b><span>Modify</span><small>Tap to see only these</small></button>
+   <button type="button" class="rv-count delete" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'delete')"><b>${count("delete")}</b><span>Trash</span><small>Tap to see only these</small></button>
   </div>
   <button type="button" class="rv-allbtn" data-rv-filter aria-pressed="true" onclick="rvFilter(this,'all')">Show all pieces</button>
   <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec,best.has(i))).join("")})()}</div>
