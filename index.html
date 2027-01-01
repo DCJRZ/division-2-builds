@@ -165,7 +165,8 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .reviewcard.verdict-modify{border:3px solid #ffd21f;box-shadow:0 0 0 1px rgba(255,210,31,.35),0 14px 34px rgba(0,0,0,.22)}
 .reviewcard.verdict-delete{border:3px solid #ff3b30;box-shadow:0 0 0 1px rgba(255,59,48,.35),0 14px 34px rgba(0,0,0,.22)}
 .reviewcard.verdict-farm{border:3px solid #ff7a1a;box-shadow:0 0 0 1px rgba(255,122,26,.35),0 14px 34px rgba(0,0,0,.22)}
-.reviewsection.keep{border-top:4px solid #2ee66b}.reviewsection.modify{border-top:4px solid #ffd21f}.reviewsection.delete{border-top:4px solid #ff3b30}.reviewsection.farm,.reviewsection.farmlist{border-top:4px solid #ff7a1a}
+.reviewsection.farmlist{border-top:4px solid #ff7a1a}
+.reviewsection.pieces .reviewcards{grid-template-columns:minmax(0,880px);justify-content:center}
 .reviewbadge.verdict-keep{border-color:#2ee66b;color:#2ee66b}.reviewbadge.verdict-modify{border-color:#ffd21f;color:#ffd21f}.reviewbadge.verdict-delete{border-color:#ff3b30;color:#ff6b61}.reviewbadge.verdict-farm{border-color:#ff7a1a;color:#ffa25e}
 .reviewbuild{margin:18px 0 0 90px;border:1.5px solid #3a4a6b;border-left:5px solid #93a5c4;border-radius:13px;padding:13px 18px;background:rgba(255,255,255,.04);line-height:1.5}
 .reviewbuild small{display:block;color:#93a5c4;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
@@ -905,19 +906,21 @@ let reviewMsg="";
 
 /* ---- Inventory review display: summary first, plain language, one numbered card per piece (duplicates included) ---- */
 const REVIEW_WHY={
- summary:"Start here. This is the short version: what you can use now, what to keep, and what to farm next. The cards below explain each piece one by one.",
+ summary:"Start here. This is the short version: what you can use now, what to keep, and what to farm next. Below it, every piece stays in the exact order it appeared in your video/photos — duplicates included, right where they showed up.",
+ pieces:"Exact video order, numbered #1, #2, #3… — follow along with your video and you will find each piece in the same place. Nothing is grouped or moved: duplicates stay where they appeared. The border is the verdict: green = keep, yellow = modify for the build named on the card, red = trash. A duplicate with the worst stats is red trash, unless modifying it makes it usable for another build — then it is yellow and names that build.",
  makeable:"These builds are ready with pieces already listed. Why it matters: you can equip one now instead of farming first.",
  almost:"These builds are close. Why it matters: farming only the missing pieces shown gets you a finished build fastest.",
- keep:"Green border = keep. Under each piece is the build it goes to. Why keep: at least one of the 94 builds uses it, so deleting it could break a build you may want later. Duplicates get their own numbered card so you can compare rolls.",
- modify:"Yellow border = modify / recalibrate. Under each piece is the build you are fixing it for. Change rolls toward the target stats — the right attributes make the build hit its damage, armor, healing, or skill numbers. Fix one piece at a time, and check the current roll in game first.",
+ keep:"Green border = keep.",
+ modify:"Yellow border = modify / recalibrate for the build named on the card.",
  farm:"Orange border = farm this missing piece. Under each piece is the build it unlocks. They are listed in priority order, not as one long shopping list.",
- delete:"Red border = trash / deconstruct candidate. Why: not used by the 94 builds, or a weaker duplicate. Check the roll in game before deleting — keep one best copy when a card says so.",
+ delete:"Red border = trash / deconstruct. Worst-stat duplicates are red; check the roll in game before deleting.",
  farmlist:"End of review — your farm list. For each close build: every missing piece, the exact stats to look for, its talent, and its Prototype augment. When one drops, compare it with the card before you keep, recalibrate, or delete it.",
  shd:"Your SHD Watch and mods add hidden stats. Why: good mods can finish a build without changing gear. Keep mods that match the target stats above."
 };
 function reviewSectionKind(h){const x=String(h||"").toLowerCase();
  if(/summary|short version/.test(x))return"summary";
  if(/farm list|missing pieces.*farm|what to farm/.test(x))return"farmlist";
+ if(/pieces.*order|in video order|your pieces|every piece/.test(x))return"pieces";
  if(/makeable|ready now/.test(x))return"makeable";
  if(/almost|missing 1/.test(x))return"almost";
  if(/^keep|keep \(/.test(x))return"keep";
@@ -936,7 +939,7 @@ function reviewExpandDuplicates(entry){
 function parseReview(text){
  const raw=String(text||"").replace(/\r/g,"").split("\n");
  const sections=[];let cur=null,entry=null;
- const heading=/^(SUMMARY(?:\s*[-—:].*)?|MAKEABLE NOW.*|ALMOST THERE.*|KEEP(?:\s*\(.*\))?\s*:?|MODIFY.*|FARM LIST.*|FARM NEXT.*|DELETE.*|SHD\s*\/\s*mods.*|INVENTORY REVIEW.*)$/i;
+ const heading=/^(SUMMARY(?:\s*[-—:].*)?|MAKEABLE NOW.*|ALMOST THERE.*|PIECES.*|YOUR PIECES.*|EVERY PIECE.*|KEEP(?:\s*\(.*\))?\s*:?|MODIFY.*|FARM LIST.*|FARM NEXT.*|DELETE.*|TRASH.*|SHD\s*\/\s*mods.*|INVENTORY REVIEW.*)$/i;
  const pushEntry=()=>{if(cur&&entry&&(entry.title||entry.lines.length))cur.entries.push(...reviewExpandDuplicates(entry));entry=null};
  const pushSection=()=>{pushEntry();if(cur&&(cur.entries.length||cur.notes.length))sections.push(cur);cur=null};
  for(const original of raw){
@@ -948,7 +951,7 @@ function parseReview(text){
   }
   if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[]};
   const start=line.match(/^(?:[-•]\s+|#(\d+)\s*[.)-]?\s+|(\d+)[.)]\s+)(.+)$/);
-  if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[]};continue}
+  if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[],num:+(start[1]||start[2])||null,secKind:cur.kind};continue}
   // Indented / labelled detail lines belong to the current card; other prose is a section note.
   if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Rarity|Brand|Set|Used|Why|Roll|Rolls|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Goes|Also|Augment|Look|Prototype|Verdict|Progress|Role|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier|[+-]\d)/i.test(line))){
    entry.lines.push(line.replace(/^[-•]\s*/,""));
@@ -956,11 +959,20 @@ function parseReview(text){
   else cur.notes.push(line);
  }
  pushSection();
- // Summary first, farm list last; keep the rest in the order written.
- const secRank=k=>k==="summary"?0:k==="farmlist"?2:1;
- sections.sort((a,b)=>secRank(a.kind)-secRank(b.kind));
- // Older reviews have no farm list: build one from the Almost There cards.
- if(!sections.some(x=>x.kind==="farmlist")){
+ /* Normalize to: Summary (top) -> pieces in exact video order -> SHD/other
+    -> Farm list (end). Legacy reviews split pieces into Keep / Modify /
+    Delete sections; that grouping is undone here. Keep+Delete cards are
+    the observed sequence (restored by their # numbers when those are
+    unique); Modify cards are folded into the matching piece card and
+    turn its border yellow instead of becoming a second card elsewhere,
+    so duplicates never move away from where they appeared. */
+ const byKind=k=>sections.filter(x=>x.kind===k);
+ const summarySec=byKind("summary")[0]||{title:"Summary",kind:"summary",entries:[],notes:[]};
+ byKind("summary").slice(1).forEach(x=>{summarySec.entries.push(...x.entries);summarySec.notes.push(...x.notes)});
+ // Farm list: keep written one; else synthesize from Almost There; else
+ // reuse a legacy Farm Next section as the end farm list.
+ let farmSec=byKind("farmlist")[0]||null;
+ if(!farmSec){
   const almost=sections.find(x=>x.kind==="almost");
   const farmEntries=[];
   (almost?almost.entries:[]).slice(0,5).forEach(e=>{
@@ -970,13 +982,62 @@ function parseReview(text){
     .filter(Boolean).map(m=>({group:/^weapons?$/i.test(m[1])?"Weapons":m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(),label:m[2].trim()}));
    if(missing.length)farmEntries.push({title:b.name,lines:reviewFarmListLines(b,missing)});
   });
-  if(farmEntries.length)sections.push({title:"FARM LIST — missing pieces, stats, talents & Prototype augments",kind:"farmlist",entries:farmEntries,notes:[]});
+  if(farmEntries.length)farmSec={title:"FARM LIST — missing pieces, stats, talents & Prototype augments",kind:"farmlist",entries:farmEntries,notes:[]};
+  else{const f=byKind("farm")[0];if(f)farmSec={title:"FARM LIST — missing pieces, stats, talents & Prototype augments",kind:"farmlist",entries:f.entries,notes:f.notes}}
  }
- if(sections.length&&sections[0].kind!=="summary"){
-  const counts=sections.map(x=>x.title.replace(/\s*\(.*\)\s*$/,"")+": "+x.entries.length+" card(s)").join(" · ");
-  sections.unshift({title:"Summary",kind:"summary",entries:[{title:"Your review at a glance",lines:[counts,"Read the sections below one at a time. Each gear piece has its own numbered card."]}],notes:[]});
+ // Makeable / Almost build cards fold into the summary (top), unnumbered,
+ // so they never split the piece sequence.
+ [["makeable","Ready now"],["almost","Almost ready"]].forEach(([k,label])=>{
+  byKind(k).forEach(sec=>sec.entries.forEach(e=>{
+   if(!summarySec.entries.some(x=>norm(x.title)===norm(label+": "+e.title)))
+    summarySec.entries.push({title:label+": "+e.title,lines:e.lines});
+  }));
+ });
+ // Observed pieces, in written order first.
+ const pieces=[];
+ ["pieces","keep","delete"].forEach(k=>byKind(k).forEach(sec=>sec.entries.forEach(e=>{
+  e.verdict=e.verdict||(k==="keep"?"keep":k==="delete"?"delete":"");
+  const vl=(e.lines||[]).find(l=>/^Verdict:/i.test(l));
+  if(vl){const v=vl.toLowerCase();e.verdict=/keep/.test(v)?"keep":/modify|recalibrat/.test(v)?"modify":/delete|trash|deconstruct/.test(v)?"delete":e.verdict}
+  pieces.push(e);
+ })));
+ // Fold legacy Modify cards into their piece: yellow border, target stats
+ // and build assignment move onto that one card, in its original place.
+ const pieceKey=e=>{
+  const slot=(e.lines||[]).map(l=>l.match(/^Slot:\s*(.+)$/i)).find(Boolean);
+  const piece=(e.lines||[]).map(l=>l.match(/^Piece:\s*(.+)$/i)).find(Boolean);
+  const t=e.title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+  return norm((slot?slot[1]:(t?t[1]:""))+"|"+(piece?piece[1]:(t?t[2]:e.title)));
+ };
+ byKind("modify").forEach(sec=>sec.entries.forEach(m=>{
+  const key=pieceKey(m);
+  const target=pieces.find(e=>pieceKey(e)===key&&e.verdict!=="modify")||pieces.find(e=>pieceKey(e)===key);
+  if(!target){m.verdict="modify";pieces.push(m);return}
+  target.verdict="modify";
+  (m.lines||[]).forEach(l=>{
+   if(/^(Slot|Piece|Rarity|Brand\/Set|Brand|Set):/i.test(l))return;
+   if(!(target.lines||[]).some(x=>norm(x)===norm(l)))target.lines.push(l);
+  });
+  if(m.num&&!target.num)target.num=m.num;
+ }));
+ // Restore exact video order from explicit # numbers when they are a
+ // unique sequence (legacy grouped reviews); otherwise written order
+ // already is the video order and is left untouched.
+ const nums=pieces.map(e=>e.num).filter(Boolean);
+ if(pieces.length>1&&nums.length===pieces.length&&new Set(nums).size===nums.length)
+  pieces.sort((a,b)=>a.num-b.num);
+ if(!summarySec.entries.length&&!summarySec.notes.length&&pieces.length){
+  const c=v=>pieces.filter(e=>e.verdict===v).length;
+  summarySec.entries.push({title:"Your review at a glance",lines:[
+   pieces.length+" piece(s) in video order · Keep: "+c("keep")+" · Modify: "+c("modify")+" · Trash: "+c("delete"),
+   "Green border = keep · Yellow border = modify for the build on the card · Red border = trash. Farm list is at the end."]});
  }
- return sections;
+ const out=[];
+ if(summarySec.entries.length||summarySec.notes.length)out.push(summarySec);
+ if(pieces.length)out.push({title:"Your pieces — in video order",kind:"pieces",entries:pieces,notes:[]});
+ sections.filter(x=>x.kind==="shd"||x.kind==="other").forEach(x=>out.push(x));
+ if(farmSec&&(farmSec.entries.length||farmSec.notes.length))out.push(farmSec);
+ return out.length?out:sections;
 }
 const REVIEW_SETS=["Striker's Battlegear","Striker","Heartbreaker","Hunter's Fury","Eclipse Protocol","Foundry Bulwark","Aces & Eights","Aces and Eights","Negotiator's Dilemma","Negotiator","Ongoing Directive","Hard Wired","Future Initiative","Umbra Initiative","True Patriot","Tip of the Spear","System Corruption","Rigger","Refactor","Measured Assembly","Tipping Scales","Core Strength","Apex Protocol","Apex","Field General","Concentrated Company","Spontaneous Combustion","Heartstopper","Birdie","Equalizer","Overdogs","Backbone","Rushdown","Iron Will","Hotshot","Deadeye","D3-FNC","Predator's Mark","Reclaimer","Sentry's Call","Path of the Nomad","AlphaBridge","Banshee's Shadow","Final Measure","Lone Star","Tactician's Authority","FireCrest"];
 const REVIEW_NAMED=["Lexington","Harmony","TDI \"Kard\" Custom","Kard Custom","Quickstep","Turmoil","Artemis","Klavdiya","Pridwen","Chainkiller","Force Multiplier","Strategic Alignment","Picaro's Holster","Fox's Prayer","Contractors Gloves","Firm Handshake","Deathgrips","Claws Out","The Sacrifice","The Gift","The Setup","Everyday Carrier","Anarchist's Cookbook","Matador","Tardigrade Armor System"];
@@ -1139,7 +1200,7 @@ function reviewCardHTML(e,i,sec){
   farmCur=null;rest.push(line);
  });
  const rarityClass=rarity?rarity.toLowerCase().replace(/\s+/g,"-"):"high-end";
- let verdictKind=["keep","modify","delete","farm"].includes(sec.kind)?sec.kind:"";
+ let verdictKind=["keep","modify","delete","farm"].includes(e.verdict)?e.verdict:(["keep","modify","delete","farm"].includes(sec.kind)?sec.kind:"");
  if(verdictLine){const v=verdictLine.toLowerCase();
   verdictKind=/keep/.test(v)?"keep":/modify|recalibrat/.test(v)?"modify":/delete|trash|deconstruct/.test(v)?"delete":/farm/.test(v)?"farm":verdictKind}
  const verdict={keep:"Keep",delete:"Trash / delete",farm:"Farm next",modify:"Modify",makeable:"Ready now",almost:"Almost ready",farmlist:"Farm list"}[verdictKind||sec.kind]||"";
@@ -1159,7 +1220,7 @@ function reviewCardHTML(e,i,sec){
    }
   }
   const label={keep:"Goes to build",modify:"Modify for build",farm:"Farm for build",delete:"Trash — goes to no build"}[verdictKind];
-  const main=verdictKind==="delete"?"No build in the 94-build library needs this copy":(goes&&!/^none/i.test(goes)?goes:"Check the Almost There builds above");
+  const main=verdictKind==="delete"?(goes&&!/^none/i.test(goes)?goes:"No build needs this copy — trash it"):(goes&&!/^none/i.test(goes)?goes:"See the farm list at the end");
   buildBox=`<div class="reviewbuild verdict-${verdictKind}"><small>${esc(label)}</small><b>${esc(main)}</b>${also?`<span class="also">Also used in: ${esc(also)}</span>`:""}</div>`;
  }
  const farmHTML=farmPieces.length?`<div class="farmpieces">${farmPieces.map(fp=>{
@@ -1168,7 +1229,7 @@ function reviewCardHTML(e,i,sec){
    const fbrand=reviewBrand(fname,"");
    return `<div class="farmpiece rarity-${esc(frarity.toLowerCase().replace(/\s+/g,"-"))}"><div class="farmpiecehead"><div class="farmpieceicon" title="${esc(fbrand)} symbol" aria-label="${esc(fbrand)} symbol">${esc(reviewIconText(fbrand,fname))}</div><div><div class="reviewslot">${esc(fslot)} — missing</div><div class="farmpiecename">${esc(fname)}</div><div class="reviewbadges"><span class="reviewbadge">${esc(frarity)}</span>${fbrand&&norm(fbrand)!==norm(fname)?`<span class="reviewbadge plain">${esc(fbrand)}</span>`:""}</div></div></div>${reviewStatChips(fp.chips)}</div>`;
   }).join("")}</div>`:"";
- return `<article class="reviewcard rarity-${esc(rarityClass)}${verdictKind?" verdict-"+verdictKind:""}"><span class="reviewnum">#${i+1}</span>
+ return `<article class="reviewcard rarity-${esc(rarityClass)}${verdictKind?" verdict-"+verdictKind:""}">${sec.kind==="pieces"?`<span class="reviewnum">#${i+1}</span>`:""}
  <div class="reviewhead"><div class="reviewicon" title="${esc(brand||name)} symbol" aria-label="${esc(brand||name)} symbol">${esc(slot==="Summary"?"✓":sec.kind==="farmlist"?"⛏":reviewIconText(brand,name))}</div>
  <div><div class="reviewslot">${esc(sec.kind==="farmlist"?"Build — farm list":slot)}</div><div class="reviewtitle">${esc(name)}</div>
  ${badges.length?`<div class="reviewbadges">${badges.map((b,j)=>`<span class="reviewbadge${b===verdict&&verdictKind?" verdict-"+verdictKind:j?" plain":""}">${esc(b)}</span>`).join("")}</div>`:""}</div></div>
@@ -1914,7 +1975,7 @@ function drawAdminDetail(){
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
- <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>List duplicates on separate lines</b> (one line per copy) so each copy gets its own numbered card. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 94 builds and their exact target stats.</p>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>List pieces in the exact order they appear in the video/photos, duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 94 builds and their exact target stats.</p>
  <textarea id="admin-observed" rows="8" placeholder="Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
@@ -1922,7 +1983,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Summary first, then digestible sections. Every gear piece and weapon — including each duplicate copy — is its own spaced, numbered card: slot label, brand/set symbol icon, piece name, Prototype / High-End / Exotic / Named / Gear Set badge, and each stat chip on its own line, in plain language.</p>
+ <p class="count">Summary first, then every piece in exact video order, numbered, duplicates where they appeared — verdict shown by border only (green keep, yellow modify, red trash; worst-stat duplicates red unless modifying one makes it usable for another build, then yellow naming that build). Farm list at the end. Each card: slot, brand/set symbol icon, piece name, rarity badge, build it goes to, and each stat chip on its own line.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -1967,7 +2028,7 @@ function reviewPieceLines(group,label,obs){
 }
 function matchObserved(text){
  const lines=String(text||"").split("\n").map(x=>x.trim()).filter(Boolean);
- const keys=new Set(),matched=[],unmatched=[],counts=new Map();
+ const keys=new Set(),matched=[],unmatched=[],counts=new Map(),ordered=[];
  lines.forEach(line=>{
   const obs=parseObservedLine(line);
   const poolGroup=/^(Primary|Secondary|Sidearm|Weapon)$/i.test(obs.slot)?"Weapons":obs.slot;
@@ -1977,97 +2038,176 @@ function matchObserved(text){
   if(!hits.length)hits=pool.filter(x=>n.length>=4&&(norm(x.label).includes(n)||n.includes(norm(x.label))));
   if(hits.length){hits.forEach(h=>{keys.add(h.key);counts.set(h.key,(counts.get(h.key)||0)+1)});matched.push({line,items:hits,obs})}
   else unmatched.push(obs);
+  ordered.push({obs,items:hits,item:hits[0]||null});
  });
- return {keys,matched,unmatched,counts};
+ return {keys,matched,unmatched,counts,ordered};
+}
+function reviewStatName(x){
+ let n=norm(String(x||"").replace(/\(mod\)/i,"").replace(/^[+\-]?[\d,.]+\s*%?\s*/,""));
+ const syn={"chc":"critical hit chance","chd":"critical hit damage","hsd":"headshot damage","wd":"weapon damage","pfe":"protection from elites","hazpro":"hazard protection","aoe":"explosive damage"};
+ return syn[n]||n;
+}
+function reviewCopyScore(stats){
+ // Same-piece copies only: higher rolls score higher. Flat armor-style
+ // values are scaled down so they do not swamp percentage rolls.
+ return (stats||[]).reduce((sum,x)=>{
+  const m=String(x).match(/[+\-]?[\d,.]+/);if(!m)return sum;
+  let v=parseFloat(m[0].replace(/,/g,""))||0;
+  if(v>500)v=v/10000;
+  return sum+v;
+ },0);
 }
 window.adminDraft=function(){
  const r=adminRow();if(!r)return;
  const obs=$("#admin-observed").value;
- const {keys,matched,unmatched,counts}=matchObserved(obs);
+ const {keys,ordered}=matchObserved(obs);
  (r.owned_keys||[]).forEach(k=>keys.add(k));
  const scored=DATA.builds.map(b=>{const missing=b._required.filter(x=>!keys.has(x.key));
    return {b,owned:b._required.length-missing.length,total:b._required.length,missing}})
   .sort((a,b)=>a.missing.length-b.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank);
  const makeable=scored.filter(x=>!x.missing.length).slice(0,10);
  const near=scored.filter(x=>x.missing.length>=1&&x.missing.length<=4).slice(0,10);
- const keepBase=INVENTORY_ITEMS.filter(x=>keys.has(x.key)).sort((a,b)=>b.count-a.count).slice(0,30);
- // Duplicates: one entry per observed copy, numbered in the display.
- const obsByKey=new Map();matched.forEach(m=>m.items.forEach(h=>{if(!obsByKey.has(h.key))obsByKey.set(h.key,[]);obsByKey.get(h.key).push(m.obs)}));
- const keep=[];keepBase.forEach(x=>{const n=Math.max(1,counts.get(x.key)||1);for(let i=0;i<n;i++)keep.push({...x,copy:i+1,copies:n,obs:(obsByKey.get(x.key)||[])[i]||null})});
  const farmMap=new Map();near.forEach(x=>x.missing.forEach(m=>{if(!farmMap.has(m.key))farmMap.set(m.key,{...m,forBuilds:[]});farmMap.get(m.key).forBuilds.push(x.b.name)}));
  const farm=[...farmMap.values()];
- // Which build each kept copy goes to: closest-to-complete build using it first;
- // duplicate copies go to the next builds that use the piece.
  const scoredOrder=new Map(scored.map((x,i)=>[x.b.slug,i]));
  const buildsForKey=key=>DATA.builds.filter(b=>b._required.some(x=>x.key===key))
   .sort((a,b)=>(scoredOrder.get(a.slug)-scoredOrder.get(b.slug))||(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank);
  const alsoUsedIn=(builds,primary)=>{const others=builds.map(b=>b.name).filter(n=>n!==primary);
   return others.length?["Also used in: "+others.slice(0,3).join(" · ")+(others.length>3?" · +"+(others.length-3)+" more":"")]:[]};
+ const targetVals=(b,slot)=>{
+  const line=String(b.targets||"").split("\n").map(v=>v.trim())
+   .find(v=>new RegExp("^"+slot+":","i").test(v));
+  const fromTargets=line?splitTop(line.replace(new RegExp("^"+slot+":\\s*","i"),""),",").map(v=>v.trim()).filter(Boolean):[];
+  const gearAttrs=splitTop((slotParts(b.gear)[slot]||{}).attrs||"",",").map(v=>v.trim()).filter(Boolean);
+  const seen=new Set(),out=[];
+  [...gearAttrs,...fromTargets].forEach(v=>{const n=reviewStatName(v);if(n&&!seen.has(n)){seen.add(n);out.push(v)}});
+  return out};
+ const mismatch=(stats,targetNames)=>{
+  if(!stats.length||!targetNames.length)return null;
+  const names=stats.filter(x=>!/\(mod\)/i.test(x)).map(reviewStatName).filter(Boolean);
+  return names.filter(n=>!targetNames.includes(n)).length;
+ };
+ /* Pieces stay in EXACT observed (video) order. Verdicts are decided
+    per copy, duplicates included, and shown by border only:
+    green keep · yellow modify · red trash. A duplicate with the worst
+    stats is red trash — unless modifying (recalibrating one attribute)
+    makes it usable for ANOTHER build that needs a different roll,
+    then it is yellow and names that build. One physical piece serves
+    every loadout, so a duplicate is only worth keeping for a
+    different roll, never just because another build uses the piece. */
+ const entries=ordered.map((o,i)=>({...o,seq:i,
+   key:o.item?o.item.key:"unmatched|"+norm((o.obs.slot||"")+"|"+o.obs.name),
+   group:o.item?o.item.group:(/^(Primary|Secondary|Sidearm|Weapon)$/i.test(o.obs.slot)?"Weapons":o.obs.slot||"Gear"),
+   label:o.item?o.item.label:o.obs.name,
+   slot:o.obs.slot||(o.item?o.item.group:"Gear"),
+   score:reviewCopyScore(o.obs.stats)}));
+ // Checklist pieces not seen in the video go after the video pieces.
+ const seenKeys=new Set(entries.filter(e=>e.item).map(e=>e.key));
+ INVENTORY_ITEMS.filter(x=>keys.has(x.key)&&!seenKeys.has(x.key))
+  .forEach(x=>entries.push({obs:{slot:x.group==="Weapons"?"Weapon":x.group,name:x.label,rarity:"",stats:[]},
+   items:[x],item:x,seq:entries.length,key:x.key,group:x.group,label:x.label,
+   slot:x.group==="Weapons"?"Weapon":x.group,score:0,checklist:true}));
+ const byKey=new Map();entries.forEach(e=>{if(!byKey.has(e.key))byKey.set(e.key,[]);byKey.get(e.key).push(e)});
+ byKey.forEach(copies=>{
+  const total=copies.length;
+  copies.forEach((e,i)=>{e.copy=i+1;e.copies=total});
+  const ranked=[...copies].sort((a,b)=>b.score-a.score||a.seq-b.seq);
+  ranked.forEach((e,i)=>e.rank=i);
+  const first=copies[0],builds=first.item?buildsForKey(first.key):[];
+  const primary=builds[0]||null;
+  const rarityOf=e=>(e.obs.rarity||reviewRarity(e.label,"",e.slot));
+  const usedTargets=new Set();
+  const targetKeyOf=b=>targetVals(b,first.slot).map(reviewStatName).sort().join("|");
+  ranked.forEach(e=>{
+   e.builds=builds;e.primary=primary;
+   if(!e.item||!primary){e.verdict="delete";e.goes="";return}
+   const exotic=/^exotic$/i.test(rarityOf(e));
+   const isWeapon=e.group==="Weapons";
+   if(e.rank===0){
+    // Best copy: keep it, for the build it already fits if one exists.
+    // Yellow only if one recalibration fixes it; never trash the best.
+    e.verdict="keep";e.goes=primary.name;
+    if(!isWeapon&&!exotic&&e.obs.stats.length){
+     let modifyPick=null;
+     for(const b of builds){
+      const tv=targetVals(b,e.slot),mm=mismatch(e.obs.stats,tv.map(reviewStatName));
+      if(mm===0){e.verdict="keep";e.goes=b.name;modifyPick=null;break}
+      if(mm===1&&!modifyPick)modifyPick={b,tv};
+     }
+     if(modifyPick){e.verdict="modify";e.goes=modifyPick.b.name;e.targetVals=modifyPick.tv}
+    }
+    const assigned=builds.find(b=>b.name===e.goes)||primary;
+    usedTargets.add(targetKeyOf(assigned));return;
+   }
+   // Duplicate copy: red trash unless it can serve another build
+   // that needs a different roll.
+   e.verdict="delete";e.goes="";
+   if(isWeapon){
+    const hit=builds.slice(1).find(b=>{
+     const t=reviewTalentText(b,e.slot,e.label).split("·")[0].trim();
+     return t&&e.obs.stats.some(x=>norm(x).includes(norm(t)))});
+    if(hit){e.verdict="keep";e.goes=hit.name}
+    return;
+   }
+   if(exotic)return; // exotics cannot be recalibrated; one serves all loadouts
+   let modifyPick=null;
+   for(const b of builds){
+    const tk=targetKeyOf(b);
+    if(!tk||usedTargets.has(tk))continue;
+    const tv=targetVals(b,e.slot),tn=tv.map(reviewStatName);
+    const mm=mismatch(e.obs.stats,tn);
+    if(mm===0){e.verdict="keep";e.goes=b.name;usedTargets.add(tk);modifyPick=null;break}
+    if(mm===1&&!modifyPick)modifyPick={b,tv,tk};
+   }
+   if(modifyPick){e.verdict="modify";e.goes=modifyPick.b.name;e.targetVals=modifyPick.tv;usedTargets.add(modifyPick.tk)}
+  });
+ });
+ const counts=v=>entries.filter(e=>e.verdict===v).length;
  const lines=[];
- const section=(title,why,entries)=>{
+ const section=(title,why,ents,numbered=true)=>{
   lines.push(title);lines.push(why);
-  if(entries.length)entries.forEach((e,i)=>{lines.push("#"+(i+1)+" "+e.title);(e.lines||[]).forEach(l=>lines.push("  "+l));lines.push("")});
+  if(ents.length)ents.forEach((e,i)=>{lines.push((numbered?"#"+(i+1)+" ":"- ")+e.title);(e.lines||[]).forEach(l=>lines.push("  "+l));lines.push("")});
   else{lines.push("- None");lines.push("")}
  };
  lines.push("SUMMARY");
- lines.push("Start here — the short version. Details are in the sections below, one numbered card per piece.");
- lines.push("- Ready now: "+makeable.length+" build(s)"+(makeable[0]?" — first pick: "+makeable[0].b.name:""));
+ lines.push("Start here — the short version. Then every piece in exact video order, numbered, duplicates where they appeared. Green border = keep, yellow = modify, red = trash. Farm list at the end.");
+ lines.push("- Ready now: "+makeable.length+" build(s)"+(makeable.length?" — "+makeable.slice(0,3).map(x=>x.b.name).join(" · "):""));
  lines.push("  Why: a ready build means you can play it now without farming first.");
- lines.push("- Almost ready: "+near.length+" build(s) missing 1-4 pieces");
- lines.push("  Why: these are the fastest builds to finish.");
- lines.push("- Keep: "+keep.length+" piece card(s), duplicates counted separately");
- lines.push("  Why: these pieces are used by builds in the 94-build library.");
+ lines.push("- Almost ready: "+near.length+" build(s) missing 1-4 pieces"+(near.length?" — "+near.slice(0,3).map(x=>x.b.name+" (missing "+x.missing.length+")").join(" · "):""));
+ lines.push("  Why: these are the fastest builds to finish; exact missing pieces are in the farm list at the end.");
+ lines.push("- Pieces in video order: "+entries.length+" · Keep: "+counts("keep")+" · Modify: "+counts("modify")+" · Trash: "+counts("delete"));
+ lines.push("  Why: follow the numbers with your video — each piece is where it appeared, duplicates included. Worst-stat duplicates are red trash unless modifying one makes it usable for another build (yellow, build named on the card).");
  lines.push("- Farm next: "+farm.length+" missing piece(s)");
  lines.push("  Why: farming these unlocks the closest builds. Full farm list with stats, talents and Prototype augments is at the end of this review.");
- lines.push("- Delete candidates: "+unmatched.length+" piece(s) — check rolls in game first");
- lines.push("  Why: freeing stash space is safe only after you confirm the roll is not your best copy.");
  lines.push("");
- section("MAKEABLE NOW ("+makeable.length+")",
-  "Plain language: you already have every listed piece for these builds, so you can equip one now.",
-  makeable.map(x=>({title:x.b.name,lines:["Tier: "+x.b.tier+" tier","Role: "+x.b.category,"Why: all "+x.total+" required pieces are listed, so no farming is needed for this build."]})));
- section("ALMOST THERE — missing 1-4 pieces",
-  "Plain language: these builds are close. Farm only the missing pieces on each card to finish them.",
-  near.map(x=>({title:x.b.name,lines:["Tier: "+x.b.tier+" tier","Progress: "+x.owned+" of "+x.total+" pieces listed",...x.missing.map(m=>"Missing: "+m.group+" — "+m.label),"Why: fewer missing pieces usually means less farming time."]})));
- section("KEEP",
-  "Plain language: keep these pieces because builds in the library use them. Duplicates are separate numbered cards — compare rolls and keep the best copy first.",
-  keep.map(x=>{const builds=buildsForKey(x.key);
-   const primary=builds.length?builds[Math.min(x.copy-1,builds.length-1)].name:"";
-   return {title:(x.obs&&x.obs.slot?x.obs.slot:x.group)+": "+x.label,lines:[...reviewPieceLines(x.group,x.label,x.obs),
-    ...(x.copies>1?["Copy: "+x.copy+" of "+x.copies+" — compare this roll with the other copies."]:[]),
-    "Goes to build: "+(primary||"a build in the 94-build library"),
-    ...alsoUsedIn(builds,primary),
-    "Used in: "+x.count+" of 94 builds",
-    "Why: green border — keep it for the build above; deleting it could remove a piece that build needs."]}}));
- // MODIFY: group target stats by build, then by slot; attributes on separate lines.
- const modifyEntries=[];
- scored.slice(0,3).forEach(x=>{
-  const bySlot=new Map();
-  String(x.b.targets||"").split("\n").map(v=>v.trim()).filter(Boolean).forEach(line=>{
-   const m=line.match(/^([^:]+):\s*(.+)$/);const slot=m?m[1].trim():"Target";const val=m?m[2].trim():line;
-   if(!bySlot.has(slot))bySlot.set(slot,[]);bySlot.get(slot).push(val);
-  });
-  bySlot.forEach((vals,slot)=>{
-   const piece=invCleanGear((slotParts(x.b.gear)[slot]||{}).item||slot);
-   const talent=reviewTalentText(x.b,slot,piece);
-   modifyEntries.push({title:slot+": "+piece,lines:["Goes to build: "+x.b.name,"Slot: "+slot,"Piece: "+piece,"Rarity: "+reviewRarity(piece,"",slot),"Brand/Set: "+reviewBrand(piece,""),...vals.map(v=>"Target stat: "+v),...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(x.b,slot,(slotParts(x.b.gear)[slot]||{}).item||piece),"Why: yellow border — modify this piece for the build above. Matching these stats helps it reach its intended damage, armor, healing, or skill strength."]});
-  });
-  // Weapons get modify cards too, with the build they go to.
-  String(x.b.weapons||"").split("\n").forEach(line=>{
-   const wm=line.match(/^(Primary|Secondary|Sidearm):\s*(.+)$/);if(!wm)return;
-   const wname=invCleanWeapon(wm[2].split("(")[0]);
-   const talent=reviewTalentText(x.b,wm[1],wname);
-   modifyEntries.push({title:wm[1]+": "+wname,lines:["Goes to build: "+x.b.name,"Slot: "+wm[1],"Piece: "+wname,"Rarity: "+reviewRarity(wname,line,wm[1]),"Brand/Set: "+reviewBrand(wname,""),...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(x.b,wm[1],line),"Why: yellow border — modify / recalibrate this weapon for the build above; look for the talent and stats shown."]});
-  });
- });
- section("MODIFY / RECALIBRATE — exact target stats",
-  "Plain language: yellow-border cards for your 3 closest builds, gear and weapons. Each card names the build it goes to. Change one piece at a time toward the target stats; do not recalibrate until you check its current roll in game.",
-  modifyEntries);
- section("FARM NEXT",
-  "Plain language: farm these missing pieces in order. Earlier cards help the closest builds first.",
-  farm.map(m=>({title:m.group+": "+m.label,lines:[...reviewPieceLines(m.group,m.label,null),"Goes to build: "+(m.forBuilds[0]||""),...(m.forBuilds.length>1?["Also used in: "+m.forBuilds.slice(1,4).join(" · ")]:[]),"Why: orange border — this piece is missing from the build above; farm it to finish that build."]})));
- section("DELETE / DECONSTRUCT candidates",
-  "Plain language: these are candidates only. Check each roll in game, keep your best copy, then delete weaker duplicates or pieces no build uses.",
-  unmatched.map(x=>({title:(x.slot?x.slot+": ":"")+x.name,lines:["Slot: "+(x.slot||"Gear"),"Piece: "+x.name,"Rarity: "+(x.rarity||reviewRarity(x.name,"",x.slot||"Gear")),"Brand/Set: "+reviewBrand(x.name,""),...x.stats.map(v=>"Stat: "+v),"Goes to build: none — trash candidate","Used in: 0 of 94 builds","Why: red border — no library build needs it, so trash it if the roll is not a keeper for another build you run."]})));
+ section("PIECES IN VIDEO ORDER",
+  "Plain language: #1 is the first piece in your video, then #2, #3… in the same order, duplicates right where they appeared. Border = verdict: green keep, yellow modify for the build named on the card, red trash.",
+  entries.map(e=>{
+   const builds=e.builds||[],primary=e.primary||null;
+   const verdictWord=e.verdict==="keep"?"Keep":e.verdict==="modify"?"Modify":"Trash";
+   const dupNote=e.copies>1?(e.rank===0?"best stats of "+e.copies+" copies":"duplicate — "+(e.rank===e.copies-1?"worst stats":"weaker stats")+" of "+e.copies+" copies"):"";
+   const why=e.verdict==="keep"
+     ?(e.rank>0?"green border — this duplicate already fits "+e.goes+", which needs a different roll, so keep it for that build."
+       :"green border — keep it for the build above; deleting it could remove a piece that build needs.")
+     :e.verdict==="modify"
+     ?(e.rank>0?"yellow border — duplicate with weaker stats, but modifying (recalibrating one attribute to the target stats above) makes it usable for "+e.goes+", which needs a different roll. Modify it for that build instead of trashing it."
+       :"yellow border — modify (recalibrate one attribute to the target stats above) for "+e.goes+". Check its current roll in game first.")
+     :(e.item?"red border — trash this duplicate: its stats are not the best copy, one piece serves every loadout, and modifying it would not make it usable for another build that needs a different roll. Keep the best copy, deconstruct this one."
+       :"red border — trash: no build in the 94-build library needs it. Check the roll in game first if it is a favourite.");
+   return {title:e.slot+": "+e.label,lines:[
+    ...reviewPieceLines(e.group,e.label,e.obs),
+    ...(e.copies>1?["Copy: "+e.copy+" of "+e.copies+" in video order"+(dupNote?" — "+dupNote:"")+"."]:[]),
+    ...(e.checklist?["Note: from your checklist, not seen in the video."]:[]),
+    "Verdict: "+verdictWord,
+    "Goes to build: "+(e.goes||"none — trash candidate"),
+    ...(e.verdict!=="delete"?alsoUsedIn(builds,e.goes):[]),
+    ...(e.item?["Used in: "+e.item.count+" of 94 builds"]:["Used in: 0 of 94 builds"]),
+    ...(e.verdict==="modify"?(e.targetVals||[]).map(v=>"Target stat: "+v):[]),
+    ...(e.verdict==="modify"&&primary?(()=>{const b=builds.find(x=>x.name===e.goes)||primary;
+      const talent=reviewTalentText(b,e.slot,e.label);
+      return [...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(b,e.slot,e.label)]})():[]),
+    "Why: "+why]};
+  }));
  lines.push("SHD / MODS");
  lines.push("Plain language: your SHD Watch and mods add extra stats on top of gear.");
  lines.push("- SHD Watch and mods");
@@ -2078,7 +2218,7 @@ window.adminDraft=function(){
  const farmListBuilds=(near.length?near:scored.filter(x=>x.missing.length)).slice(0,5);
  section("FARM LIST — missing pieces, stats, talents & Prototype augments",
   "Plain language: end of review — exactly what to farm and look out for. Each build card lists its missing pieces with the stats, talent and Prototype augment to look for when they drop.",
-  farmListBuilds.map(x=>({title:x.b.name,lines:["Progress: "+x.owned+" of "+x.total+" pieces listed",...reviewFarmListLines(x.b,x.missing)]})));
+  farmListBuilds.map(x=>({title:x.b.name,lines:["Progress: "+x.owned+" of "+x.total+" pieces listed",...reviewFarmListLines(x.b,x.missing)]})),false);
  $("#admin-result").value=lines.join("\n");adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
