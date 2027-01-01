@@ -516,6 +516,42 @@ html[data-theme=light] .rv-plainstats li.change-to{color:#8a6d00}
 .rv-vicon.modify{color:#ffd21f;background:rgba(255,210,31,.16);border:2px solid rgba(255,210,31,.75);font-size:22px}
 .rv-vicon.delete{color:#ff6b61;background:rgba(255,107,97,.18);border:2px solid rgba(255,107,97,.8)}
 @media(max-width:700px){.rv-vicon{width:38px;height:38px;font-size:23px}.rv-vicon.modify{font-size:20px}.rv-num{min-width:24px}.rv-row>summary{gap:8px}}
+
+/* Build guide at the end of a review: builds you can make, saved to
+   your profile, with what you have / still need and how to put the
+   build together in game. One separate card per build. */
+.rv-guides{margin-top:30px}
+.rv-guides>h4{font-size:20px;margin:0 0 4px}
+.rv-guidecards{display:grid;gap:18px}
+.rv-guidecard{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:16px;background:var(--panel2);padding:18px}
+.rv-guidecard.ready{border-left-color:#3ecf7a}.rv-guidecard.almost{border-left-color:#e8c832}
+.rv-guidehead{display:flex;align-items:flex-start;gap:12px}
+.rv-guidehead .rv-main{flex:1;min-width:0}
+.rv-guidename{font-size:19px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.rv-guidemeta{color:var(--muted);font-size:13.5px;margin-top:3px;line-height:1.45}
+.rv-savedbadge{flex:0 0 auto;font-size:12.5px;font-weight:900;color:#14100c;background:var(--accent2);border-radius:999px;padding:5px 11px;white-space:nowrap}
+.rv-progress{height:8px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin:13px 0 4px}
+.rv-progress i{display:block;height:100%;background:linear-gradient(90deg,#3ecf7a,#8be3ae)}
+.rv-guidecard.almost .rv-progress i{background:linear-gradient(90deg,#e8c832,#ffd21f)}
+.rv-progresslabel{color:var(--muted);font-size:13px;font-weight:750}
+.rv-have-need{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.rv-have-need h5{margin:0 0 8px;font-size:15px}
+.rv-have-need h5.have{color:#3ecf7a}.rv-have-need h5.need{color:#ffd21f}
+html[data-theme=light] .rv-have-need h5.have{color:#177245}
+html[data-theme=light] .rv-have-need h5.need{color:#8a6d00}
+.rv-have-need ul{margin:0;padding-left:20px;line-height:1.55;font-size:14.5px}
+.rv-have-need li{margin:5px 0}
+.rv-have-need li ul{padding-left:18px;color:var(--muted);font-size:13.5px}
+.rv-steps-list{margin:8px 0 0;padding-left:24px;line-height:1.6;font-size:15px}
+.rv-steps-list li{margin:7px 0}
+.rv-guidecard h5.steps{margin:18px 0 0;font-size:15px}
+.savedguides{display:grid;gap:10px;margin-top:12px}
+.savedguide{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:12px;background:var(--panel2);padding:12px 14px}
+.savedguide.ready{border-left-color:#3ecf7a}.savedguide.almost{border-left-color:#e8c832}
+.savedguide .sg-main{flex:1;min-width:200px}
+.savedguide .sg-name{font-weight:900;font-size:16px}
+.savedguide .sg-meta{color:var(--muted);font-size:13.5px;line-height:1.45}
+@media(max-width:700px){.rv-have-need{grid-template-columns:1fr}.rv-guidecard{padding:15px}}
 </style>
 </head>
 <body>
@@ -818,7 +854,7 @@ function drawDetail(keepScroll){const b=current,p=b.proto,d=$("#detail"),st=keep
  if(keepScroll)d.scrollTop=st}
 window.setProto=function(v){proto=v;drawDetail(true)};
 window.toggleFav=function(){toggleFavSlug(current.slug)};
-window.toggleFavSlug=function(slug){favs.has(slug)?favs.delete(slug):favs.add(slug);localStorage.setItem("d2-favs",JSON.stringify([...favs]));queueSync();if(current&&current.slug===slug&&$("#detail").open)drawDetail(true);renderMeta();if(rendered.has("builds"))renderBuilds()};
+window.toggleFavSlug=function(slug){favs.has(slug)?favs.delete(slug):favs.add(slug);localStorage.setItem("d2-favs",JSON.stringify([...favs]));try{rvGuideDismiss(slug,!favs.has(slug))}catch(e){}queueSync();if(current&&current.slug===slug&&$("#detail").open)drawDetail(true);renderMeta();if(rendered.has("builds"))renderBuilds()};
 function loadoutText(b,useProto){const x=useProto?b.proto:b;return `${b.name} (${b.code}) — ${useProto?"Prototype":"Standard"}\n${b.category} · ${b.mode}\n\nGEAR\n${x.gear}\n\nEXOTIC\n${x.exotic}\n\nTALENTS\n${x.talents}\n\nWEAPONS / SKILLS / SPEC\n${x.weapons}\n\nTARGETS\n${x.targets}${useProto?`\n\nAUGMENTS\n${b.proto.augments}`:""}\n\n${location.origin+location.pathname.replace(/[^/]*$/,"")}share/${b.slug}.html`}
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t);if(btn)btn.textContent="Copied ✓"}catch(e){if(btn)btn.textContent="Copy failed — open build"}}
 window.copyLoadout=function(btn){copyText(loadoutText(current,proto),btn)};
@@ -1808,6 +1844,8 @@ function cleanerPieceInfo(e,i){
  const stats=lines.filter(l=>/^(Stat|Roll|Attribute|Core|Mod):/i.test(l)||/^[+-]\s*[\d]/.test(l))
   .map(l=>l.replace(/^(Stat|Roll|Attribute|Core|Mod):\s*/i,"").trim());
  const talent=get(/^Talent:\s*/i);
+ const goes=get(/^(?:Goes to build|Build|For):\s*/i);
+ const targetStats=lines.filter(l=>/^Target stat:/i.test(l)).map(l=>l.replace(/^Target stat:\s*/i,"").trim());
  const rarity=get(/^Rarity:\s*/i)||reviewRarity(name,lines.join(" "),slot);
  const builds=reviewBuildsForPiece(slot,name);
  const verdict=["keep","modify","delete"].includes(e.verdict)?e.verdict:
@@ -1837,7 +1875,7 @@ function cleanerPieceInfo(e,i){
    if(!builds.length||!attr)return{stat:s,attr,pct:0};
    const hits=builds.filter(b=>norm(b.targets+" "+b.weapons).includes(norm(attr))).length;
    return{stat:s,attr,pct:Math.round(hits/builds.length*100)}});
- return{num:i+1,slot,name,stats,talent,rarity,builds,verdict,score,grade:apGrade(score),
+ return{num:i+1,slot,name,stats,talent,goes,targetStats,rarity,builds,verdict,score,grade:apGrade(score),
   pve:scoreFor(pveBuilds),pvp:scoreFor(pvpBuilds),pveBuilds,pvpBuilds,popularity,
   rolls:stats.map(x=>apStatRollPct(x,slot))}}
 function rvGradeClass(g){return "g-"+String(g||"F")[0].toLowerCase()}
@@ -1895,6 +1933,7 @@ function modBuildsFor(stat){
 function ownedModCounts(list){
  const counts=new Map();
  (list||[]).forEach(x=>{
+  if(x.verdict==="delete")return; /* trashed copies are not owned */
   const o=x.obs||x,slot=o.slot||x.slot||"",name=o.name||x.name||"";
   if(!isModSlot(slot)&&!/\bmod$/i.test(String(name).trim()))return;
   let stat=modStatName(name);
@@ -2014,13 +2053,7 @@ function rvFarmListHTML(items){
    the review — closest builds first, their missing pieces become the
    farm cards. */
 function rvSynthesizeFarmItems(infos){
- const owned=new Set();
- infos.forEach(x=>{
-  const group=/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(x.slot||"")?"Weapons":x.slot;
-  DATA.builds.forEach(b=>(b._required||[]).forEach(r=>{
-   if(r.group===group&&(norm(r.label)===norm(x.name)||norm(r.label).startsWith(norm(x.name))||norm(x.name).startsWith(norm(r.label))))owned.add(r.key);
-  }));
- });
+ const owned=rvOwnedKeysFromInfos(infos);
  if(!owned.size)return[];
  const scored=DATA.builds.map(b=>({b,missing:(b._required||[]).filter(r=>!owned.has(r.key))}))
   .filter(x=>x.missing.length)
@@ -2032,7 +2065,196 @@ function rvSynthesizeFarmItems(infos){
   lines:reviewFarmListLines(x.b,[...x.missing,...missingModDescriptors(x.b,ownedMods)])}))};
  return rvFarmItemsFromSection(sec);
 }
-function reviewHTML(text,es){
+
+/* ---- Build guide: what you can make, saved to your profile ----
+   At the END of a completed review, every build is checked against
+   the pieces the review said to keep / modify (trash never counts).
+   Ready builds (all 6 gear pieces + weapons owned) and the closest
+   almost-there builds become guide cards: what you HAVE, what you
+   still NEED (rolls / talent / Prototype augment / mod quantity),
+   and numbered steps to put the build together in game. The guide
+   builds are saved to the profile (starred in Saved, guide snapshot
+   synced in user_data.data.buildGuides) and the kept pieces are
+   ticked into the owned checklist, so Inventory "Build now" agrees.
+   Admin preview never saves — only the player's own review view. */
+function rvOwnedKeysFromInfos(infos){
+ const owned=new Set();
+ (infos||[]).filter(x=>x.verdict!=="delete").forEach(x=>{
+  const group=/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(x.slot||"")?"Weapons":x.slot;
+  DATA.builds.forEach(b=>(b._required||[]).forEach(r=>{
+   if(r.group===group&&(norm(r.label)===norm(x.name)||norm(r.label).startsWith(norm(x.name))||norm(x.name).startsWith(norm(r.label))))owned.add(r.key);
+  }));
+ });
+ return owned;
+}
+function rvAnalyzeBuilds(infos){
+ const ownedKeys=rvOwnedKeysFromInfos(infos);
+ const empty={ready:[],almost:[],guides:[],ownedKeys};
+ if(!ownedKeys.size)return empty;
+ const mods=ownedModCounts(infos);
+ const scored=DATA.builds.map(b=>{
+  const req=b._required||[];
+  const have=req.filter(r=>ownedKeys.has(r.key));
+  const missing=req.filter(r=>!ownedKeys.has(r.key));
+  const needMods=missingModDescriptors(b,mods);
+  const haveMods=[...modDemand(b).values()]
+   .map(d=>({label:modLabel(d.stat),roll:d.roll,uses:d.count,have:Math.min(d.count,mods.get(d.stat)||0)}))
+   .filter(x=>x.have>0);
+  const modify=(infos||[]).filter(x=>x.verdict==="modify"&&
+   (x.goes?norm(x.goes)===norm(b.name):(x.builds||[]).some(y=>y.slug===b.slug)))
+   .map(x=>({slot:x.slot,name:x.name,targetStats:x.targetStats||[]}));
+  return {b,have,missing,needMods,haveMods,modify,total:req.length,
+   status:!missing.length?"ready":missing.length<=2?"almost":"closest"};
+ }).sort((a,c)=>a.missing.length-c.missing.length||tierRank[a.b.tier]-tierRank[c.b.tier]||a.b.rank-c.b.rank);
+ const ready=scored.filter(x=>x.status==="ready");
+ const almost=scored.filter(x=>x.status==="almost");
+ let guides=[...ready.slice(0,10),...almost.slice(0,5)];
+ if(!guides.length)guides=scored.filter(x=>x.missing.length<=4).slice(0,3);
+ return {ready,almost,guides,ownedKeys};
+}
+function buildGuides(){const g=store("d2-build-guides",[]);return Array.isArray(g)?g:[]}
+function rvGuideSnapshot(g,source){
+ return {slug:g.b.slug,name:g.b.name,tier:g.b.tier,category:g.b.category,mode:g.b.mode,
+  status:g.status,total:g.total,
+  have:g.have.map(r=>({slot:r.group,label:r.label})),
+  need:g.missing.map(r=>({slot:r.group,label:r.label})),
+  haveMods:g.haveMods,needMods:g.needMods.map(m=>({label:m.label,roll:m.roll,quantity:m.quantity,uses:m.uses,have:m.have})),
+  modify:g.modify,source:source||"",dismissed:false,updatedAt:new Date().toISOString()};
+}
+function rvGuideDismiss(slug,dismissed){
+ const guides=buildGuides();let changed=false;
+ guides.forEach(g=>{if(g.slug===slug&&!!g.dismissed!==!!dismissed){g.dismissed=!!dismissed;g.updatedAt=new Date().toISOString();changed=true}});
+ if(changed)localStorage.setItem("d2-build-guides",JSON.stringify(guides));
+}
+function rvSaveBuildGuides(analysis,source){
+ if(!analysis||!analysis.guides.length)return;
+ const snaps=analysis.guides.map(g=>rvGuideSnapshot(g,source));
+ const existing=buildGuides();
+ const sig=x=>JSON.stringify({...x,updatedAt:"",dismissed:false});
+ const bySlug=new Map(existing.map(x=>[x.slug,x]));
+ let changed=false;
+ snaps.forEach(s=>{
+  const old=bySlug.get(s.slug);
+  if(old&&sig(old)===sig(s)){
+   /* Same guide as before: keep it (and a manual unsave) as is. */
+   if(!old.dismissed&&!favs.has(s.slug)){favs.add(s.slug);changed=true}
+   return;
+  }
+  bySlug.set(s.slug,s);changed=true;
+  if(!favs.has(s.slug))favs.add(s.slug);
+ });
+ /* Every ready build is starred in Saved, even past the guide cards. */
+ analysis.ready.forEach(g=>{if(!favs.has(g.b.slug)){favs.add(g.b.slug);changed=true}});
+ /* Guides from this same review that no longer qualify are dropped. */
+ if(source)existing.forEach(x=>{
+  if(x.source===source&&!snaps.some(s=>s.slug===x.slug)){bySlug.delete(x.slug);changed=true}
+ });
+ /* Kept / modify pieces tick into the owned checklist so the
+    Inventory "Build now" list matches this guide. */
+ analysis.ownedKeys.forEach(k=>{if(!ownedSet.has(k)){ownedSet.add(k);changed=true}});
+ if(!changed)return;
+ localStorage.setItem("d2-build-guides",JSON.stringify([...bySlug.values()].slice(-40)));
+ localStorage.setItem("d2-favs",JSON.stringify([...favs]));
+ localStorage.setItem("d2-inventory",JSON.stringify([...ownedSet]));
+ queueSync();
+}
+function rvGuideSteps(g){
+ const b=g.b,steps=[];
+ const gear=slotParts(b.gear);
+ if(g.missing.length)steps.push("Farm the missing piece"+(g.missing.length>1?"s":"")+" first: "+
+  g.missing.map(r=>r.group+" — "+r.label).join(" · ")+". The farm list above says exactly what rolls to look for.");
+ steps.push("Equip the 6 gear pieces: "+SLOTNAMES.map(sn=>sn+" — "+invCleanGear((gear[sn]||{}).item||"—")).join(" · ")+".");
+ const wlines=String(b.weapons||"").split("\n").map(x=>x.trim()).filter(Boolean);
+ const weapons=wlines.filter(l=>/^(Primary|Secondary|Sidearm):/.test(l))
+  .map(l=>l.replace(/^(Primary|Secondary|Sidearm):\s*/,"$1 — ").split("(")[0].trim());
+ if(weapons.length)steps.push("Equip your weapons: "+weapons.join(" · ")+".");
+ const skills=wlines.find(l=>/^Skills:/.test(l)),spec=wlines.find(l=>/^Specialization:/.test(l));
+ if(skills||spec)steps.push("Set "+[skills?skills.replace(/^Skills:\s*/,"your 2 skills to "):"",
+  spec?spec.replace(/^Specialization:\s*/,"your specialization to ").split("(")[0].trim():""].filter(Boolean).join(", and ")+".");
+ const talents=String(b.talents||"").split("\n").map(x=>x.trim())
+  .filter(l=>/^(Chest|Backpack):/.test(l)).map(l=>l.split("(")[0].trim());
+ if(talents.length)steps.push("Check the talents: "+talents.join(" · ")+".");
+ const demand=[...modDemand(b).values()];
+ steps.push(demand.length
+  ?"Socket your gear mods: "+demand.map(d=>d.count+"× "+plainStatText(d.roll)).join(" · ")+
+   (g.needMods.length?". You still need "+g.needMods.map(m=>m.quantity+"× "+m.label).join(" · ")+" — farm those before you judge the build.":".")
+  :"This build sockets no gear mods, so there is nothing to slot.");
+ if(g.modify.length)steps.push("Recalibrate the yellow piece"+(g.modify.length>1?"s":"")+": "+
+  g.modify.map(m=>m.slot+" — "+m.name+(m.targetStats.length?" → "+m.targetStats.map(plainStatText).join(", "):"")).join(" · ")+".");
+ steps.push("Save it as a loadout in Division 2, so you can swap back to this build anytime.");
+ return steps;
+}
+function rvBuildGuideHTML(analysis,saved){
+ if(!analysis||!analysis.guides.length)return "";
+ const statusLabel={ready:"✓ Ready now",almost:"● Almost there",closest:"● Closest build"};
+ const cards=analysis.guides.map(g=>{
+  const b=g.b,pct=g.total?Math.round(g.have.length/g.total*100):0;
+  const farmItems=rvFarmItemsFromSection({entries:[{title:b.name,
+   lines:reviewFarmListLines(b,[...g.missing,...g.needMods])}]});
+  const detailFor=r=>farmItems.find(it=>norm(it.name)===norm(r.label)&&
+   (isModSlot(it.slot)?r.group==="Mods":norm(it.slot)===norm(r.group)||r.group==="Weapons"));
+  const needLis=g.missing.map(r=>{
+   const it=detailFor(r),subs=[];
+   if(it){
+    if(it.rolls.length)subs.push("Rolls: "+it.rolls.map(x=>plainStatText(rvStripVerdictIcons(x))).join(", "));
+    if(it.talent)subs.push("Talent: "+it.talent);
+    if(it.augment)subs.push("Prototype augment: "+it.augment);
+   }
+   return `<li><b>${esc(r.group)} — ${esc(r.label)}</b>${subs.length?`<ul>${subs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</li>`;
+  }).join("")+g.needMods.map(m=>
+   `<li><b>◆ Mod — ${esc(m.label)} ×${m.quantity} more</b><ul><li>Build uses ${m.uses}, you have ${m.have} — look for ${esc(plainStatText(m.roll))}</li></ul></li>`).join("");
+  return `<article class="rv-guidecard ${g.status}">
+  <div class="rv-guidehead">${rvVerdictIcon(g.status==="ready"?"keep":"modify")}
+   <div class="rv-main"><div class="rv-guidename">${esc(b.name)}</div>
+   <div class="rv-guidemeta">${esc(b.tier)} tier · ${esc(b.category)}<br>${esc(b.mode)}</div></div>
+   <span class="rv-pill ${g.status==="ready"?"keep":"modify"}">${statusLabel[g.status]}</span>
+   ${saved&&favs.has(b.slug)?`<span class="rv-savedbadge">★ Saved</span>`:""}</div>
+  <div class="rv-progress"><i style="width:${pct}%"></i></div>
+  <span class="rv-progresslabel">You have ${g.have.length} of ${g.total} pieces${g.missing.length?" — missing "+g.missing.length:" — every piece"}</span>
+  <div class="rv-have-need">
+   <div><h5 class="have">✓ You have</h5><ul>
+    ${g.have.map(r=>`<li>${esc(r.group)} — ${esc(r.label)}</li>`).join("")||"<li>Nothing yet</li>"}
+    ${g.haveMods.map(m=>`<li>◆ Mod — ${esc(m.label)} ×${m.have} of ${m.uses}</li>`).join("")}
+   </ul></div>
+   <div><h5 class="need">● You still need</h5><ul>
+    ${needLis||"<li>Nothing — you have every piece and mod for this build.</li>"}
+   </ul></div>
+  </div>
+  <h5 class="steps">Put it together in game</h5>
+  <ol class="rv-steps-list">${rvGuideSteps(g).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+  <div class="rv-buildline" style="margin-top:14px"><button type="button" class="rv-openbuild" onclick="openBuild('${b.slug}')">Open full build</button></div>
+ </article>`;
+ }).join("");
+ return `<section class="rv-guides"><h4>Builds you can make</h4>
+ <p class="rv-farmsub">${analysis.ready.length} ready now · ${analysis.almost.length} almost there (missing 1–2 pieces).
+ ${saved?"These builds are saved to your profile ★ — find them under Saved, in your profile, and in Inventory below."
+        :"When this review is posted, these builds are saved to the player's profile ★ automatically."}
+ Each guide shows what you have, what you still need to get, and how to put it together in Division 2.</p>
+ <div class="rv-guidecards">${cards}</div>
+ ${analysis.ready.length>10?`<p class="rv-farmsub" style="margin-top:14px">+ ${analysis.ready.length-10} more ready build(s) are also saved to your profile under Saved.</p>`:""}
+ </section>`;
+}
+function savedGuidesPanel(){
+ const guides=buildGuides().slice()
+  .sort((a,b)=>(a.status==="ready"?0:1)-(b.status==="ready"?0:1)||
+   (Date.parse(b.updatedAt||"")||0)-(Date.parse(a.updatedAt||"")||0)).slice(0,12);
+ if(!guides.length)return "";
+ const es=LANG==="es";
+ return `<div class="panel" id="saved-guides"><h2>${es?"Guías de builds guardadas":"Your saved build guides"} (${guides.length})</h2>
+ <p class="count">${es?"Builds de tu revisión, guardadas en tu perfil. Toca una para ver qué tienes, qué te falta y cómo armarla."
+  :"Builds from your review, saved to your profile. Open one to see what you have, what you still need, and how to put it together in game."}</p>
+ <div class="savedguides">${guides.map(g=>{
+  const need=[...(g.need||[]).map(r=>r.slot+" — "+r.label),
+   ...(g.needMods||[]).map(m=>"◆ "+m.label+" ×"+m.quantity)];
+  return `<div class="savedguide ${esc(g.status||"")}"><div class="sg-main">
+   <span class="sg-name">${g.status==="ready"?"✓":"●"} ${esc(g.name)}</span>
+   <span class="rv-pill ${g.status==="ready"?"keep":"modify"}">${g.status==="ready"?"Ready now":"Almost there"}</span>
+   ${favs.has(g.slug)?`<span class="rv-savedbadge">★ Saved</span>`:""}
+   <div class="sg-meta">You have ${(g.have||[]).length} of ${g.total||0} pieces${need.length?" · Still need: "+esc(need.join(" · ")):" · Nothing missing — equip it now"}</div></div>
+   <button type="button" class="rv-openbuild" onclick="openBuild('${esc(g.slug)}')">Open build</button></div>`;
+ }).join("")}</div></div>`;
+}
+function reviewHTML(text,es,opts){
  const sections=parseReview(text);if(!sections.length)return"";
  const piecesSec=sections.find(x=>x.kind==="pieces");
  const infos=piecesSec?piecesSec.entries.map(cleanerPieceInfo):[];
@@ -2044,15 +2266,21 @@ function reviewHTML(text,es){
  }
  /* No summary block: straight to the verdict list so clearing the
     stash starts at piece #1. Exactly one verdict icon per item.
-    Farm list last: one separate bullet card per item to farm. */
+    Then the farm list, and at the very end the build guide: builds
+    you can make, saved to your profile, have / need / equip steps.
+    Saving happens only in the player's own review view (opts.save),
+    never in admin preview. */
  const farmSec=sections.find(x=>x.kind==="farmlist");
  let farmItems=farmSec?rvFarmItemsFromSection(farmSec):[];
  if(farmItems.length)
   farmItems=[...farmItems,...rvMissingModFarmItems(farmItems.map(it=>it.buildName),infos,farmItems)];
  if(!farmItems.length)farmItems=rvSynthesizeFarmItems(infos);
+ const analysis=rvAnalyzeBuilds(infos);
+ if(opts&&opts.save)rvSaveBuildGuides(analysis,opts.source);
  return `<div class="reviewwrap">
   <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1&&!isModSlot(infos[a[0]].slot)).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec,best.has(i))).join("")})()}</div>
   ${rvFarmListHTML(farmItems)}
+  ${rvBuildGuideHTML(analysis,!!(opts&&opts.save))}
  </div>`;
 }
 /* ---- Inventory-review dedupe ----
@@ -2414,7 +2642,7 @@ function uploadPanel(){
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${driveCountTxt(x,es)}</span>${driveLinksHTML(x,es)}${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${driveCountTxt(x,es)}</span>${driveLinksHTML(x,es)}${x.result?reviewHTML(x.result,es,{save:true,source:x.id||submissionTitle(x,es)}):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -2474,6 +2702,10 @@ window.deleteReview=function(i){const subs=reviewSubmissions();const gone=subs.s
  localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));renderInventory();
  if(authUser&&gone){syncNow();deleteQueueRowsFor([gone])}};
 function renderInventory(){
+ /* Upload panel first: rendering a completed review saves its build
+    guides and ticks kept pieces into the owned checklist, so the
+    Build now counts below already include them. */
+ const subsHTML=submissionsPanel(),uploadHTML=uploadPanel();
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
  const near=DATA.builds.map(b=>({b,st:inventoryStatus(b)})).filter(x=>x.st.missing.length>=1&&x.st.missing.length<=2)
   .sort((a,b)=>a.st.missing.length-b.st.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank).slice(0,12);
@@ -2483,8 +2715,9 @@ function renderInventory(){
   <div class="rv-step"><span class="rv-stepn">Step 2</span><b>${LANG==="es"?"Limpia tu alijo":"Clean the stash"}</b><span>${LANG==="es"?"Duplicados agrupados, mejor copia marcada. Borra el resto sin adivinar.":"Duplicates grouped, best copy starred. Remove the rest without guessing."}</span></div>
   <div class="rv-step"><span class="rv-stepn">Step 3</span><b>${LANG==="es"?"Arma tu build":"Build"}</b><span>${LANG==="es"?"Qué puedes equipar ahora y qué farmear después.":"What you can equip now, and what to farm next."}</span></div>
  </div>
- ${submissionsPanel()}
- ${uploadPanel()}
+ ${subsHTML}
+ ${uploadHTML}
+ ${savedGuidesPanel()}
  <h2>${LANG==="es"?"3 · Puedes hacer ahora":"3 · Build now"} (${makeable.length})</h2>
  <div class="grid">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(card).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna — marca tus piezas en la lista de abajo.":"None yet — tick your pieces in the checklist below."}</p>`}</div>
  <h2>${LANG==="es"?"Casi — te faltan 1-2 piezas":"Almost there — missing 1–2 pieces"}</h2>
@@ -2572,7 +2805,7 @@ let recoveryError=authHashParams.get("error_description")||authHashParams.get("e
 const SITE_URL=location.origin+location.pathname;
 function collectLocal(){
  const farm={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("d2-farm-"))farm[k.slice(8)]=store(k,[])}
- return {version:2,favs:[...favs],farm,tier:myTier,custom:store("d2-custom",null),compare:[...compareSet],inventory:[...ownedSet],reviews:reviewSubmissions(),deletedReviews:deletedReviews(),theme:document.documentElement.dataset.theme||"dark",lang:LANG,updatedAt:new Date().toISOString()};
+ return {version:2,favs:[...favs],farm,tier:myTier,custom:store("d2-custom",null),compare:[...compareSet],inventory:[...ownedSet],reviews:reviewSubmissions(),deletedReviews:deletedReviews(),buildGuides:buildGuides(),theme:document.documentElement.dataset.theme||"dark",lang:LANG,updatedAt:new Date().toISOString()};
 }
 function writeLocal(d){
  localStorage.setItem("d2-favs",JSON.stringify(d.favs||[]));
@@ -2582,6 +2815,7 @@ function writeLocal(d){
  if(d.custom)localStorage.setItem("d2-custom",JSON.stringify(d.custom));
  Object.entries(d.farm||{}).forEach(([slug,items])=>localStorage.setItem("d2-farm-"+slug,JSON.stringify(items||[])));
  localStorage.setItem("d2-inventory",JSON.stringify(d.inventory||[]));
+ localStorage.setItem("d2-build-guides",JSON.stringify(Array.isArray(d.buildGuides)?d.buildGuides:[]));
  /* Tombstones union with whatever this device already knows, so
     applying a profile can never un-delete a submission. */
  const tombs=mergeTombstones(deletedReviews(),d.deletedReviews||[]);
@@ -2597,7 +2831,11 @@ function mergeData(local,remote){
  const tier={};["S","A","B","C","D"].forEach(t=>tier[t]=union((remote.tier||{})[t],(local.tier||{})[t]));
  const seen=new Set();["S","A","B","C","D"].forEach(t=>tier[t]=tier[t].filter(x=>!seen.has(x)&&seen.add(x)));
  const tombs=mergeTombstones(local.deletedReviews,remote.deletedReviews);
- return {version:2,favs:union(remote.favs,local.favs),farm,tier,
+ const guideMap=new Map();
+ [...(remote.buildGuides||[]),...(local.buildGuides||[])].forEach(g=>{
+  if(!g||!g.slug)return;const old=guideMap.get(g.slug);
+  if(!old||(Date.parse(g.updatedAt||"")||0)>=(Date.parse(old.updatedAt||"")||0))guideMap.set(g.slug,g)});
+ return {version:2,favs:union(remote.favs,local.favs),farm,tier,buildGuides:[...guideMap.values()].slice(-40),
   custom:local.custom||remote.custom||null,
   compare:union(remote.compare,local.compare).slice(0,3),
   
@@ -2678,7 +2916,9 @@ window.openAuth=function(){
   d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Set a new password</h2><p class="count">You opened a password-reset link${authUser&&authUser.email?" for <b>"+esc(authUser.email)+"</b>":""}. Choose a new password below — you will stay signed in on this device.</p><div class="authform"><label>New password<input id="auth-new-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input id="auth-new-pass2" type="password" autocomplete="new-password" placeholder="Type it again"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn" onclick="authSetPassword()">Save new password</button></div></div>`;
  }else if(authUser){
   const farmCount=Object.values(collectLocal().farm).reduce((n,a)=>n+(a||[]).length,0);
-  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Your profile</h2><div class="profilebox"><p><b>${esc(authUser.email)}</b></p><p class="meta">${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${compareSet.size} in compare</p><p class="meta">${esc(lastSyncMsg||"Profile sync is on.")}</p></div><button class="btn" onclick="syncNow()">Sync now</button><button class="btn2" onclick="authLogout()">Log out</button><div class="authform" style="margin-top:16px"><p class="count"><b>Set / change password</b> — useful if you signed in with Google or Discord and want email + password login too.</p><label>New password<input id="auth-new-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input id="auth-new-pass2" type="password" autocomplete="new-password" placeholder="Type it again"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn2" onclick="authSetPassword()">Save password</button></div></div>`;
+  const guides=buildGuides().slice().sort((a,b)=>(a.status==="ready"?0:1)-(b.status==="ready"?0:1)).slice(0,8);
+  const guidesHTML=guides.length?`<div class="profilebox" style="margin-top:12px"><p><b>Builds from your review — saved guides</b></p>${guides.map(g=>`<p class="meta" style="margin:8px 0"><b style="color:var(--text)">${g.status==="ready"?"✓":"●"} ${esc(g.name)}</b> — you have ${(g.have||[]).length}/${g.total||0} pieces${(g.need||[]).length?" · still need "+esc(g.need.map(r=>r.slot+" — "+r.label).join(" · ")):" · ready to equip"} <button class="btn2" onclick="document.querySelector('#auth-dialog').close();openBuild('${esc(g.slug)}')">Open</button></p>`).join("")}<p class="meta">Full have / need guides are at the end of your review in Inventory.</p></div>`:"";
+  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Your profile</h2><div class="profilebox"><p><b>${esc(authUser.email)}</b></p><p class="meta">${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${compareSet.size} in compare</p><p class="meta">${esc(lastSyncMsg||"Profile sync is on.")}</p></div>${guidesHTML}<button class="btn" onclick="syncNow()">Sync now</button><button class="btn2" onclick="authLogout()">Log out</button><div class="authform" style="margin-top:16px"><p class="count"><b>Set / change password</b> — useful if you signed in with Google or Discord and want email + password login too.</p><label>New password<input id="auth-new-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input id="auth-new-pass2" type="password" autocomplete="new-password" placeholder="Type it again"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn2" onclick="authSetPassword()">Save password</button></div></div>`;
  }else{
   d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Log in / Sign up</h2><p class="count">Save builds, farm progress, tier list, custom build and compare across devices. Guest saves on this device merge into your profile when you log in.</p><div class="oauthrow"><button class="btn2" onclick="authOAuth('discord')">Continue with Discord</button><button class="btn2" onclick="authOAuth('google')">Continue with Google</button></div><p class="meta">Discord/Google need their providers enabled in the Supabase dashboard first — email login always works.</p><div class="authform"><label>Email<input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Password<input id="auth-pass" type="password" autocomplete="current-password" placeholder="Password"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn" onclick="authLogin()">Log in</button><button class="btn2" onclick="authSignup()">Create account</button><button class="btn2" onclick="authForgot()">Forgot password?</button></div><p class="meta">Forgot password? Type your email above, then tap <b>Forgot password?</b> — we email you a reset link that returns to this site to set a new password.</p></div>`;
  }
@@ -3102,7 +3342,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block: every piece in exact video order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Farm list at the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment.</p>
+ <p class="count">Item-card list only — no summary block: every piece in exact video order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
