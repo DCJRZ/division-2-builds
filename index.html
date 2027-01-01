@@ -134,6 +134,16 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .invitem input{width:22px;height:22px;flex:0 0 auto}.invitem .n{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 .makeable{color:var(--good);font-weight:800}.oauthrow{display:flex;gap:10px;flex-wrap:wrap}.oauthrow .btn2{flex:1}
 .authbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.authbar .btn,.authbar .btn2{margin:0}.profilebox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.authform{display:grid;gap:12px}.authform label{display:grid;gap:6px}.authmsg{min-height:24px;color:var(--accent2)}
+.sublist{display:grid;gap:10px;margin:14px 0}
+.subrow{display:flex;gap:14px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}
+.subrow:hover{border-color:var(--accent)}
+.subrow input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
+.subrow .submain{min-width:0;flex:1}
+.subrow .subwhen{font-weight:900;font-size:17px}
+.subrow .submeta{color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.subactions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.subactions .btn2{margin:0}
+.subactions button[disabled]{opacity:.45;cursor:not-allowed}
 .uploadbox{border:2px dashed var(--line);border-radius:14px;padding:18px;margin:14px 0}.uploadgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.uploadgrid ul{margin:6px 0;padding-left:20px}.uploadgrid li{margin:4px 0}.filelist{font-size:.92em;word-break:break-word}.statuspending{color:#ffb020;font-weight:700}
 .adminsub{display:block;width:100%;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px 14px 6px 14px;padding:16px 18px;margin:0 0 12px;cursor:pointer;font:inherit}
 .adminsub:hover,.adminsub.sel{border-color:var(--accent)}
@@ -150,6 +160,24 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .reviewcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:18px}
 .reviewcard{--rarity:#f5c542;position:relative;background:linear-gradient(165deg,#111a2e,#0b1220 72%);color:#f2f5fb;border:1px solid #2a3752;border-left:4px solid var(--rarity);border-radius:18px;padding:22px;min-width:0;overflow-wrap:anywhere;box-shadow:0 14px 34px rgba(0,0,0,.22)}
 .reviewcard.rarity-prototype{--rarity:#37e0c8}.reviewcard.rarity-exotic{--rarity:#ff5a3c}.reviewcard.rarity-named{--rarity:#c792ff}.reviewcard.rarity-gear-set{--rarity:#43d17c}.reviewcard.rarity-high-end{--rarity:#f5c542}
+/* Verdict borders: green = keep, yellow = modify, red = trash, orange = farm */
+.reviewcard.verdict-keep{border:3px solid #2ee66b;box-shadow:0 0 0 1px rgba(46,230,107,.35),0 14px 34px rgba(0,0,0,.22)}
+.reviewcard.verdict-modify{border:3px solid #ffd21f;box-shadow:0 0 0 1px rgba(255,210,31,.35),0 14px 34px rgba(0,0,0,.22)}
+.reviewcard.verdict-delete{border:3px solid #ff3b30;box-shadow:0 0 0 1px rgba(255,59,48,.35),0 14px 34px rgba(0,0,0,.22)}
+.reviewcard.verdict-farm{border:3px solid #ff7a1a;box-shadow:0 0 0 1px rgba(255,122,26,.35),0 14px 34px rgba(0,0,0,.22)}
+.reviewsection.keep{border-top:4px solid #2ee66b}.reviewsection.modify{border-top:4px solid #ffd21f}.reviewsection.delete{border-top:4px solid #ff3b30}.reviewsection.farm,.reviewsection.farmlist{border-top:4px solid #ff7a1a}
+.reviewbadge.verdict-keep{border-color:#2ee66b;color:#2ee66b}.reviewbadge.verdict-modify{border-color:#ffd21f;color:#ffd21f}.reviewbadge.verdict-delete{border-color:#ff3b30;color:#ff6b61}.reviewbadge.verdict-farm{border-color:#ff7a1a;color:#ffa25e}
+.reviewbuild{margin:18px 0 0 90px;border:1.5px solid #3a4a6b;border-left:5px solid #93a5c4;border-radius:13px;padding:13px 18px;background:rgba(255,255,255,.04);line-height:1.5}
+.reviewbuild small{display:block;color:#93a5c4;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+.reviewbuild b{font-size:20px;color:#fff}
+.reviewbuild .also{display:block;color:#c4d0e6;margin-top:4px}
+.reviewbuild.verdict-keep{border-left-color:#2ee66b}.reviewbuild.verdict-modify{border-left-color:#ffd21f}.reviewbuild.verdict-delete{border-left-color:#ff3b30}.reviewbuild.verdict-farm{border-left-color:#ff7a1a}
+.farmpieces{display:grid;gap:14px;margin-top:18px}
+.farmpiece{border:1.5px solid rgba(255,122,26,.55);border-radius:14px;padding:16px;background:rgba(255,122,26,.05)}
+.farmpiece .reviewstats{margin:14px 0 0}
+.farmpiecehead{display:flex;gap:14px;align-items:center}
+.farmpieceicon{flex:0 0 auto;width:52px;height:52px;border:2px solid var(--rarity,#ff7a1a);border-radius:12px;display:grid;place-items:center;background:#0d1628;color:#fff;font-weight:950;font-size:20px;text-transform:uppercase}
+.farmpiecename{font-size:21px;font-weight:900;color:#fff;line-height:1.2}
 .reviewnum{position:absolute;right:16px;top:16px;min-width:34px;height:34px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:rgba(255,122,26,.16);border:1px solid rgba(255,122,26,.55);color:#ffb37a;font-weight:900;font-size:14px}
 .reviewhead{display:flex;gap:18px;align-items:flex-start;padding-right:42px}
 .reviewicon{flex:0 0 auto;width:72px;height:72px;border:2px solid var(--rarity);border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.16),transparent 55%),#0d1628;color:#fff;font-weight:950;font-size:27px;letter-spacing:-.04em;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
@@ -166,7 +194,7 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .reviewline{background:rgba(255,255,255,.045);border:1px solid #2a3752;border-radius:11px;padding:10px 13px;line-height:1.55;color:#dbe5f5}
 .reviewline b{color:#ffb37a}
 .reviewnote{line-height:1.7;color:var(--text);margin:0 0 12px}
-@media(max-width:700px){.reviewsection{padding:18px 14px}.reviewcards{grid-template-columns:1fr}.reviewcard{padding:19px 16px}.reviewhead{gap:14px}.reviewicon{width:60px;height:60px;font-size:23px;border-radius:14px}.reviewtitle{font-size:23px}.reviewstats{margin-left:0}.reviewstat{font-size:17px;width:auto}}
+@media(max-width:700px){.reviewsection{padding:18px 14px}.reviewcards{grid-template-columns:1fr}.reviewcard{padding:19px 16px}.reviewhead{gap:14px}.reviewicon{width:60px;height:60px;font-size:23px;border-radius:14px}.reviewtitle{font-size:23px}.reviewstats{margin-left:0}.reviewstat{font-size:17px;width:auto}.reviewbuild{margin-left:0}}
 .resultbox{white-space:pre-wrap;background:rgba(255,122,26,.08);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:14px 16px;line-height:1.6;margin:10px 0}
 .chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chiprow span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px}textarea,input[type=url]{width:100%;box-sizing:border-box}
 /* Sectioned build detail: cards + chips instead of dense lists */
@@ -880,14 +908,16 @@ const REVIEW_WHY={
  summary:"Start here. This is the short version: what you can use now, what to keep, and what to farm next. The cards below explain each piece one by one.",
  makeable:"These builds are ready with pieces already listed. Why it matters: you can equip one now instead of farming first.",
  almost:"These builds are close. Why it matters: farming only the missing pieces shown gets you a finished build fastest.",
- keep:"Keep these pieces. Why: at least one of the 94 builds uses them, so deleting them could break a build you may want later. Duplicates get their own numbered card so you can compare rolls.",
- modify:"Change these rolls toward the target stats. Why: the right attributes make the build hit its damage, armor, healing, or skill numbers. Each slot is separate so you can fix one piece at a time.",
- farm:"Farm these missing pieces next. Why: they unlock the closest builds above. They are listed in priority order, not as one long shopping list.",
- delete:"These are delete / deconstruct candidates. Why: they are not used by the 94 builds, or they are weaker duplicates. Check the roll in game before deleting — keep one best copy when a card says so.",
+ keep:"Green border = keep. Under each piece is the build it goes to. Why keep: at least one of the 94 builds uses it, so deleting it could break a build you may want later. Duplicates get their own numbered card so you can compare rolls.",
+ modify:"Yellow border = modify / recalibrate. Under each piece is the build you are fixing it for. Change rolls toward the target stats — the right attributes make the build hit its damage, armor, healing, or skill numbers. Fix one piece at a time, and check the current roll in game first.",
+ farm:"Orange border = farm this missing piece. Under each piece is the build it unlocks. They are listed in priority order, not as one long shopping list.",
+ delete:"Red border = trash / deconstruct candidate. Why: not used by the 94 builds, or a weaker duplicate. Check the roll in game before deleting — keep one best copy when a card says so.",
+ farmlist:"End of review — your farm list. For each close build: every missing piece, the exact stats to look for, its talent, and its Prototype augment. When one drops, compare it with the card before you keep, recalibrate, or delete it.",
  shd:"Your SHD Watch and mods add hidden stats. Why: good mods can finish a build without changing gear. Keep mods that match the target stats above."
 };
 function reviewSectionKind(h){const x=String(h||"").toLowerCase();
  if(/summary|short version/.test(x))return"summary";
+ if(/farm list|missing pieces.*farm|what to farm/.test(x))return"farmlist";
  if(/makeable|ready now/.test(x))return"makeable";
  if(/almost|missing 1/.test(x))return"almost";
  if(/^keep|keep \(/.test(x))return"keep";
@@ -906,7 +936,7 @@ function reviewExpandDuplicates(entry){
 function parseReview(text){
  const raw=String(text||"").replace(/\r/g,"").split("\n");
  const sections=[];let cur=null,entry=null;
- const heading=/^(SUMMARY(?:\s*[-—:].*)?|MAKEABLE NOW.*|ALMOST THERE.*|KEEP(?:\s*\(.*\))?\s*:?|MODIFY.*|FARM NEXT.*|DELETE.*|SHD\s*\/\s*mods.*|INVENTORY REVIEW.*)$/i;
+ const heading=/^(SUMMARY(?:\s*[-—:].*)?|MAKEABLE NOW.*|ALMOST THERE.*|KEEP(?:\s*\(.*\))?\s*:?|MODIFY.*|FARM LIST.*|FARM NEXT.*|DELETE.*|SHD\s*\/\s*mods.*|INVENTORY REVIEW.*)$/i;
  const pushEntry=()=>{if(cur&&entry&&(entry.title||entry.lines.length))cur.entries.push(...reviewExpandDuplicates(entry));entry=null};
  const pushSection=()=>{pushEntry();if(cur&&(cur.entries.length||cur.notes.length))sections.push(cur);cur=null};
  for(const original of raw){
@@ -920,14 +950,28 @@ function parseReview(text){
   const start=line.match(/^(?:[-•]\s+|#(\d+)\s*[.)-]?\s+|(\d+)[.)]\s+)(.+)$/);
   if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[]};continue}
   // Indented / labelled detail lines belong to the current card; other prose is a section note.
-  if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Rarity|Brand|Set|Used|Why|Roll|Rolls|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier|[+-]\d)/i.test(line))){
+  if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Rarity|Brand|Set|Used|Why|Roll|Rolls|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Goes|Also|Augment|Look|Prototype|Verdict|Progress|Role|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier|[+-]\d)/i.test(line))){
    entry.lines.push(line.replace(/^[-•]\s*/,""));
   }else if(entry&&entry.lines.length){entry.lines.push(line)}
   else cur.notes.push(line);
  }
  pushSection();
- // Summary always first; keep the rest in the order written.
- sections.sort((a,b)=>(a.kind==="summary"?0:1)-(b.kind==="summary"?0:1));
+ // Summary first, farm list last; keep the rest in the order written.
+ const secRank=k=>k==="summary"?0:k==="farmlist"?2:1;
+ sections.sort((a,b)=>secRank(a.kind)-secRank(b.kind));
+ // Older reviews have no farm list: build one from the Almost There cards.
+ if(!sections.some(x=>x.kind==="farmlist")){
+  const almost=sections.find(x=>x.kind==="almost");
+  const farmEntries=[];
+  (almost?almost.entries:[]).slice(0,5).forEach(e=>{
+   const b=DATA.builds.find(x=>norm(x.name)===norm(reviewCleanTitle(e.title)));
+   if(!b)return;
+   const missing=(e.lines||[]).map(l=>l.match(/^Missing:\s*(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Weapons?)\s*[—-]\s*(.+)$/i))
+    .filter(Boolean).map(m=>({group:/^weapons?$/i.test(m[1])?"Weapons":m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(),label:m[2].trim()}));
+   if(missing.length)farmEntries.push({title:b.name,lines:reviewFarmListLines(b,missing)});
+  });
+  if(farmEntries.length)sections.push({title:"FARM LIST — missing pieces, stats, talents & Prototype augments",kind:"farmlist",entries:farmEntries,notes:[]});
+ }
  if(sections.length&&sections[0].kind!=="summary"){
   const counts=sections.map(x=>x.title.replace(/\s*\(.*\)\s*$/,"")+": "+x.entries.length+" card(s)").join(" · ");
   sections.unshift({title:"Summary",kind:"summary",entries:[{title:"Your review at a glance",lines:[counts,"Read the sections below one at a time. Each gear piece has its own numbered card."]}],notes:[]});
@@ -998,6 +1042,59 @@ function reviewStatChips(stats){
   return `<div class="reviewstat">${label&&norm(label)!==norm(s.text)?`<small>${esc(label)}</small>`:""}${esc(s.text)}</div>`;
  }).join("")}</div>`;
 }
+function reviewBuildsForPiece(slot,name){
+ const group=/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slot||"")?"Weapons":slot;
+ const n=norm(name);
+ return DATA.builds.filter(b=>(b._required||[]).some(x=>x.group===group&&(norm(x.label)===n||norm(x.label).startsWith(n)||n.startsWith(norm(x.label)))))
+  .sort((a,b)=>(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank||a.name.localeCompare(b.name));
+}
+function reviewAugmentText(b,slot,item){
+ try{return augmentHTML(slot,parseAugments(b.proto&&b.proto.augments),item).replace(/<[^>]+>/g,"").replace(/^Augment:\s*/,"").trim()}
+ catch(e){return"not stated"}
+}
+function reviewTalentText(b,slot,label){
+ if(slot==="Chest"||slot==="Backpack"){
+  const line=String(b.talents||"").split("\n").find(l=>new RegExp("^"+slot+":","i").test(l));
+  if(line)return line.replace(new RegExp("^"+slot+":\\s*","i"),"").trim();
+ }
+ const wline=String(b.weapons||"").split("\n").find(l=>/^(Primary|Secondary|Sidearm):/.test(l)&&norm(l).includes(norm(label)));
+ if(wline){const rest=wline.replace(/^(Primary|Secondary|Sidearm):\s*/,"");const paren=rest.match(/\((.*)\)\s*$/);
+  const inner=paren?paren[1]:rest.split(",").slice(1).join(",");
+  const bits=splitTop(inner,",").map(x=>x.trim()).filter(x=>x&&!/^(exotic|named|prototype)$/i.test(x));
+  if(bits.length)return bits.join(" · ")}
+ return"";
+}
+function reviewMissingPieceLines(b,m){
+ // m = {group,label}; group is a gear slot or "Weapons".
+ const lines=[];
+ if(m.group==="Weapons"){
+  const wline=String(b.weapons||"").split("\n").find(l=>/^(Primary|Secondary|Sidearm):/.test(l)&&norm(l).includes(norm(m.label)))||"";
+  const slot=(wline.match(/^(Primary|Secondary|Sidearm):/)||[])[1]||"Primary";
+  const rarity=reviewRarity(m.label,wline,slot);
+  lines.push("Missing piece: "+slot+" — "+m.label+" ("+rarity+")");
+  const talent=reviewTalentText(b,slot,m.label);
+  if(talent)lines.push("  Talent: "+talent);
+  lines.push("  Augment: "+reviewAugmentText(b,slot,wline||m.label));
+  return lines;
+ }
+ const slot=m.group;
+ const gearItem=(slotParts(b.gear)[slot]||{}).item||m.label;
+ const rarity=reviewRarity(m.label,gearItem,slot);
+ lines.push("Missing piece: "+slot+" — "+m.label+" ("+rarity+")");
+ const targetOf=txt=>String(txt||"").split("\n").map(l=>l.trim())
+  .filter(l=>new RegExp("^"+slot+":","i").test(l)).map(l=>l.replace(new RegExp("^"+slot+":\\s*","i"),""));
+ targetOf(b.targets).forEach(v=>lines.push("  Look for: "+v));
+ const talent=reviewTalentText(b,slot,m.label);
+ if(talent)lines.push("  Talent: "+talent);
+ if(b.proto)targetOf(b.proto.targets).forEach(v=>lines.push("  Prototype look for: "+v));
+ lines.push("  Augment: "+reviewAugmentText(b,slot,gearItem));
+ return lines;
+}
+function reviewFarmListLines(b,missing){
+ return ["Tier: "+b.tier+" tier","Role: "+b.category,
+  ...missing.flatMap(m=>reviewMissingPieceLines(b,m)),
+  "Why: farm these exact pieces to finish "+b.name+". Check stats, talent and augment against this card when they drop."];
+}
 function reviewCardHTML(e,i,sec){
  let title=String(e.title||"").trim();
  const lines=[...(e.lines||[])];
@@ -1009,6 +1106,9 @@ function reviewCardHTML(e,i,sec){
  const brandLine=take(/^(?:Brand\/Set|Brand|Set|Gear set):\s*/i);if(brandLine)brand=brandLine.replace(/^(?:Brand\/Set|Brand|Set|Gear set):\s*/i,"").trim();
  const copyLine=take(/^Copy:\s*/i);if(copyLine)copy=copyLine.replace(/^Copy:\s*/i,"").trim();
  const tierLine=take(/^Tier:\s*/i);if(tierLine)tier=tierLine.replace(/^Tier:\s*/i,"").trim();
+ const verdictLine=take(/^Verdict:\s*/i);
+ const goesLine=take(/^(?:Goes to build|Build|For):\s*/i);
+ const alsoLine=take(/^Also (?:used in|for):\s*/i);
  const titleSlot=title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
  if(titleSlot){if(!slot)slot=titleSlot[1];if(!name)name=titleSlot[2].trim()}
  const suffixSlot=title.match(/^(.+?)\s+—\s+(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm)$/i);
@@ -1019,38 +1119,70 @@ function reviewCardHTML(e,i,sec){
  if(!slot)slot=sec.kind==="summary"?"Summary":(sec.kind==="makeable"||sec.kind==="almost")?"Build":"Gear";
  if(!rarity)rarity=reviewRarity(name,title+" "+lines.join(" "),slot);
  if(!brand&&!/^(Summary|Build)$/.test(slot))brand=reviewBrand(name,lines.join("\n"));
- const stats=[],rest=[];
+ const stats=[],rest=[],farmPieces=[];
+ let farmCur=null;
  lines.forEach(line=>{
-  const m=line.match(/^(Target stat|Target|Stat|Stats|Roll|Rolls|Attribute|Attributes|Core|Mod|Missing|Talent):\s*(.+)$/i);
+  const mp=line.match(/^Missing piece:\s*(.+)$/i);
+  if(mp){farmCur={title:mp[1].trim(),chips:[]};farmPieces.push(farmCur);return}
+  const m=line.match(/^(Target stat|Target|Stat|Stats|Roll|Rolls|Attribute|Attributes|Core|Mod|Missing|Talent|Augment|Look for|Prototype look for):\s*(.+)$/i);
   if(m){
-   const label=/^missing$/i.test(m[1])?"Missing piece":/^target/i.test(m[1])?"Target stat":/^talent$/i.test(m[1])?"Talent":"";
-   splitTop(m[2],",").flatMap(x=>splitTop(x,";")).map(x=>x.trim()).filter(Boolean)
-    .forEach(text=>stats.push({label,text}));
+   const label=/^missing$/i.test(m[1])?"Missing piece":/^target/i.test(m[1])?"Target stat":/^talent$/i.test(m[1])?"Talent":/^augment$/i.test(m[1])?"Prototype augment":/^look for$/i.test(m[1])?"Look for":/^prototype look for$/i.test(m[1])?"Prototype — look for":"";
+   const texts=/^(Talent|Augment)$/i.test(m[1])?[m[2].trim()]
+    :splitTop(m[2],",").flatMap(x=>splitTop(x,";")).map(x=>x.trim()).filter(Boolean);
+   texts.forEach(text=>(farmCur?farmCur.chips:stats).push({label,text}));
    return;
   }
   if(/^[+-]\s*\d/.test(line)||/^[+-]?\d[\d,.]*\s*%/.test(line)){
-   splitTop(line,",").map(x=>x.trim()).filter(Boolean).forEach(text=>stats.push({label:"",text}));
+   splitTop(line,",").map(x=>x.trim()).filter(Boolean).forEach(text=>(farmCur?farmCur.chips:stats).push({label:"",text}));
    return;
   }
-  rest.push(line);
+  farmCur=null;rest.push(line);
  });
  const rarityClass=rarity?rarity.toLowerCase().replace(/\s+/g,"-"):"high-end";
- const verdict={keep:"Keep",delete:"Delete candidate",farm:"Farm next",modify:"Modify",makeable:"Ready now",almost:"Almost ready"}[sec.kind]||"";
+ let verdictKind=["keep","modify","delete","farm"].includes(sec.kind)?sec.kind:"";
+ if(verdictLine){const v=verdictLine.toLowerCase();
+  verdictKind=/keep/.test(v)?"keep":/modify|recalibrat/.test(v)?"modify":/delete|trash|deconstruct/.test(v)?"delete":/farm/.test(v)?"farm":verdictKind}
+ const verdict={keep:"Keep",delete:"Trash / delete",farm:"Farm next",modify:"Modify",makeable:"Ready now",almost:"Almost ready",farmlist:"Farm list"}[verdictKind||sec.kind]||"";
  const badges=[rarity,brand&&norm(brand)!==norm(name)?brand:"",copy?"Copy "+copy:"",tier?tier.replace(/\s*tier$/i,"")+" tier":"",verdict]
   .filter(Boolean).filter((v,j,a)=>a.indexOf(v)===j);
- return `<article class="reviewcard rarity-${esc(rarityClass)}"><span class="reviewnum">#${i+1}</span>
- <div class="reviewhead"><div class="reviewicon" title="${esc(brand||name)} symbol" aria-label="${esc(brand||name)} symbol">${esc(slot==="Summary"?"✓":reviewIconText(brand,name))}</div>
- <div><div class="reviewslot">${esc(slot)}</div><div class="reviewtitle">${esc(name)}</div>
- ${badges.length?`<div class="reviewbadges">${badges.map((b,j)=>`<span class="reviewbadge${j?" plain":""}">${esc(b)}</span>`).join("")}</div>`:""}</div></div>
+ // Build assignment under the piece (keep / modify / farm); inferred for older reviews.
+ let buildBox="";
+ if(verdictKind){
+  let goes=goesLine?goesLine.replace(/^(?:Goes to build|Build|For):\s*/i,"").trim():"";
+  let also=alsoLine?alsoLine.replace(/^Also (?:used in|for):\s*/i,"").trim():"";
+  if(verdictKind!=="delete"&&!/^none/i.test(goes)){
+   const builds=reviewBuildsForPiece(slot,name);
+   if(!goes&&builds.length)goes=builds[0].name;
+   if(!also&&builds.length>1){
+    const others=builds.map(b=>b.name).filter(n=>norm(n)!==norm(goes));
+    if(others.length)also=others.slice(0,3).join(" · ")+(others.length>3?" · +"+(others.length-3)+" more":"");
+   }
+  }
+  const label={keep:"Goes to build",modify:"Modify for build",farm:"Farm for build",delete:"Trash — goes to no build"}[verdictKind];
+  const main=verdictKind==="delete"?"No build in the 94-build library needs this copy":(goes&&!/^none/i.test(goes)?goes:"Check the Almost There builds above");
+  buildBox=`<div class="reviewbuild verdict-${verdictKind}"><small>${esc(label)}</small><b>${esc(main)}</b>${also?`<span class="also">Also used in: ${esc(also)}</span>`:""}</div>`;
+ }
+ const farmHTML=farmPieces.length?`<div class="farmpieces">${farmPieces.map(fp=>{
+   const fm=fp.title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm)\s*[—-]\s*(.+?)(?:\s*\(([^)]+)\))?$/i);
+   const fslot=fm?fm[1]:"Missing",fname=fm?fm[2].trim():fp.title,frarity=fm&&fm[3]?fm[3].trim():reviewRarity(fname,"",fslot);
+   const fbrand=reviewBrand(fname,"");
+   return `<div class="farmpiece rarity-${esc(frarity.toLowerCase().replace(/\s+/g,"-"))}"><div class="farmpiecehead"><div class="farmpieceicon" title="${esc(fbrand)} symbol" aria-label="${esc(fbrand)} symbol">${esc(reviewIconText(fbrand,fname))}</div><div><div class="reviewslot">${esc(fslot)} — missing</div><div class="farmpiecename">${esc(fname)}</div><div class="reviewbadges"><span class="reviewbadge">${esc(frarity)}</span>${fbrand&&norm(fbrand)!==norm(fname)?`<span class="reviewbadge plain">${esc(fbrand)}</span>`:""}</div></div></div>${reviewStatChips(fp.chips)}</div>`;
+  }).join("")}</div>`:"";
+ return `<article class="reviewcard rarity-${esc(rarityClass)}${verdictKind?" verdict-"+verdictKind:""}"><span class="reviewnum">#${i+1}</span>
+ <div class="reviewhead"><div class="reviewicon" title="${esc(brand||name)} symbol" aria-label="${esc(brand||name)} symbol">${esc(slot==="Summary"?"✓":sec.kind==="farmlist"?"⛏":reviewIconText(brand,name))}</div>
+ <div><div class="reviewslot">${esc(sec.kind==="farmlist"?"Build — farm list":slot)}</div><div class="reviewtitle">${esc(name)}</div>
+ ${badges.length?`<div class="reviewbadges">${badges.map((b,j)=>`<span class="reviewbadge${b===verdict&&verdictKind?" verdict-"+verdictKind:j?" plain":""}">${esc(b)}</span>`).join("")}</div>`:""}</div></div>
+ ${buildBox}
  ${reviewStatChips(stats)}
- ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}</article>`;
+ ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
+ ${farmHTML}</article>`;
 }
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
  return `<div class="reviewwrap"><h3>${es?"Tu revisión — guardar / borrar / modificar / farmear":"Your review — keep / delete / modify / farm"}</h3>`+
  sections.map(sec=>{
   const why=REVIEW_WHY[sec.kind]||"One card at a time. Each number is one build or one gear piece, including duplicates.";
-  return `<section class="reviewsection ${sec.kind==="summary"?"summary":""}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
+  return `<section class="reviewsection ${sec.kind}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
   sec.notes.map(n=>`<p class="reviewnote">${esc(n)}</p>`).join("")+
   (sec.entries.length?`<div class="reviewcards">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:"")+
   `</section>`;
@@ -1126,6 +1258,54 @@ function capReviews(list){
 }
 function reviewSubmissions(){return dedupeReviews(store("d2-inventory-reviews",[]))}
 function fmtBytes(n){return n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
+function submissionsPanel(){
+ const es=LANG==="es", subs=reviewSubmissions();
+ if(!subs.length)return "";
+ const rows=subs.map((x,i)=>{
+  const when=new Date(x.submittedAt||x.created_at||"");
+  const whenTxt=isNaN(when)?(es?"Fecha desconocida":"Date unknown")
+   :when.toLocaleDateString(es?"es":"en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})
+    +" · "+when.toLocaleTimeString(es?"es":"en-US",{hour:"numeric",minute:"2-digit"});
+  const icon=x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳";
+  return `<label class="subrow"><input type="checkbox" class="sub-check" value="${i}" onchange="subSelectionChanged()" aria-label="${es?"Seleccionar envío":"Select submission"} ${esc(whenTxt)}">
+  <span class="submain"><span class="subwhen">${icon} ${esc(whenTxt)}</span><br>
+  <span class="submeta">${esc(x.status||"pending")} · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span></span>
+  <button type="button" class="btn2" onclick="event.preventDefault();document.querySelector('#submission-${i}')?.scrollIntoView({behavior:'smooth',block:'start'})">${es?"Ver":"View"}</button></label>`;
+ }).join("");
+ return `<div class="panel" id="submissions-top"><h2>${es?"Tus envíos":"Your submissions"} (${subs.length})</h2>
+ <p class="count">${es?"Marca los envíos que quieras borrar y toca Borrar seleccionados. La revisión completa de cada envío está abajo.":"Tick the submissions you want to remove, then tap Delete selected. Each full review is below."}</p>
+ <div class="sublist">${rows}</div>
+ <div class="subactions">
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sub-select-all" style="width:22px;height:22px" onchange="subSelectAll(this.checked)"> ${es?"Seleccionar todo":"Select all"}</label>
+ <button class="btn2" id="sub-delete-btn" disabled onclick="deleteSelectedReviews()">${es?"Borrar seleccionados":"Delete selected"} (0)</button>
+ </div></div>`;
+}
+window.subSelectionChanged=function(){
+ const boxes=[...document.querySelectorAll(".sub-check")];
+ const n=boxes.filter(b=>b.checked).length;
+ const btn=$("#sub-delete-btn");
+ if(btn){btn.disabled=!n;btn.textContent=(LANG==="es"?"Borrar seleccionados":"Delete selected")+" ("+n+")"}
+ const all=$("#sub-select-all");
+ if(all){all.checked=n>0&&n===boxes.length;all.indeterminate=n>0&&n<boxes.length}
+};
+window.subSelectAll=function(on){
+ document.querySelectorAll(".sub-check").forEach(b=>b.checked=on);
+ subSelectionChanged();
+};
+window.deleteSelectedReviews=function(){
+ const idx=[...document.querySelectorAll(".sub-check:checked")].map(b=>+b.value).sort((a,b)=>b-a);
+ if(!idx.length)return;
+ const es=LANG==="es";
+ if(!confirm(es?("¿Borrar "+idx.length+" envío(s)? Esto también borra sus revisiones completadas. No se puede deshacer.")
+                 :("Delete "+idx.length+" submission(s)? This also deletes their completed reviews. This cannot be undone.")))return;
+ const subs=reviewSubmissions(),gone=[];
+ idx.forEach(i=>{const g=subs.splice(i,1)[0];if(g)gone.push(g)});
+ localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));
+ queueSync();renderInventory();
+ if(sb&&authUser&&gone.length){
+  gone.forEach(g=>sb.from("inventory_reviews").delete().eq("user_id",authUser.id).eq("client_id",g.id).then(()=>{},()=>{}));
+ }
+};
 function uploadPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
  return `<div class="panel" id="inventory-upload"><h2>${es?"Revisión de inventario — sube capturas o video":"Inventory review — upload screenshots or video"}</h2>
@@ -1154,7 +1334,7 @@ function uploadPanel(){
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus envíos":"Your submissions"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission"><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -1207,6 +1387,7 @@ function renderInventory(){
   .sort((a,b)=>a.st.missing.length-b.st.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank).slice(0,12);
  $("#view-inventory").innerHTML=`<h2>${LANG==="es"?"Inventario — qué puedes hacer ahora":"Inventory — what can you make now?"}</h2>
  <p class="count">${LANG==="es"?"Marca el equipo y las armas que tienes. Una build es realizable cuando tienes las 6 piezas y las armas equipadas. Se guarda en este dispositivo y se sincroniza con tu perfil. Los nombres quedan en inglés, como en el juego.":"Tick the gear and weapons you own. A build is makeable when you own all 6 gear pieces plus its equipped weapons. Saved on this device and synced to your profile when logged in."}</p>
+ ${submissionsPanel()}
  ${uploadPanel()}
  <div class="panel"><div class="statgrid">
  <div class="stat"><span class="meta">${LANG==="es"?"Piezas en inventario":"Pieces owned"}</span><b>${ownedSet.size} / ${INVENTORY_ITEMS.length}</b></div>
@@ -1815,6 +1996,13 @@ window.adminDraft=function(){
  const keep=[];keepBase.forEach(x=>{const n=Math.max(1,counts.get(x.key)||1);for(let i=0;i<n;i++)keep.push({...x,copy:i+1,copies:n,obs:(obsByKey.get(x.key)||[])[i]||null})});
  const farmMap=new Map();near.forEach(x=>x.missing.forEach(m=>{if(!farmMap.has(m.key))farmMap.set(m.key,{...m,forBuilds:[]});farmMap.get(m.key).forBuilds.push(x.b.name)}));
  const farm=[...farmMap.values()];
+ // Which build each kept copy goes to: closest-to-complete build using it first;
+ // duplicate copies go to the next builds that use the piece.
+ const scoredOrder=new Map(scored.map((x,i)=>[x.b.slug,i]));
+ const buildsForKey=key=>DATA.builds.filter(b=>b._required.some(x=>x.key===key))
+  .sort((a,b)=>(scoredOrder.get(a.slug)-scoredOrder.get(b.slug))||(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank);
+ const alsoUsedIn=(builds,primary)=>{const others=builds.map(b=>b.name).filter(n=>n!==primary);
+  return others.length?["Also used in: "+others.slice(0,3).join(" · ")+(others.length>3?" · +"+(others.length-3)+" more":"")]:[]};
  const lines=[];
  const section=(title,why,entries)=>{
   lines.push(title);lines.push(why);
@@ -1830,7 +2018,7 @@ window.adminDraft=function(){
  lines.push("- Keep: "+keep.length+" piece card(s), duplicates counted separately");
  lines.push("  Why: these pieces are used by builds in the 94-build library.");
  lines.push("- Farm next: "+farm.length+" missing piece(s)");
- lines.push("  Why: farming these unlocks the closest builds.");
+ lines.push("  Why: farming these unlocks the closest builds. Full farm list with stats, talents and Prototype augments is at the end of this review.");
  lines.push("- Delete candidates: "+unmatched.length+" piece(s) — check rolls in game first");
  lines.push("  Why: freeing stash space is safe only after you confirm the roll is not your best copy.");
  lines.push("");
@@ -1842,10 +2030,17 @@ window.adminDraft=function(){
   near.map(x=>({title:x.b.name,lines:["Tier: "+x.b.tier+" tier","Progress: "+x.owned+" of "+x.total+" pieces listed",...x.missing.map(m=>"Missing: "+m.group+" — "+m.label),"Why: fewer missing pieces usually means less farming time."]})));
  section("KEEP",
   "Plain language: keep these pieces because builds in the library use them. Duplicates are separate numbered cards — compare rolls and keep the best copy first.",
-  keep.map(x=>({title:(x.obs&&x.obs.slot?x.obs.slot:x.group)+": "+x.label,lines:[...reviewPieceLines(x.group,x.label,x.obs),...(x.copies>1?["Copy: "+x.copy+" of "+x.copies+" — compare this roll with the other copies."]:[]),"Used in: "+x.count+" of 94 builds","Why: deleting it could remove a piece a build needs."]})));
+  keep.map(x=>{const builds=buildsForKey(x.key);
+   const primary=builds.length?builds[Math.min(x.copy-1,builds.length-1)].name:"";
+   return {title:(x.obs&&x.obs.slot?x.obs.slot:x.group)+": "+x.label,lines:[...reviewPieceLines(x.group,x.label,x.obs),
+    ...(x.copies>1?["Copy: "+x.copy+" of "+x.copies+" — compare this roll with the other copies."]:[]),
+    "Goes to build: "+(primary||"a build in the 94-build library"),
+    ...alsoUsedIn(builds,primary),
+    "Used in: "+x.count+" of 94 builds",
+    "Why: green border — keep it for the build above; deleting it could remove a piece that build needs."]}}));
  // MODIFY: group target stats by build, then by slot; attributes on separate lines.
  const modifyEntries=[];
- scored.slice(0,5).forEach(x=>{
+ scored.slice(0,3).forEach(x=>{
   const bySlot=new Map();
   String(x.b.targets||"").split("\n").map(v=>v.trim()).filter(Boolean).forEach(line=>{
    const m=line.match(/^([^:]+):\s*(.+)$/);const slot=m?m[1].trim():"Target";const val=m?m[2].trim():line;
@@ -1853,24 +2048,37 @@ window.adminDraft=function(){
   });
   bySlot.forEach((vals,slot)=>{
    const piece=invCleanGear((slotParts(x.b.gear)[slot]||{}).item||slot);
-   modifyEntries.push({title:slot+": "+piece,lines:["Build: "+x.b.name,"Slot: "+slot,"Piece: "+piece,"Rarity: "+reviewRarity(piece,"",slot),"Brand/Set: "+reviewBrand(piece,""),...vals.map(v=>"Target stat: "+v),"Why: matching these stats helps the build reach its intended damage, armor, healing, or skill strength."]});
+   const talent=reviewTalentText(x.b,slot,piece);
+   modifyEntries.push({title:slot+": "+piece,lines:["Goes to build: "+x.b.name,"Slot: "+slot,"Piece: "+piece,"Rarity: "+reviewRarity(piece,"",slot),"Brand/Set: "+reviewBrand(piece,""),...vals.map(v=>"Target stat: "+v),...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(x.b,slot,(slotParts(x.b.gear)[slot]||{}).item||piece),"Why: yellow border — modify this piece for the build above. Matching these stats helps it reach its intended damage, armor, healing, or skill strength."]});
+  });
+  // Weapons get modify cards too, with the build they go to.
+  String(x.b.weapons||"").split("\n").forEach(line=>{
+   const wm=line.match(/^(Primary|Secondary|Sidearm):\s*(.+)$/);if(!wm)return;
+   const wname=invCleanWeapon(wm[2].split("(")[0]);
+   const talent=reviewTalentText(x.b,wm[1],wname);
+   modifyEntries.push({title:wm[1]+": "+wname,lines:["Goes to build: "+x.b.name,"Slot: "+wm[1],"Piece: "+wname,"Rarity: "+reviewRarity(wname,line,wm[1]),"Brand/Set: "+reviewBrand(wname,""),...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(x.b,wm[1],line),"Why: yellow border — modify / recalibrate this weapon for the build above; look for the talent and stats shown."]});
   });
  });
  section("MODIFY / RECALIBRATE — exact target stats",
-  "Plain language: change one piece at a time toward the target stats on its card. Do not recalibrate a piece until you check its current roll in game.",
+  "Plain language: yellow-border cards for your 3 closest builds, gear and weapons. Each card names the build it goes to. Change one piece at a time toward the target stats; do not recalibrate until you check its current roll in game.",
   modifyEntries);
  section("FARM NEXT",
   "Plain language: farm these missing pieces in order. Earlier cards help the closest builds first.",
-  farm.map(m=>({title:m.group+": "+m.label,lines:[...reviewPieceLines(m.group,m.label,null),"For: "+m.forBuilds.slice(0,3).join(", "),"Why: this piece is missing from a close build above."]})));
+  farm.map(m=>({title:m.group+": "+m.label,lines:[...reviewPieceLines(m.group,m.label,null),"Goes to build: "+(m.forBuilds[0]||""),...(m.forBuilds.length>1?["Also used in: "+m.forBuilds.slice(1,4).join(" · ")]:[]),"Why: orange border — this piece is missing from the build above; farm it to finish that build."]})));
  section("DELETE / DECONSTRUCT candidates",
   "Plain language: these are candidates only. Check each roll in game, keep your best copy, then delete weaker duplicates or pieces no build uses.",
-  unmatched.map(x=>({title:(x.slot?x.slot+": ":"")+x.name,lines:["Slot: "+(x.slot||"Gear"),"Piece: "+x.name,"Rarity: "+(x.rarity||reviewRarity(x.name,"",x.slot||"Gear")),"Brand/Set: "+reviewBrand(x.name,""),...x.stats.map(v=>"Stat: "+v),"Used in: 0 of 94 builds","Why: no library build needs it, so it is a candidate if the roll is not a keeper for another build you run."]})));
+  unmatched.map(x=>({title:(x.slot?x.slot+": ":"")+x.name,lines:["Slot: "+(x.slot||"Gear"),"Piece: "+x.name,"Rarity: "+(x.rarity||reviewRarity(x.name,"",x.slot||"Gear")),"Brand/Set: "+reviewBrand(x.name,""),...x.stats.map(v=>"Stat: "+v),"Goes to build: none — trash candidate","Used in: 0 of 94 builds","Why: red border — no library build needs it, so trash it if the roll is not a keeper for another build you run."]})));
  lines.push("SHD / MODS");
  lines.push("Plain language: your SHD Watch and mods add extra stats on top of gear.");
  lines.push("- SHD Watch and mods");
  lines.push("  Why: build math assumes max SHD Watch bonuses (+10% CHC / +20% CHD), so lower SHD can mean lower crit numbers.");
  lines.push("  Keep mods: CHC 6, CHD 12, PfE 13, Skill Haste 12 when they match a target card above.");
  lines.push("  Delete: duplicate low mods after checking you kept the best ones.");
+ lines.push("");
+ const farmListBuilds=(near.length?near:scored.filter(x=>x.missing.length)).slice(0,5);
+ section("FARM LIST — missing pieces, stats, talents & Prototype augments",
+  "Plain language: end of review — exactly what to farm and look out for. Each build card lists its missing pieces with the stats, talent and Prototype augment to look for when they drop.",
+  farmListBuilds.map(x=>({title:x.b.name,lines:["Progress: "+x.owned+" of "+x.total+" pieces listed",...reviewFarmListLines(x.b,x.missing)]})));
  $("#admin-result").value=lines.join("\n");adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
