@@ -3352,17 +3352,27 @@ function uploadPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
  return `<div class="panel" id="inventory-upload"><h2>${es?"1 · Revisa tu equipo":"1 · Review your gear"}</h2>
  <p class="count">${es?"Envía tu inventario, alijo, mods y nivel SHD. Queda guardado en tu perfil como <b>pendiente de análisis</b> — no es instantáneo. Recibirás qué guardar, borrar, modificar y farmear cuando se revise.":"Send your inventory, stash, mods and SHD level. It is saved to your profile as <b>pending analysis</b> — not instant. You will get keep / delete / modify / farm advice once it is reviewed."}</p>
-  <details class="rv-how"><summary>${es?"Cómo grabar para una buena revisión":"How to record for a clean review"}</summary>
-  <div class="uploadgrid"><div><h3>${es?"Haz esto":"Do this"}</h3><ul>
-  <li>${es?"Capturas claras a pantalla completa, o video lento 1080p/1440p":"Clear full-screen screenshots, or slow 1080p/1440p video"}</li>
-  <li>${es?"Pausa 1–2 segundos en cada pieza para ver atributos y talento":"Pause 1–2 seconds on each piece so attributes + talent are readable"}</li>
-  <li>${es?"Incluye: inventario, alijo, mods y pantalla SHD":"Include: inventory, stash, mods, and your SHD screen"}</li>
-  <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). NO dejes ninguno en «Restringido».":"In Drive: Share → General access → “Anyone with the link” (Viewer). Do NOT leave any of them on “Restricted”."}</b></li></ul></div>
-  <div><h3>${es?"No hagas esto":"Don't do this"}</h3><ul>
-  <li>${es?"No grabes de lejos, borroso o pasando rápido":"Don't record from far away, blurry, or scrolling fast"}</li>
-  <li>${es?"No borres ni recalibrés nada hasta recibir la revisión":"Don't delete or recalibrate anything until your review comes back"}</li>
-  <li>${es?"No incluyas contraseñas, correo ni datos personales en pantalla":"Don't show passwords, email, or personal info on screen"}</li>
-  <li>${es?"No esperes resultado al instante — queda pendiente":"Don't expect an instant result — it stays pending"}</li></ul></div></div></details>
+  <details class="rv-how" open><summary>${es?"Cómo grabar para una buena revisión — Do / Don't":"How to record for a clean review — Do / Don't"}</summary>
+   <p class="meta">${es?"La regla de oro: si no se ve una estadística, no se puede revisar. Muestra cada pieza completa, una por una.":"Golden rule: if a stat isn't shown, it can't be reviewed. Show every piece in full, one at a time."}</p>
+   <div class="uploadgrid"><div><h3>✅ ${es?"Haz esto":"Do this"}</h3><ul>
+   <li><b>${es?"Un video por espacio":"One video per slot"}</b> — ${es?"Máscaras, Pecho, Funda, Mochila, Guantes, Rodilleras, Armas, Mods. Título claro en cada enlace.":"Mask, Chest, Holster, Backpack, Gloves, Kneepads, Weapons, Mods. Clear title on every link."}</li>
+   <li>${es?"Graba lento en 1080p/1440p, pantalla completa. Pausa 1–2 segundos en cada pieza.":"Record slow in 1080p/1440p, full screen. Pause 1–2 seconds on each piece."}</li>
+   <li><b>${es?"Muestra TODO de cada pieza:":"Show EVERYTHING on each piece:"}</b> ${es?"nombre, núcleo (core), cada atributo menor con su %, talento, mod equipado, nivel de Expertise y — si es Prototype — el Augment con su nivel.":"name, core, every minor attribute with its %, talent, equipped mod, Expertise level and — if Prototype — the Augment with its level."}</li>
+   <li>${es?"Si el panel corta una estadística, mueve el cursor / desplázate hasta verla completa antes de seguir.":"If the panel cuts a stat off, hover / scroll until you can see it in full before moving on."}</li>
+   <li>${es?"Muestra los duplicados uno por uno, en orden — no los saltes. El mejor se marca ★.":"Show duplicates one by one, in order — don't skip them. The best copy gets ★."}</li>
+   <li>${es?"Mods: muestra cada mod y cuántas copias tienes. Algunas builds usan varias copias del mismo mod.":"Mods: show each mod and how many copies you have. Some builds use several copies of the same mod."}</li>
+   <li>${es?"Incluye inventario + alijo (stash) + mods + tu nivel SHD. Di qué llevas equipado si no se ve.":"Include inventory + stash + mods + your SHD level. Say what's equipped if it isn't shown."}</li>
+   <li>${es?"Un enlace de Drive por línea, con título:":"One Drive link per line, titled:"} <code>Mask | https://drive.google.com/...</code></li>
+   <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector).":"In Drive: Share → General access → “Anyone with the link” (Viewer)."}</b></li></ul></div>
+   <div><h3>✕ ${es?"No hagas esto":"Don't do this"}</h3><ul>
+   <li>${es?"No pases rápido ni grabes borroso/de lejos — las estadísticas no se leen.":"Don't scroll fast or record blurry/from far — the stats can't be read."}</li>
+   <li>${es?"No cortes el panel: si falta un atributo, talento, mod o Augment, esa pieza queda sin revisar.":"Don't cut the panel off: if an attribute, talent, mod or Augment is missing, that piece can't be judged."}</li>
+   <li>${es?"No mezcles espacios en un video sin decirlo, ni cambies el orden a mitad.":"Don't mix slots in one video without saying so, or change order halfway."}</li>
+   <li>${es?"No dejes enlaces en «Restringido» — la revisión no los puede abrir.":"Don't leave links on “Restricted” — the review can't open them."}</li>
+   <li>${es?"No envíes enlaces sin título.":"Don't send untitled links."}</li>
+   <li>${es?"No borres, recalibrés ni optimices nada hasta recibir la revisión.":"Don't delete, recalibrate or optimize anything until your review comes back."}</li>
+   <li>${es?"No muestres contraseñas, correo ni datos personales.":"Don't show passwords, email or personal info."}</li></ul>
+   <p class="meta">${es?"Ejemplo bueno: «1/1/2027 Review» con 9 videos titulados, uno por espacio, pausa en cada pieza y enlaces abiertos. Lo que faltó: algunas estadísticas quedaron cortadas — por eso se regraba mostrando cada panel completo.":"Good example: “1/1/2027 Review” — 9 titled videos, one per slot, pausing on each piece, links open. What was missing: some stats were cut off — that's why re-recording with every panel in full helps."}</p></div></div></details>
  <div class="uploadbox"> <div class="submissiontitlebox" style="border:1px solid var(--accent,#f60);border-radius:10px;padding:12px;margin:12px 0"><label><b style="font-size:18px">${es?"Título del envío *":"Submission title *"} </b><span class="meta">${es?"Obligatorio — este título se muestra grande en tu lista de envíos y en la cola de revisión, para saber qué es cada envío.":"Required — this title is shown big in your submissions list and in the review queue, so everyone knows what this submission is."}</span><textarea id="review-notes" rows="2" maxlength="500" required aria-required="true" style="font-size:17px;font-weight:600" placeholder="${es?"Ej.: Holsters, máscaras y armas del alijo — qué guardar/borrar":"e.g. Holsters, masks and weapons stash — keep/delete check"}"></textarea></label></div>
 <label><b>${es?"1. Elige capturas o video":"1. Choose screenshots or video"}</b><br>
  <input type="file" id="review-files" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" onchange="pickReviewFiles(this.files)">
