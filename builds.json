@@ -939,6 +939,16 @@
    "Key Chest & Backpack Talents": "Chest: Intimidate (9 stacks, +4% amplified each within 10m with bonus armor, +36% max)\nBackpack: Kill Confirmed (Memento trophies)\nOther: Apex Predator +35% amplified within 15m, disorient and +5% stacks on debuffed kills; Septic Shock venom to shock and +20% damage taken at 9 stacks",
    "Primary Weapon & Specialization": "Primary: Scorpio (exotic shotgun, Septic Shock, CHD minor)\nSecondary: ACS-12 (Flatline)\nSidearm: Quickstep (Sport Mode, recommended)\nSkills: Crusader Shield + Reviver Hive\nSpecialization: Gunner",
    "Target Attributes & Mods": "Mask: +15% Weapon Damage\nMask: +6% Critical Hit Chance\nMask: +6% Critical Hit Chance (mod)\nChest: +15% Weapon Damage\nChest: +6% Critical Hit Chance\nChest: +12% Critical Hit Damage\nChest: +6% Critical Hit Chance (mod)\nHolster: +170,000 Armor\nHolster: +12% Critical Hit Damage\nBackpack: +15% Weapon Damage\nBackpack: +170,000 Armor\nBackpack: +1 Skill Tier\nBackpack: +12% Critical Hit Damage (mod)\nGloves: +15% Weapon Damage\nGloves: +6% Critical Hit Chance\nKneepads: +170,000 Armor\nKneepads: +12% Critical Hit Damage"
+  },
+  {
+   "Build": "Heroic Aces and Eights Turmoil",
+   "Category (Type of Build)": "Weapon DPS — One-Shot Sniper / Headhunter",
+   "Game Mode": "PvE; Heroic, Open World, Missions, Summit",
+   "Gear Set / Brand": "Mask: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage, +10% Headshot Damage (mod)\nChest: Iron Will — +15% Weapon Damage, +10% Headshot Damage, +8% Weapon Handling, +10% Headshot Damage (mod)\nHolster: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage\nBackpack: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage, +10% Headshot Damage (mod)\nGloves: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage\nKneepads: Turmoil (Ceska Vyroba s.r.o., named) — +15% Weapon Damage, +6% Critical Hit Chance, +12% Critical Hit Damage\nSet/brand: Aces & Eights 4pc (2pc +30% Marksman Rifle Damage, 3pc +30% Headshot Damage, Dead Man's Hand +75% amplified after 5 cards); Ceska 1pc +8% Critical Hit Chance. Bewildered splits 50% of weapon damage to another enemy within 30m instead (total unchanged, primary halved; full damage if none; not Armor Plates).\nFarming: Prima Donna = Paradise Lost Incursion named bosses/final chest; Iron Will = exotic chest targeted loot Countdown/Summit or exotic cache; Turmoil = named kneepads targeted loot; Aces & Eights = gear-set targeted loot Countdown/Summit/Escalation.",
+   "Exotic": "Prima Donna\nIron Will",
+   "Key Chest & Backpack Talents": "Chest: Resolved (next body shot counts as headshot, 2s cooldown)\nBackpack: Ace in the Sleeve (amplifies 1 extra Dead Man's Hand shot)\nKneepads: Bewildered (50% weapon damage split to another enemy within 30m)\nOther: Dead Man's Hand +75% amplified shot after 5 cards, extra card on headshots",
+   "Primary Weapon & Specialization": "Primary: Prima Donna (You can look...but you can't touch, 5 stacks x +22% amplified, +10% DTTOOC third attribute)\nSecondary: Classic M1A (Boomerang) or GR9 (Frenzy)\nSidearm: Quickstep (Sport Mode, recommended)\nSkills: Decoy + Reviver Hive (alt: Tactician Drone)\nSpecialization: Sharpshooter",
+   "Target Attributes & Mods": "Mask: +15% Weapon Damage\nMask: +10% Headshot Damage\nMask: +10% Headshot Damage (mod)\nChest: +15% Weapon Damage\nChest: +10% Headshot Damage\nChest: +8% Weapon Handling\nChest: +10% Headshot Damage (mod)\nHolster: +15% Weapon Damage\nHolster: +10% Headshot Damage\nBackpack: +15% Weapon Damage\nBackpack: +10% Headshot Damage\nBackpack: +10% Headshot Damage (mod)\nGloves: +15% Weapon Damage\nGloves: +10% Headshot Damage\nKneepads: +15% Weapon Damage\nKneepads: +6% Critical Hit Chance\nKneepads: +12% Critical Hit Damage"
   }
  ],
  "Absolute Meta": [
@@ -1342,7 +1352,7 @@
   },
   {
    "Meta Role": "Weapon DPS — One-Shot Sniper / Headhunter",
-   "Rank in Role": 5,
+   "Rank in Role": 6,
    "Meta Tier": "B",
    "Build": "Heroic Hotshot Iron Will",
    "Category (Type of Build)": "Weapon DPS — One-Shot Sniper / Headhunter",
@@ -1351,7 +1361,7 @@
   },
   {
    "Meta Role": "Weapon DPS — One-Shot Sniper / Headhunter",
-   "Rank in Role": 6,
+   "Rank in Role": 7,
    "Meta Tier": "C",
    "Build": "Open World Aces and Eights Melon Baller",
    "Category (Type of Build)": "Weapon DPS — One-Shot Sniper / Headhunter",
@@ -2005,6 +2015,15 @@
    "Category (Type of Build)": "Weapon DPS — Run-and-Gun / CQB Bruiser",
    "Game Mode": "PvE; Legendary, Heroic, Countdown, Escalation",
    "Ranking Basis (calc file / headline metric)": "External S Hunter Fury Scorpio Memento: Apex +35% amp, Intimidate +36%, Scorpio venom, theorycraft CQB 6.86M burst archetype; below Heroic Heartbreaker sustained"
+  },
+  {
+   "Meta Role": "Weapon DPS — One-Shot Sniper / Headhunter",
+   "Rank in Role": 5,
+   "Meta Tier": "B",
+   "Build": "Heroic Aces and Eights Turmoil",
+   "Category (Type of Build)": "Weapon DPS — One-Shot Sniper / Headhunter",
+   "Game Mode": "PvE; Heroic, Open World, Missions, Summit",
+   "Ranking Basis (calc file / headline metric)": "Prima Donna Turmoil wave-clear: 10.06M at 5 stacks split 5.03M/target, 17.60M with Dead Man's Hand; below Gift single-target, above Hotshot Iron Will chain (prima-donna-sniper-calc.md)"
   }
  ],
  "All Builds by Role": [
@@ -3135,6 +3154,18 @@
    "Primary Weapons & Specialization": "Primary: Scorpio (exotic shotgun, Septic Shock, CHD minor)\nSecondary: ACS-12 (Flatline)\nSidearm: Quickstep (Sport Mode, recommended)\nSkills: Crusader Shield + Reviver Hive\nSpecialization: Gunner",
    "Target Attributes & Mods": "Mask: +15% Weapon Damage\nMask: +6% Critical Hit Chance\nMask: +6% Critical Hit Chance (mod)\nChest: +15% Weapon Damage\nChest: +6% Critical Hit Chance\nChest: +12% Critical Hit Damage\nChest: +6% Critical Hit Chance (mod)\nHolster: +170,000 Armor\nHolster: +12% Critical Hit Damage\nBackpack: +15% Weapon Damage\nBackpack: +170,000 Armor\nBackpack: +1 Skill Tier\nBackpack: +12% Critical Hit Damage (mod)\nGloves: +15% Weapon Damage\nGloves: +6% Critical Hit Chance\nKneepads: +170,000 Armor\nKneepads: +12% Critical Hit Damage",
    "Role & Playstyle Summary": "Legendary Hunter's Fury Memento — external S Scorpio plus Memento config. Sokolov Intimidate chest, Apex Predator close amp, Scorpio venom lockdown, Memento bonus armor feeds Intimidate. Distinct from Heroic Hunter Fury Memento (Ouroboros/Regulus/Fox) and Countdown Hunter Fury (Sheriff). Farming: Scorpio shotgun targeted loot; Memento backpack targeted loot."
+  },
+  {
+   "Category": "Weapon DPS",
+   "Class / Archetype Name": "One-Shot Sniper / Headhunter",
+   "Best Modes": "PvE; Heroic, Open World, Missions, Summit",
+   "Core Color Split": "6 Red / 0 Blue / 0 Yellow",
+   "Gear Set / Brand Setup": "Mask: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage, +10% Headshot Damage (mod)\nChest: Iron Will — +15% Weapon Damage, +10% Headshot Damage, +8% Weapon Handling, +10% Headshot Damage (mod)\nHolster: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage\nBackpack: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage, +10% Headshot Damage (mod)\nGloves: Aces & Eights — +15% Weapon Damage, +10% Headshot Damage\nKneepads: Turmoil (Ceska Vyroba s.r.o., named) — +15% Weapon Damage, +6% Critical Hit Chance, +12% Critical Hit Damage\nSet/brand: Aces & Eights 4pc (2pc +30% Marksman Rifle Damage, 3pc +30% Headshot Damage, Dead Man's Hand +75% amplified after 5 cards); Ceska 1pc +8% Critical Hit Chance. Bewildered splits 50% of weapon damage to another enemy within 30m instead (total unchanged, primary halved; full damage if none; not Armor Plates).\nFarming: Prima Donna = Paradise Lost Incursion named bosses/final chest; Iron Will = exotic chest targeted loot Countdown/Summit or exotic cache; Turmoil = named kneepads targeted loot; Aces & Eights = gear-set targeted loot Countdown/Summit/Escalation.",
+   "Key Exotics": "Prima Donna\nIron Will",
+   "Key Chest & Backpack Talents": "Chest: Resolved (next body shot counts as headshot, 2s cooldown)\nBackpack: Ace in the Sleeve (amplifies 1 extra Dead Man's Hand shot)\nKneepads: Bewildered (50% weapon damage split to another enemy within 30m)\nOther: Dead Man's Hand +75% amplified shot after 5 cards, extra card on headshots",
+   "Primary Weapons & Specialization": "Primary: Prima Donna (You can look...but you can't touch, 5 stacks x +22% amplified, +10% DTTOOC third attribute)\nSecondary: Classic M1A (Boomerang) or GR9 (Frenzy)\nSidearm: Quickstep (Sport Mode, recommended)\nSkills: Decoy + Reviver Hive (alt: Tactician Drone)\nSpecialization: Sharpshooter",
+   "Target Attributes & Mods": "Mask: +15% Weapon Damage\nMask: +10% Headshot Damage\nMask: +10% Headshot Damage (mod)\nChest: +15% Weapon Damage\nChest: +10% Headshot Damage\nChest: +8% Weapon Handling\nChest: +10% Headshot Damage (mod)\nHolster: +15% Weapon Damage\nHolster: +10% Headshot Damage\nBackpack: +15% Weapon Damage\nBackpack: +10% Headshot Damage\nBackpack: +10% Headshot Damage (mod)\nGloves: +15% Weapon Damage\nGloves: +10% Headshot Damage\nKneepads: +15% Weapon Damage\nKneepads: +6% Critical Hit Chance\nKneepads: +12% Critical Hit Damage",
+   "Role & Playstyle Summary": "Heroic Aces and Eights Turmoil — Prima Donna wave-clear variant (prima-donna-sniper-calc.md): 10.06M headshot at 5 stacks split 5.03M per target, 17.60M with Dead Man's Hand split 8.80M each. Solo Heroic two-kill line; swap to Melon Baller/The Gift variants for single-target Legendary. Farming: Prima Donna Paradise Lost Incursion; Turmoil named kneepads targeted loot."
   }
  ],
  "Builds by Game Mode": [
@@ -4337,6 +4368,18 @@
    "Target Attributes & Mods (Prototype)": "Mask: +22.5% Weapon Damage\nMask: +9% Critical Hit Chance\nMask: +12% Critical Hit Damage (mod)\nChest: +22.5% Weapon Damage\nChest: +9% Critical Hit Chance\nChest: +18% Critical Hit Damage\nChest: +12% Critical Hit Damage (mod)\nHolster: +255,000 Armor\nHolster: +18% Critical Hit Damage\nBackpack: +15% Weapon Damage\nBackpack: +170,000 Armor\nBackpack: +1 Skill Tier\nBackpack: +12% Critical Hit Damage (mod)\nGloves: +22.5% Weapon Damage\nGloves: +18% Critical Hit Damage\nKneepads: +255,000 Armor\nKneepads: +18% Critical Hit Damage",
    "Augment / Schematic per Slot (Lv10)": "Mask: Echo Lv10 — 3.0%\nChest: Echo Lv10 — 3.0%\nHolster: Quantum Lv10 — 4.3%\nBackpack: exotic, no prototype/augment\nGloves: Echo Lv10 — 3.0%\nKneepads: Quantum Lv10 — 4.3%\nPrimary: exotic, no prototype/augment\nSecondary: Echo Lv10 — 3.0%\nSidearm: Echo Lv10 — 3.0%",
    "What Changed vs Normal": "Non-exotic 1.5x, mods unchanged, Memento/Scorpio exotics unchanged. CHC to CHD prototype cap swaps optimized."
+  },
+  {
+   "Build": "Heroic Aces and Eights Turmoil",
+   "Category (Type of Build)": "Weapon DPS — One-Shot Sniper / Headhunter",
+   "Game Mode": "PvE; Heroic, Open World, Missions, Summit",
+   "Gear Set / Brand (Prototype)": "Mask: Aces & Eights — +22.5% Weapon Damage, +15% Headshot Damage, +10% Headshot Damage (mod)\nChest: Iron Will — +15% Weapon Damage, +10% Headshot Damage, +8% Weapon Handling, +10% Headshot Damage (mod)\nHolster: Aces & Eights — +22.5% Weapon Damage, +15% Headshot Damage\nBackpack: Aces & Eights — +22.5% Weapon Damage, +15% Headshot Damage, +10% Headshot Damage (mod)\nGloves: Aces & Eights — +22.5% Weapon Damage, +15% Headshot Damage\nKneepads: Turmoil (Ceska Vyroba s.r.o., named) — +22.5% Weapon Damage, +9% Critical Hit Chance, +18% Critical Hit Damage\nSet/brand: Aces & Eights 4pc Dead Man's Hand; Ceska 1pc +8% Critical Hit Chance. Prototype headshot 12.37M at 5 stacks, 21.65M with Dead Man's Hand (split per target half).",
+   "Exotic (unchanged, no prototype)": "Prima Donna\nIron Will",
+   "Key Chest & Backpack Talents": "Chest: Resolved (next body shot counts as headshot, 2s cooldown)\nBackpack: Ace in the Sleeve (amplifies 1 extra Dead Man's Hand shot)\nKneepads: Bewildered (50% weapon damage split to another enemy within 30m)\nOther: Dead Man's Hand +75% amplified shot after 5 cards, extra card on headshots",
+   "Primary Weapon & Specialization (Prototype)": "Primary: Prima Donna (exotic, no prototype)\nSecondary: Classic M1A (Boomerang) [prototype]\nSidearm: Quickstep (Sport Mode) [prototype]\nSkills: Decoy + Reviver Hive\nSpecialization: Sharpshooter",
+   "Target Attributes & Mods (Prototype)": "Mask: +22.5% Weapon Damage\nMask: +15% Headshot Damage\nMask: +10% Headshot Damage (mod)\nChest: +15% Weapon Damage\nChest: +10% Headshot Damage\nChest: +8% Weapon Handling\nChest: +10% Headshot Damage (mod)\nHolster: +22.5% Weapon Damage\nHolster: +15% Headshot Damage\nBackpack: +22.5% Weapon Damage\nBackpack: +15% Headshot Damage\nBackpack: +10% Headshot Damage (mod)\nGloves: +22.5% Weapon Damage\nGloves: +15% Headshot Damage\nKneepads: +22.5% Weapon Damage\nKneepads: +9% Critical Hit Chance\nKneepads: +18% Critical Hit Damage",
+   "Augment / Schematic per Slot (Lv10)": "Mask: Echo Lv10 — 3.0% chance bullet damage dealt twice\nChest: exotic, no prototype/augment\nHolster: Echo Lv10 — 3.0%\nBackpack: Echo Lv10 — 3.0%\nGloves: Echo Lv10 — 3.0%\nKneepads: Echo Lv10 — 3.0%\nPrimary: exotic, no prototype/augment\nSecondary: Echo Lv10 — 3.0%\nSidearm: Echo Lv10 — 3.0%",
+   "What Changed vs Normal": "Non-exotic cores/minors proto_max 1.5x, mods unchanged, Iron Will/Prima Donna exotics unchanged. Turmoil prototypes normally (named)."
   }
  ]
 }
