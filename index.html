@@ -864,6 +864,9 @@ const SUPABASE_URL="https://iweqyfuxvxuumwhtlsrf.supabase.co";
 const SUPABASE_KEY="sb_publishable_Yfuk-MgwFbBYSriP6gsjbw_OIymuuXM";
 const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let authUser=null,syncTimer=null,syncing=false,applyingRemote=false,lastSyncMsg="";
+const authHashParams=new URLSearchParams(location.hash.replace(/^#/, ""));
+let recoveryPending=authHashParams.get("type")==="recovery";
+let recoveryError=authHashParams.get("error_description")||authHashParams.get("error")||"";
 const SITE_URL=location.origin+location.pathname;
 function collectLocal(){
  const farm={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("d2-farm-"))farm[k.slice(8)]=store(k,[])}
@@ -941,11 +944,14 @@ function renderAuthBar(){
 }
 window.openAuth=function(){
  const d=$("#auth-dialog");
- if(authUser){
+ if(recoveryPending){
+  if(d.open&&$("#auth-new-pass"))return;
+  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Set a new password</h2><p class="count">You opened a password-reset link${authUser&&authUser.email?" for <b>"+esc(authUser.email)+"</b>":""}. Choose a new password below — you will stay signed in on this device.</p><div class="authform"><label>New password<input id="auth-new-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input id="auth-new-pass2" type="password" autocomplete="new-password" placeholder="Type it again"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn" onclick="authSetPassword()">Save new password</button></div></div>`;
+ }else if(authUser){
   const farmCount=Object.values(collectLocal().farm).reduce((n,a)=>n+(a||[]).length,0);
-  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Your profile</h2><div class="profilebox"><p><b>${esc(authUser.email)}</b></p><p class="meta">${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${compareSet.size} in compare</p><p class="meta">${esc(lastSyncMsg||"Profile sync is on.")}</p></div><button class="btn" onclick="syncNow()">Sync now</button><button class="btn2" onclick="authLogout()">Log out</button>`;
+  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Your profile</h2><div class="profilebox"><p><b>${esc(authUser.email)}</b></p><p class="meta">${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${compareSet.size} in compare</p><p class="meta">${esc(lastSyncMsg||"Profile sync is on.")}</p></div><button class="btn" onclick="syncNow()">Sync now</button><button class="btn2" onclick="authLogout()">Log out</button><div class="authform" style="margin-top:16px"><p class="count"><b>Set / change password</b> — useful if you signed in with Google or Discord and want email + password login too.</p><label>New password<input id="auth-new-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><label>Confirm new password<input id="auth-new-pass2" type="password" autocomplete="new-password" placeholder="Type it again"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn2" onclick="authSetPassword()">Save password</button></div></div>`;
  }else{
-  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Log in / Sign up</h2><p class="count">Save builds, farm progress, tier list, custom build and compare across devices. Guest saves on this device merge into your profile when you log in.</p><div class="oauthrow"><button class="btn2" onclick="authOAuth('discord')">Continue with Discord</button><button class="btn2" onclick="authOAuth('google')">Continue with Google</button></div><p class="meta">Discord/Google need their providers enabled in the Supabase dashboard first — email login always works.</p><div class="authform"><label>Email<input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Password<input id="auth-pass" type="password" autocomplete="current-password" placeholder="Password"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn" onclick="authLogin()">Log in</button><button class="btn2" onclick="authSignup()">Create account</button></div></div>`;
+  d.innerHTML=`<button class="close" onclick="document.querySelector('#auth-dialog').close()">Close</button><h2>Log in / Sign up</h2><p class="count">Save builds, farm progress, tier list, custom build and compare across devices. Guest saves on this device merge into your profile when you log in.</p><div class="oauthrow"><button class="btn2" onclick="authOAuth('discord')">Continue with Discord</button><button class="btn2" onclick="authOAuth('google')">Continue with Google</button></div><p class="meta">Discord/Google need their providers enabled in the Supabase dashboard first — email login always works.</p><div class="authform"><label>Email<input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Password<input id="auth-pass" type="password" autocomplete="current-password" placeholder="Password"></label><p class="authmsg" id="auth-msg"></p><div><button class="btn" onclick="authLogin()">Log in</button><button class="btn2" onclick="authSignup()">Create account</button><button class="btn2" onclick="authForgot()">Forgot password?</button></div><p class="meta">Forgot password? Type your email above, then tap <b>Forgot password?</b> — we email you a reset link that returns to this site to set a new password.</p></div>`;
  }
  openDlg(d);
 };
@@ -974,9 +980,31 @@ window.authSignup=async function(){
  else if(data.session){$("#auth-dialog").close()}
  else authMsg("Account created — check your email to confirm, then log in. The confirmation link returns to this site.");
 };
+window.authForgot=async function(){
+ if(!sb){authMsg("Password reset unavailable — check connection.");return}
+ const emailEl=$("#auth-email"),email=emailEl?emailEl.value.trim():"";
+ if(!email){authMsg("Type your email above first, then tap Forgot password? again.");if(emailEl)emailEl.focus();return}
+ authMsg("Sending password-reset email…");
+ const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:SITE_URL});
+ if(error)authMsg(error.message);
+ else authMsg("If an account exists for "+email+", a password-reset link is on its way. Open it on this device — it returns to this site so you can set a new password. Check spam if it does not arrive in a few minutes.");
+};
+window.authSetPassword=async function(){
+ if(!sb){authMsg("Password change unavailable — check connection.");return}
+ const p1=$("#auth-new-pass").value,p2=$("#auth-new-pass2").value;
+ if(p1.length<8){authMsg("Use at least 8 characters.");return}
+ if(p1!==p2){authMsg("Passwords do not match — type the same password twice.");return}
+ authMsg("Saving new password…");
+ const {error}=await sb.auth.updateUser({password:p1});
+ if(error){authMsg(error.message);return}
+ const wasRecovery=recoveryPending;recoveryPending=false;recoveryError="";
+ if(wasRecovery)history.replaceState(null,"",location.pathname+location.search);
+ $("#auth-new-pass").value="";$("#auth-new-pass2").value="";
+ authMsg("Password saved. You can now log in with your email and this password, as well as Google/Discord.");
+};
 window.authLogout=async function(){
  if(sb)await sb.auth.signOut();
- authUser=null;lastSyncMsg="";renderAuthBar();
+ authUser=null;recoveryPending=false;lastSyncMsg="";renderAuthBar();
  const d=$("#auth-dialog");if(d.open)d.close();
 };
 async function initAuth(){
@@ -985,11 +1013,14 @@ async function initAuth(){
  const {data}=await sb.auth.getSession();
  authUser=data.session?data.session.user:null;renderAuthBar();
  if(authUser)loadAndMerge();
+ if(recoveryPending&&authUser)openAuth();
+ else if(recoveryError){openAuth();authMsg("That password-reset link did not work ("+recoveryError.replace(/\+/g," ")+"). Type your email and tap Forgot password? for a fresh link.");recoveryError="";history.replaceState(null,"",location.pathname+location.search)}
  sb.auth.onAuthStateChange((event,session)=>{
   const next=session?session.user:null;
   const changed=(next&&next.id)!==(authUser&&authUser.id);
   authUser=next;renderAuthBar();
   if(authUser&&changed)loadAndMerge();
+  if(event==="PASSWORD_RECOVERY"){recoveryPending=true;openAuth()}
  });
 }
 
