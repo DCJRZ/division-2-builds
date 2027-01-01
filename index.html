@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Division 2 Builds — Meta, Prototype & Daily Escalation Loot</title>
-<meta name="description" content="95 complete Division 2 Y8S4 builds with Standard and Prototype versions in four build categories, inventory checklist, and daily Escalation target loot with builds to farm per mission.">
+<meta name="description" content="136 complete Division 2 Y8S4 builds with Standard and Prototype versions in four build categories, inventory checklist, and daily Escalation target loot with builds to farm per mission.">
 <link rel="canonical" href="https://dcjrz.github.io/division-2-builds/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Division 2 Builds">
 <meta property="og:title" content="Division 2 Builds — Meta, Prototype & Daily Escalation Loot">
-<meta property="og:description" content="95 complete Y8S4 builds in four categories, Prototype versions, inventory checklist and daily Escalation farming picks.">
+<meta property="og:description" content="136 complete Y8S4 builds in four categories, Prototype versions, inventory checklist and daily Escalation farming picks.">
 <meta property="og:url" content="https://dcjrz.github.io/division-2-builds/">
 <meta property="og:image" content="https://dcjrz.github.io/division-2-builds/og-image.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Division 2 Builds — Meta, Prototype & Daily Escalation Loot">
-<meta name="twitter:description" content="95 complete Y8S4 builds in four categories, Prototype versions, inventory checklist and daily Escalation farming picks.">
+<meta name="twitter:description" content="136 complete Y8S4 builds in four categories, Prototype versions, inventory checklist and daily Escalation farming picks.">
 <meta name="twitter:image" content="https://dcjrz.github.io/division-2-builds/og-image.png">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0f12">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -502,6 +502,15 @@ html[data-theme=light] .rv-exact b{color:#b34a00}
 .rv-plainstats .rv-track{display:block;height:6px;border-radius:99px;background:#0b1220;border:1px solid #2a3752;overflow:hidden;margin-top:3px}
 .rv-plainstats .rv-track i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1a,#ffb066)}
 .rv-plainstats .rv-rollpct{color:#93a5c4;font-size:12.5px;font-weight:700;margin-left:8px;text-transform:none;letter-spacing:0}
+/* Each stat on its own line, min-max bar directly under it */
+.rv-plainstats{gap:11px}
+.rv-plainstats li .rv-track{margin-right:0}
+.rv-plainstats li .rv-minmax{display:flex;justify-content:space-between;gap:12px;margin-top:2px;color:#93a5c4;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.rv-plainstats li .rv-minmax span{color:#93a5c4;font-size:11.5px;text-transform:none;letter-spacing:0;margin:0}
+.rv-exact ul{gap:11px}
+.rv-exact .rv-track{display:block;height:6px;border-radius:99px;background:#0b1220;border:1px solid #2a3752;overflow:hidden;margin-top:3px}
+.rv-exact .rv-track i{display:block;height:100%;background:linear-gradient(90deg,#3ecf7a,#8be3ae)}
+.rv-exact .rv-minmax{display:flex;justify-content:space-between;gap:12px;margin-top:2px;color:#93a5c4;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
 /* Verdict icon on every numbered piece line: green check = keep,
    yellow circle = modify, red x = trash. First thing on the line so
    the whole list can be scanned at a glance. */
@@ -581,7 +590,7 @@ html[data-theme=light] .rv-donebtn{color:#177245}
 <body>
 <header>
 <h1>Division 2 <span>Builds</span></h1>
-<p class="sub">95 complete builds for new and veteran players. Pick a category, open one spacious build card, copy the loadout, and farm today’s Escalation drops. One clear view explains terms and shows exact numbers. View-only. Daily loot data: <a href="https://prototrack.gg/target-loot/target-loot.php" target="_blank" rel="noopener">ProtoTrack</a>.</p>
+<p class="sub">136 complete builds for new and veteran players. Pick a category, open one spacious build card, copy the loadout, and farm today’s Escalation drops. One clear view explains terms and shows exact numbers. View-only. Daily loot data: <a href="https://prototrack.gg/target-loot/target-loot.php" target="_blank" rel="noopener">ProtoTrack</a>.</p>
 <div class="utilitybar"><button class="btn2" id="theme-toggle" onclick="toggleTheme()">☀️ Light</button><label class="meta">Language <select id="lang-select" onchange="setLang(this.value)" aria-label="Language / Idioma"><option value="en">English</option><option value="es">Español</option></select></label><button class="btn2" id="install-btn" onclick="installApp()">Install app</button></div>
 <div class="resetstrip" aria-label="Reset countdowns">
 <div class="resetcard"><b data-i18n="dailyLoot">Daily targeted loot reset</b><span class="cd" data-countdown="daily">--:--:--</span><br><span class="meta" data-reset-local="daily"></span></div>
@@ -902,7 +911,7 @@ const QUIZ=[
  ["Risk level?",[["Glass cannon, max damage","all-red crit dps"],["Balanced, can take a hit","bruiser armor memento"],["Nearly unkillable","tank pfe armor regen hazpro"]]],
  ["Your job in a squad?",[["Top damage","dps striker"],["Status / crowd control","status eclipse vile foam bleed burn"],["Buffs, heals, revives","healer support medic birdie"],["Anchor / point tank","tank shield pointman"]]]];
 function renderFinder(){
- $("#view-finder").innerHTML=`<h2>Build Finder</h2><p class="count">Answer 5 questions — we rank all 95 Y8S4 builds for your playstyle.</p>`+
+ $("#view-finder").innerHTML=`<h2>Build Finder</h2><p class="count">Answer 5 questions — we rank all 136 Y8S4 builds for your playstyle.</p>`+
  QUIZ.map((q,i)=>`<div class="panel q"><h3>${i+1}. ${esc(q[0])}</h3>${q[1].map((a,j)=>`<label><input type="radio" name="quiz${i}" value="${esc(a[1])}" data-label="${esc(a[0])}"> ${esc(a[0])}</label>`).join("")}</div>`).join("")+
  `<button class="btn" onclick="quizResult()">Show my top 3 builds</button><div id="quiz-out"></div>`}
 window.quizResult=function(){
@@ -2072,7 +2081,7 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
    <span class="rv-right">${rvPill(vk)}</span><span class="rv-chev" aria-hidden="true">›</span></summary>
    <div class="rv-detail">
    <p class="rv-action">${action}</p>
-   ${exoticCheck?`<div class="rv-exact"><b>Exact stats it should have</b><ul>${exoticCheck.targets.map(v=>`<li>${esc(plainStatText(v))}</li>`).join("")}</ul></div>`:""}
+   ${exoticCheck?`<div class="rv-exact"><b>Exact stats it should have</b><ul>${exoticCheck.targets.flatMap(v=>rvSplitStats(v)).map(v=>`<li>${esc(plainStatText(v))}${rvStatBarHTML(v,slot)}</li>`).join("")}</ul></div>`:""}
    ${reviewPlainStats(exoticCheck?stats.filter(x=>!/target/i.test(x.label||"")):stats,slot,fromKeys)}
    ${goesBuild&&vk!=="delete"?`<div class="rv-buildline"><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">See this build</button></div>`:""}
    <button type="button" class="rv-donebtn" onclick="rvToggleDone(this)">${rvDone?"✓ Done in game — tap to undo":"Mark done in game"}</button>
@@ -2210,17 +2219,88 @@ function plainStatText(t){
   .replace(/\bDTA\b/g,"Damage to Armor").replace(/\bDTH\b/g,"Damage to Health")
   .replace(/\bPfE\b/g,"Protection from Elites").replace(/\bHazPro\b/g,"Hazard Protection");
 }
+
+/* Min-max roll ranges from game-data/attributes.csv + gear/gear_mods.csv
+   (range_min, range_max, proto_max). Bar position is where the roll sits
+   between the minimum and maximum it can roll — not just % of max.
+   A roll above the normal max is a Prototype (or named fixed) roll, so
+   the bar then runs to the Prototype max. */
+const AP_RANGES=[[/weapon damage/i,1.5,15,22.5],[/critical hit chance|\bchc\b/i,1.2,6,9],
+ [/critical hit damage|\bchd\b/i,6,12,18],[/headshot/i,1.3,10,15],[/handling/i,1,8,12],
+ [/hazard/i,5,10,15],[/status/i,5,10,15],[/skill damage/i,1.3,10,15],
+ [/skill haste/i,6,12,15],[/incoming repairs/i,7.8,20,30],[/repair/i,7.8,20,30],
+ [/explosive resistance/i,1,10,15],[/protection from elites|\bpfe\b/i,0,13,13],
+ [/out of cover|dttooc/i,0.5,10,15],[/damage to armor/i,0.5,6,9],
+ [/damage to health|health damage/i,0.5,10,14.5],
+ [/(?:burn|bleed|shock|disrupt|blind|disorient|ensnare|pulse) resistance/i,0,10,10],
+ [/skill duration/i,0,10,10]];
+const AP_MOD_RANGES=[[/critical hit chance|\bchc\b/i,0,6],[/critical hit damage|\bchd\b/i,0,12],
+ [/headshot/i,0,10],[/protection from elites|\bpfe\b/i,0,13],[/skill haste/i,0,12],
+ [/incoming repairs/i,0,20],[/repair/i,0,20],[/resistance/i,0,10],[/skill duration/i,0,10]];
+const AP_WEAPON_RANGES=[[/critical hit chance|\bchc\b/i,9.5,14.5,21,31.5],
+ [/critical hit damage|\bchd\b/i,10,15,34,51],[/headshot/i,10,15,111,166.5],
+ [/damage to armor/i,6,9,12,18],[/out of cover|dttooc/i,10,15,12,18],
+ [/damage to health|health damage/i,10,14.5,21,31.5],
+ [/(?:assault rifle|lmg|smg|marksman rifle|rifle|shotgun|pistol) damage/i,15,22.5,15,22.5]];
+function apStatRange(text,slot){
+ const t=String(text||"");
+ if(/skill tier/i.test(t))return null; /* fixed +1, no roll range */
+ const flat=(re,min,max,proto)=>{const m=t.match(re);if(!m)return null;
+  const v=parseInt(m[1].replace(/,/g,""));if(isNaN(v))return null;
+  const hi=v>max?Math.max(proto,v):max;
+  return{v,min,max:hi,unit:"",pos:Math.max(0,Math.min(100,Math.round((v-min)/(hi-min)*100)))}};
+ let r=flat(/([\d,]+)\s*Armor(?!\s*(?:regen|on kill))/i,16594,170000,255000);if(r)return r;
+ r=flat(/([\d,]+)\s*Armor Regen/i,1689,4925,7388);if(r)return r;
+ r=flat(/([\d,]+)\s*Health(?! Damage)/i,8405,18935,28403);if(r)return r;
+ const m=t.match(/([+-]?[\d.]+)\s*%/);if(!m)return null;
+ const v=parseFloat(m[1]);if(isNaN(v))return null;
+ const isWeapon=/primary|secondary|sidearm|weapon/i.test(slot||"");
+ const isMod=/\(mod\)/i.test(t)||/^mods?$/i.test(String(slot||"").trim());
+ let min=null,max=null;
+ if(isWeapon){for(const[re,minor,minorProto,core,coreProto]of AP_WEAPON_RANGES)
+   if(re.test(t)){min=0.5;max=v>core?coreProto:v>minorProto?core:v>minor?minorProto:minor;break}}
+ else if(isMod){for(const[re,mn,mx]of AP_MOD_RANGES)if(re.test(t)){min=mn;max=mx;break}}
+ if(min===null)for(const[re,mn,mx,proto]of AP_RANGES)
+   if(re.test(t)){min=mn;max=v>mx?Math.max(proto,v):mx;break}
+ if(min===null||max===null||max<=min)return null;
+ return{v,min,max,unit:"%",pos:Math.max(0,Math.min(100,Math.round((v-min)/(max-min)*100)))};
+}
+function rvFmtRangeVal(v,unit){
+ const n=unit==="%"?String(Math.round(v*10)/10):Math.round(v).toLocaleString("en-US");
+ return "+"+n+unit;
+}
+/* One stat, one line, min-max bar under it. */
+function rvStatBarHTML(text,slot){
+ const r=apStatRange(text,slot);if(!r)return"";
+ return `<span class="rv-track" role="img" aria-label="Roll ${rvFmtRangeVal(r.v,r.unit)}, minimum ${rvFmtRangeVal(r.min,r.unit)}, maximum ${rvFmtRangeVal(r.max,r.unit)}"><i style="width:${r.pos}%"></i></span>`+
+  `<span class="rv-minmax"><span>min ${rvFmtRangeVal(r.min,r.unit)}</span><span>max ${rvFmtRangeVal(r.max,r.unit)}</span></span>`;
+}
+/* Split a combined stat line into one stat per line:
+   "+15% Weapon Damage · +6% Critical Hit Chance" -> two lines. */
+function rvSplitStats(text){
+ return String(text||"").split(/\s*[·;]\s*/).flatMap(part=>splitTop(part,","))
+  .flatMap(part=>part.split(/\s+\/\s+(?=[+-]?\d)/))
+  .map(x=>x.trim()).filter(Boolean);
+}
 function reviewPlainStats(stats,slot,fromKeys){
  if(!stats.length)return"";
  const lab=l=>/target/i.test(l)?"Target stat":/augment/i.test(l)?"Prototype bonus":/look for/i.test(l)?"Look for":l||"";
  const fromSet=new Set(fromKeys||[]);
- return `<ul class="rv-plainstats">${stats.map(x=>{
+ /* Every stat gets its own separate line with a min-max bar under it,
+    even when the saved review combined several stats on one line.
+    Talent / augment lines are not stats, so they get no bar. */
+ const rows=stats.flatMap(x=>{
   const l=lab(x.label||"");
-  const pct=(!l)?apStatRollPct(x.text,slot):null;
+  const parts=/talent|augment/i.test(l)?[x.text]:rvSplitStats(x.text);
+  return parts.map(text=>({label:l,text}));
+ });
+ return `<ul class="rv-plainstats">${rows.map(x=>{
+  const l=x.label;
   /* The stat that needs modifying is red; the correct target stat is green. */
   const entry=!l?rvStatEntries([x.text])[0]:null;
   const isFrom=!!entry&&(fromSet.has(rvStatKey(entry.name,entry.val))||fromSet.has(entry.name+"|"));
-  return `<li class="${l==="Target stat"?"change-to":isFrom?"change-from":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${pct!==null?`<span class="rv-rollpct">${pct}% of max</span><span class="rv-track"><i style="width:${pct}%"></i></span>`:""}</li>`}).join("")}</ul>`;
+  const bar=/talent|augment/i.test(l)?"":rvStatBarHTML(x.text,slot);
+  return `<li class="${l==="Target stat"?"change-to":isFrom?"change-from":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${bar}</li>`}).join("")}</ul>`;
 }
 function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Trash",farm:"Farm"}[v]||v;
  return `<span class="rv-pill ${v}">${lab}</span>`}
