@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Division 2 Builds — Meta, Prototype & Daily Escalation Loot</title>
-<meta name="description" content="94 complete Division 2 Y8S4 builds with Standard and Prototype versions, Absolute Meta rankings, inventory checklist, and daily Escalation target loot with builds to farm per mission.">
+<meta name="description" content="94 complete Division 2 Y8S4 builds with Standard and Prototype versions in four build categories, inventory checklist, and daily Escalation target loot with builds to farm per mission.">
 <link rel="canonical" href="https://dcjrz.github.io/division-2-builds/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Division 2 Builds">
 <meta property="og:title" content="Division 2 Builds — Meta, Prototype & Daily Escalation Loot">
-<meta property="og:description" content="94 complete Y8S4 builds, Absolute Meta, Prototype versions, inventory checklist and daily Escalation farming picks.">
+<meta property="og:description" content="94 complete Y8S4 builds in four categories, Prototype versions, inventory checklist and daily Escalation farming picks.">
 <meta property="og:url" content="https://dcjrz.github.io/division-2-builds/">
 <meta property="og:image" content="https://dcjrz.github.io/division-2-builds/og-image.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Division 2 Builds — Meta, Prototype & Daily Escalation Loot">
-<meta name="twitter:description" content="94 complete Y8S4 builds, Absolute Meta, Prototype versions, inventory checklist and daily Escalation farming picks.">
+<meta name="twitter:description" content="94 complete Y8S4 builds in four categories, Prototype versions, inventory checklist and daily Escalation farming picks.">
 <meta name="twitter:image" content="https://dcjrz.github.io/division-2-builds/og-image.png">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d0f12">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -342,10 +342,9 @@ function categoryCards(){const cats=[...new Set(DATA.builds.map(b=>b.category.sp
 window.pickCategory=function(c){$("#fcat").value=$("#fcat").value===c?"":c;renderMeta();if(rendered.has("builds"))renderBuilds();window.scrollTo({top:0,behavior:"smooth"})};
 function renderMeta(){const list=filters();const raw=$("#q").value.trim();
  if(raw){$("#view-meta").innerHTML=`<h2>Search results</h2><p class="count">${list.length} of ${DATA.builds.length} builds match “${esc(raw)}” — equipped and alternate gear, exotics, named items, weapons and talents included</p><div class="grid">${list.map(card).join("")||'<p class="count">No builds match — try Striker, Coyote, Memento, Lexington or Turmoil.</p>'}</div>`;return}
- const names=new Set(list.map(b=>b.name));
- const rows=DATA.absoluteMeta.filter(r=>names.has(r["Absolute Meta Build (Rank One in Role)"]));
- $("#view-meta").innerHTML=glossaryHTML()+categoryCards()+`<h2>Absolute Meta — #1 in each of 27 roles</h2><p class="count">${rows.length} shown · one build per card</p><div class="grid">`+
- rows.map(r=>{const b=byName[r["Absolute Meta Build (Rank One in Role)"]];return b?card(b):""}).join("")+"</div>"}
+ const order=["Weapon DPS","Skill & Status","Tank & Support","Hybrid & PvP"];
+ const groups=order.map(c=>[c,list.filter(b=>b.category.startsWith(c)).sort((a,b)=>(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank||a.name.localeCompare(b.name))]).filter(([,g])=>g.length);
+ $("#view-meta").innerHTML=glossaryHTML()+categoryCards()+(groups.length?groups.map(([c,g])=>`<h2>${esc(c)}</h2><p class="count">${g.length} build${g.length===1?"":"s"} · one build per card</p><div class="grid">${g.map(card).join("")}</div>`).join(""):'<p class="count">No builds match — clear a filter chip or pick a category above.</p>')}
 function renderBuilds(){const sort=$("#fsort")?$("#fsort").value:"tier";
  const rawQ=$("#q").value.trim();const list=filters().slice().sort((a,b)=>rawQ?((b._score-a._score)||(tierRank[a.tier]-tierRank[b.tier])):sort==="saved"?((favs.has(b.slug)?1:0)-(favs.has(a.slug)?1:0))||(tierRank[a.tier]-tierRank[b.tier]):sort==="name"?a.name.localeCompare(b.name):(tierRank[a.tier]-tierRank[b.tier])||a.name.localeCompare(b.name));
  $("#builds-list").innerHTML=categoryCards()+`<h2>${rawQ?"Search results":"All builds"}</h2><p class="count">${list.length} of ${DATA.builds.length} builds${rawQ?` match “${esc(rawQ)}”`:""} · Y8S4 · updated Dec 31, 2026 · one build per card</p><div class="grid">${list.map(card).join("")||'<p class="count">No builds match — try Striker, Coyote, Memento, Lexington or Turmoil, or clear a filter chip.</p>'}</div>`}
