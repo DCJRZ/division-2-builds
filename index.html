@@ -1384,19 +1384,21 @@ function uploadPanel(){
  <li>${es?"Capturas claras a pantalla completa, o video lento 1080p/1440p":"Clear full-screen screenshots, or slow 1080p/1440p video"}</li>
  <li>${es?"Pausa 1–2 segundos en cada pieza para ver atributos y talento":"Pause 1–2 seconds on each piece so attributes + talent are readable"}</li>
  <li>${es?"Incluye: inventario, alijo, mods y pantalla SHD":"Include: inventory, stash, mods, and your SHD screen"}</li>
- <li>${es?"Video grande: súbelo a Google Drive y pega el enlace":"Big video: put it on Google Drive and paste the link"}</li></ul></div>
+ <li>${es?"Video grande: súbelo a Google Drive y pega el enlace":"Big video: put it on Google Drive and paste the link"}</li>
+ <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). NO lo dejes en «Restringido» — si está restringido, la revisión no puede abrir tu video.":"In Drive: Share → General access → “Anyone with the link” (Viewer). Do NOT leave it on “Restricted” — if it's restricted, the review cannot open your video."}</b></li></ul></div>
  <div><h3>🚫 ${es?"No hagas esto":"Don't do this"}</h3><ul>
  <li>${es?"No grabes de lejos, borroso o pasando rápido":"Don't record from far away, blurry, or scrolling fast"}</li>
  <li>${es?"No borres ni recalibrés nada hasta recibir la revisión":"Don't delete or recalibrate anything until your review comes back"}</li>
  <li>${es?"No incluyas contraseñas, correo ni datos personales en pantalla":"Don't show passwords, email, or personal info on screen"}</li>
- <li>${es?"No esperes resultado al instante — queda pendiente":"Don't expect an instant result — it stays pending"}</li></ul></div></div>
+ <li>${es?"No esperes resultado al instante — queda pendiente":"Don't expect an instant result — it stays pending"}</li>
+ <li><b>${es?"No envíes un enlace de Drive «Restringido» — nadie más puede abrirlo y tu revisión quedará esperando.":"Don't send a “Restricted” Drive link — nobody else can open it and your review will sit waiting."}</b></li></ul></div></div>
  <div class="uploadbox"><label><b>${es?"1. Elige capturas o video":"1. Choose screenshots or video"}</b><br>
  <input type="file" id="review-files" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" onchange="pickReviewFiles(this.files)">
  <span class="meta">${es?"Máx. 30 capturas (10 MB c/u, se reducen para guardar) o 1 video (500 MB, va por Drive).":"Max 30 screenshots (10 MB each, resized for storage) or 1 video (500 MB, sent via Drive link)."}</span></label>
  <div class="filelist" id="review-filelist">${reviewFiles.length?reviewFiles.map(f=>`📎 ${esc(f.name)} (${fmtBytes(f.size)})`).join("<br>"):""}</div>
  <p><label><b>${es?"2. Enlace de Google Drive (video, o capturas grandes)":"2. Google Drive link (for video, or large screenshots)"}</b>
  <input type="url" id="review-drive" placeholder="https://drive.google.com/..." inputmode="url"></label>
- <span class="meta">${es?"En Drive: Compartir → Cualquiera con el enlace. Sin eso no se puede abrir.":"In Drive: Share → Anyone with the link. Without that, it cannot be opened."}</span></p>
+ <span class="warn"><b>⚠️ ${es?"IMPORTANTE: en Drive, Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). Si queda en «Restringido», la revisión NO puede abrir tu video y no se podrá revisar.":"IMPORTANT: in Drive, Share → General access → “Anyone with the link” (Viewer). If it stays on “Restricted”, the review CANNOT open your video and it cannot be reviewed."}</b></span></p>
  <p><b>${es?"3. ¿Qué incluye?":"3. What's included?"}</b><br>
  ${["Inventory","Stash","Mods","SHD level"].map(c=>`<label style="margin-right:14px"><input type="checkbox" class="review-cat" value="${c}"> ${c}</label>`).join("")}</p>
  <p><label><b>${es?"Título / descripción del envío":"Submission title / description"}</b> <span class="meta">${es?"— esto se muestra como el título en tu lista de envíos, para saber qué es cada uno":"— this is shown as the title in your submissions list, so you know what each one is"}</span><textarea id="review-notes" rows="2" maxlength="500" placeholder="${es?"Ej.: Video de holsters del alijo — qué guardar/borrar":"e.g. Holsters stash video — keep/delete check"}"></textarea></label></p>
