@@ -472,6 +472,11 @@ details.rv-checklist>summary{cursor:pointer;font-size:19px;font-weight:850;paddi
 html[data-theme=light] .rv-action b.keep{color:#177245}
 html[data-theme=light] .rv-action b.modify{color:#8a6d00}
 html[data-theme=light] .rv-action b.delete{color:#c92a2a}
+.rv-exact{border-left:3px solid #ff7a1a;background:rgba(255,122,26,.08);padding:8px 12px;margin:0 0 10px;max-width:560px;border-radius:0 8px 8px 0}
+.rv-exact b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:#ff9a4d;margin-bottom:5px}
+html[data-theme=light] .rv-exact b{color:#b34a00}
+.rv-exact ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.rv-exact li{font-size:14.5px;line-height:1.45;color:var(--text);font-weight:650}
 .rv-plainstats{list-style:none;margin:0;padding:0;display:grid;gap:5px;max-width:560px}
 .rv-plainstats li{font-size:14.5px;line-height:1.45;color:var(--text)}
 .rv-plainstats li span{color:var(--muted);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-right:8px}
@@ -1638,7 +1643,7 @@ function reviewNameIndex(){
 function reviewRarity(name,text,slot){
  const all=(name+" "+(text||"")).toLowerCase(),n=norm(name),idx=reviewNameIndex();
  if(/\bprototype\b|\bproto\b/.test(all)&&!/no prototype|not prototype/.test(all))return"Prototype";
- if(/\bexotic\b/.test(all)||idx.exotic.has(n)||[...idx.exotic].some(x=>x.length>3&&(n===x||n.startsWith(x+" "))))return"Exotic";
+ if(EXOTIC_META[n.replace(/ /g,"")]||/\bexotic\b/.test(all)||idx.exotic.has(n)||[...idx.exotic].some(x=>x.length>3&&(n===x||n.startsWith(x+" "))))return"Exotic";
  if(REVIEW_SETS.some(s=>{const sn=norm(s);return n===sn||n.startsWith(sn+" ")}))return"Gear Set";
  if(/\bnamed\b/.test(all)||REVIEW_NAMED.some(x=>norm(x)===n)||idx.named.has(n)||[...idx.named].some(x=>x.length>3&&n===x))return"Named";
  if(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapon|Weapons)$/i.test(slot||""))return"High-End";
@@ -1840,6 +1845,113 @@ function rvModifyChangeText(stats,extraLines,goesBuild,slot,rarity,changeLine){
  return "Recalibrate the off-target attribute to the target stat below";
 }
 
+/* Exotics: exact stats it should have, so the player knows what to
+   modify in game. Exotic gear attributes are fixed types — the rolls
+   are optimized up to the exact values the assigned build runs
+   (core + minors + mod). Exotic weapons: fixed cores from the build
+   line plus the exact third attribute (type and max roll) the build
+   wants. A kept exotic whose rolls sit below those exact values is
+   a Modify (yellow), naming each low roll and what it should be —
+   never a generic "recalibrate" swap exotics cannot do. */
+/* Every exotic in the CSVs (86 + aliases): fixed attributes at exact
+   max from attributes.csv, plus the meta gear mod / weapon third
+   attribute (DTTOOC on AR/rifle/shotgun/MMR/pistol, Critical Hit
+   Damage where DTTOOC or Critical Hit Chance is already a core —
+   LMG/SMG). This is the fallback when an exotic is in none of the
+   95 builds: it still gets exact stats and a keep/modify verdict
+   for the best copy, never a blank card or an automatic trash. */
+const EXOTIC_META={"vile":{"name":"Vile","slot":"Mask","targets":["+1 Skill Tier","+10% Status Effects","+10% Hazard Protection","+12% Skill Haste (mod)"]},"catharsis":{"name":"Catharsis","slot":"Mask","targets":["+170,000 Armor","+20% Incoming Repairs","+4,925 Armor Regen","+13% Protection from Elites (mod)"]},"coyotesmask":{"name":"Coyote's Mask","slot":"Mask","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+12% Critical Hit Damage (mod)"]},"catalyst":{"name":"Catalyst","slot":"Mask","targets":["+15% Weapon Damage","+10% Hazard Protection","+10% Status Effects","+12% Skill Haste (mod)"]},"tinkerer":{"name":"Tinkerer","slot":"Mask","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+12% Critical Hit Damage (mod)"]},"investor":{"name":"Investor","slot":"Mask","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+8% Weapon Handling"]},"forwardobserver":{"name":"Forward Observer","slot":"Mask","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+12% Critical Hit Damage (mod)"]},"collector":{"name":"Collector","slot":"Chest","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+12% Critical Hit Damage (mod)"]},"provocator":{"name":"Provocator","slot":"Chest","targets":["+170,000 Armor","+4,925 Armor Regen","+10% Hazard Protection","+13% Protection from Elites (mod)"]},"beacon":{"name":"Beacon","slot":"Chest","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+12% Critical Hit Damage (mod)"]},"tardigradearmorsystem":{"name":"Tardigrade Armor System","slot":"Chest","targets":["+170,000 Armor","+4,925 Armor Regen","+10% Explosive Resistance","+13% Protection from Elites (mod)"]},"ridgewayspride":{"name":"Ridgeway's Pride","slot":"Chest","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage","+12% Critical Hit Damage (mod)"]},"ironwill":{"name":"Iron Will","slot":"Chest","targets":["+15% Weapon Damage","+10% Headshot Damage","+8% Weapon Handling","+12% Critical Hit Damage (mod)"]},"centurionscabbard":{"name":"Centurion Scabbard","slot":"Holster","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+8% Weapon Handling"]},"dodgecitygunslingersholster":{"name":"Dodge City Gunslinger's Holster","slot":"Holster","targets":["+15% Weapon Damage","+8% Weapon Handling","+10% Headshot Damage"]},"imperialdynasty":{"name":"Imperial Dynasty","slot":"Holster","targets":["+1 Skill Tier","+10% Status Effects","+10% Hazard Protection"]},"shockerpunch":{"name":"Shocker Punch","slot":"Holster","targets":["+170,000 Armor","+10% Explosive Resistance","+10% Hazard Protection"]},"waveform":{"name":"Waveform","slot":"Holster","targets":["+1 Skill Tier","+10% Skill Damage","+12% Skill Haste"]},"nimbleholster":{"name":"Nimble Holster","slot":"Holster","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"acostasgobag":{"name":"Acosta's Go-Bag","slot":"Backpack","targets":["+1 Skill Tier","+10% Skill Damage","+12% Skill Haste","+12% Skill Haste (mod)"]},"birdiesquickfixpack":{"name":"Birdie's Quick Fix Pack","slot":"Backpack","targets":["+1 Skill Tier","+12% Skill Haste","+20% Repair Skills","+20% Repair Skills (mod)"]},"memento":{"name":"Memento","slot":"Backpack","targets":["+15% Weapon Damage","+170,000 Armor","+1 Skill Tier","+6% Critical Hit Chance (mod)"]},"ninjabikemessengerbackpack":{"name":"NinjaBike Messenger Backpack","slot":"Backpack","targets":["+15% Weapon Damage","+170,000 Armor","+1 Skill Tier","+10% Headshot Damage (mod)"]},"harrierpride":{"name":"Harrier Pride","slot":"Backpack","targets":["+15% Weapon Damage","+170,000 Armor","+1 Skill Tier","+12% Critical Hit Damage (mod)"]},"sarru":{"name":"Sarru","slot":"Backpack","targets":["+15% Weapon Damage","+170,000 Armor","+1 Skill Tier","+12% Critical Hit Damage (mod)"]},"bloodyknuckles":{"name":"Bloody Knuckles","slot":"Gloves","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"btsudatagloves":{"name":"BTSU Datagloves","slot":"Gloves","targets":["+1 Skill Tier","+12% Skill Haste","+20% Repair Skills"]},"exodusgloves":{"name":"Exodus Gloves","slot":"Gloves","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"loadedforbear":{"name":"Loaded for Bear","slot":"Gloves","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"overdogs":{"name":"Overdogs","slot":"Gloves","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"ruggedgauntlets":{"name":"Rugged Gauntlets","slot":"Gloves","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"sawyerskneepads":{"name":"Sawyer's Kneepads","slot":"Kneepads","targets":["+170,000 Armor","+10% Explosive Resistance","+18,935 Health"]},"acostakneepads":{"name":"Acosta Kneepads","slot":"Kneepads","targets":["+15% Weapon Damage","+12% Critical Hit Damage","+10% Hazard Protection"]},"blacklisters":{"name":"Blacklisters","slot":"Kneepads","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"ninjabikemessengerkneepads":{"name":"NinjaBike Messenger Kneepads","slot":"Kneepads","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"nurseskneepads":{"name":"Nurse's Kneepads","slot":"Kneepads","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+12% Critical Hit Damage"]},"centurionsscabbard":{"name":"Centurion Scabbard","slot":"Holster","targets":["+15% Weapon Damage","+6% Critical Hit Chance","+8% Weapon Handling"]},"thecatalyst":{"name":"Catalyst","slot":"Mask","targets":["+15% Weapon Damage","+10% Hazard Protection","+10% Status Effects","+12% Skill Haste (mod)"]},"thebighorn":{"name":"The Bighorn","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"agitator":{"name":"Agitator","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"strega":{"name":"Strega","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"august":{"name":"August","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"theratel":{"name":"The Ratel","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"stelmosengine":{"name":"St. Elmo's Engine","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"caduceus":{"name":"Caduceus","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"eaglebearer":{"name":"Eagle Bearer","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"capacitor":{"name":"Capacitor","slot":"Primary","targets":["+15% Assault Rifle Damage","+12% Damage to Armor","+10% Damage to targets out of cover (third attribute)"]},"chameleon":{"name":"Chameleon","slot":"Primary","targets":["+15% Assault Rifle Damage","+21% Health Damage","+10% Damage to targets out of cover (third attribute)"]},"bluescreen":{"name":"Bluescreen","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"vertigo":{"name":"Vertigo","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"pestilence":{"name":"Pestilence","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"ironlung":{"name":"Iron Lung","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"bulletking":{"name":"Bullet King","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"pakhan":{"name":"Pakhan","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"bigalejandro":{"name":"Big Alejandro","slot":"Primary","targets":["+15% LMG Damage","+12% Damage to targets out of cover","+10% Critical Hit Damage (third attribute)"]},"sacrumimperium":{"name":"Sacrum Imperium","slot":"Primary","targets":["+15% Marksman Rifle Damage","+111% Headshot Damage","+10% Damage to targets out of cover (third attribute)"]},"shroud":{"name":"Shroud","slot":"Primary","targets":["+15% Marksman Rifle Damage","+111% Headshot Damage","+10% Damage to targets out of cover (third attribute)"]},"dreadedict":{"name":"Dread Edict","slot":"Primary","targets":["+15% Marksman Rifle Damage","+111% Headshot Damage","+10% Damage to targets out of cover (third attribute)"]},"mantis":{"name":"Mantis","slot":"Primary","targets":["+15% Marksman Rifle Damage","+111% Headshot Damage","+10% Damage to targets out of cover (third attribute)"]},"primadonna":{"name":"Prima Donna","slot":"Primary","targets":["+15% Marksman Rifle Damage","+111% Headshot Damage","+10% Damage to targets out of cover (third attribute)"]},"nemesis":{"name":"Nemesis","slot":"Primary","targets":["+15% Marksman Rifle Damage","+111% Headshot Damage","+10% Damage to targets out of cover (third attribute)"]},"tempest":{"name":"Tempest","slot":"Sidearm","targets":["+15% Pistol Damage","+10% Damage to targets out of cover (third attribute)"]},"liberty":{"name":"Liberty","slot":"Sidearm","targets":["+15% Pistol Damage","+10% Damage to targets out of cover (third attribute)"]},"mosquito":{"name":"Mosquito","slot":"Sidearm","targets":["+15% Pistol Damage","+10% Damage to targets out of cover (third attribute)"]},"busylittlebee":{"name":"Busy Little Bee","slot":"Sidearm","targets":["+15% Pistol Damage","+10% Damage to targets out of cover (third attribute)"]},"whiplash":{"name":"Whiplash","slot":"Sidearm","targets":["+15% Pistol Damage","+10% Damage to targets out of cover (third attribute)"]},"regulus":{"name":"Regulus","slot":"Sidearm","targets":["+15% Pistol Damage","+10% Damage to targets out of cover (third attribute)"]},"steelsonsacr":{"name":"Steel & Sons ACR","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"merciless":{"name":"Merciless","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"ruthless":{"name":"Ruthless","slot":"Primary","targets":["+1.6% Rifle Damage","+2% Critical Hit Damage","+1.3% Swap Speed (third attribute)"]},"sentinel":{"name":"Sentinel","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"bittersweet":{"name":"Bittersweet","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"doctorhome":{"name":"Doctor Home","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"vindicator":{"name":"Vindicator","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"theravenous":{"name":"The Ravenous","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"diamondback":{"name":"Diamondback","slot":"Primary","targets":["+15% Rifle Damage","+34% Critical Hit Damage","+10% Damage to targets out of cover (third attribute)"]},"overlord":{"name":"Overlord","slot":"Primary","targets":["+15% Shotgun Damage","+12% Damage to Armor","+10% Damage to targets out of cover (third attribute)"]},"fafnir":{"name":"Fafnir","slot":"Primary","targets":["+15% Shotgun Damage","+12% Damage to Armor","+10% Damage to targets out of cover (third attribute)"]},"sweetdreams":{"name":"Sweet Dreams","slot":"Primary","targets":["+15% Shotgun Damage","+12% Damage to Armor","+10% Damage to targets out of cover (third attribute)"]},"lullaby":{"name":"Lullaby","slot":"Primary","targets":["+1.6% Shotgun Damage","+2% Damage to targets out of cover","+1.5% Health Damage (third attribute)"]},"sheriff":{"name":"Sheriff","slot":"Primary","targets":["+15% Shotgun Damage","+12% Damage to Armor","+10% Damage to targets out of cover (third attribute)"]},"scorpio":{"name":"Scorpio","slot":"Primary","targets":["+15% Shotgun Damage","+12% Damage to Armor","+10% Damage to targets out of cover (third attribute)"]},"ladydeath":{"name":"Lady Death","slot":"Primary","targets":["+15% SMG Damage","+21% Critical Hit Chance","+10% Critical Hit Damage (third attribute)"]},"ouroboros":{"name":"Ouroboros","slot":"Primary","targets":["+15% SMG Damage","+21% Critical Hit Chance","+10% Critical Hit Damage (third attribute)"]},"oxpecker":{"name":"Oxpecker","slot":"Primary","targets":["+15% SMG Damage","+21% Critical Hit Chance","+10% Critical Hit Damage (third attribute)"]},"underboss":{"name":"Underboss","slot":"Primary","targets":["+15% SMG Damage","+21% Critical Hit Chance","+10% Critical Hit Damage (third attribute)"]},"thechatterbox":{"name":"The Chatterbox","slot":"Primary","targets":["+15% SMG Damage","+21% Critical Hit Chance","+10% Critical Hit Damage (third attribute)"]},"backfire":{"name":"Backfire","slot":"Primary","targets":["+15% SMG Damage","+21% Critical Hit Chance","+10% Critical Hit Damage (third attribute)"]}};
+function rvExoticMeta(name){return EXOTIC_META[norm(name).replace(/ /g,"")]||null}
+function rvExoticStatEntry(text){
+ const t=String(text||"").trim();if(!t)return null;
+ const isMod=/\(mod\)/i.test(t);
+ const name=reviewStatName(t.replace(/\([^)]*\)/g,""));
+ if(!name)return null;
+ const m=t.replace(/,/g,"").match(/[+-]?[\d.]+/);
+ return {name,text:plainStatText(t),val:m?parseFloat(m[0]):null,isMod};
+}
+function rvExoticTargets(name,slot,goesBuild,builds,storedTargets){
+ const out=[],seen=new Set();
+ const add=v=>{const e=rvExoticStatEntry(v);if(!e)return;
+  const k=e.name+(e.isMod?"|mod":"");if(seen.has(k))return;seen.add(k);out.push(String(v).trim())};
+ (storedTargets||[]).forEach(add);
+ const isWeapon=/^(Primary|Secondary|Sidearm|Weapon|Weapons)$/i.test(slot||"");
+ const cands=[];if(goesBuild)cands.push(goesBuild);
+ (builds||[]).forEach(b=>{if(b&&!cands.includes(b))cands.push(b)});
+ const minorMax={"critical hit chance":"+9.5% Critical Hit Chance","critical hit damage":"+10% Critical Hit Damage",
+  "headshot damage":"+10% Headshot Damage","damage to armor":"+6% Damage to Armor",
+  "damage to targets out of cover":"+10% Damage to targets out of cover","health damage":"+10% Health Damage"};
+ for(const b of cands){
+  const before=out.length;
+  if(!isWeapon){
+   const x=slotParts(b.gear)[slot];
+   if(x&&x.attrs&&(norm(x.item).includes(norm(name))||norm(name).includes(norm(x.item.replace(/\s*\(exotic\)/i,"")))))
+    splitTop(x.attrs,",").forEach(add);
+   String(b.targets||"").split("\n").map(v=>v.trim())
+    .filter(v=>new RegExp("^"+slot+":","i").test(v))
+    .forEach(v=>splitTop(v.replace(new RegExp("^"+slot+":\\s*","i"),""),",").forEach(add));
+  }else{
+   const line=String(b.weapons||"").split("\n")
+    .find(l=>/^(Primary|Secondary|Sidearm):/.test(l)&&norm(l).includes(norm(name)));
+   if(line){
+    /* Stat chunks stated on the build line: cores, third attribute. */
+    const chunks=line.split(/—|\/|;/).flatMap(c=>splitTop(c,","));
+    chunks.forEach(c=>{
+     const m=c.match(/([+-][\d,.]+%\s*[A-Za-z][A-Za-z ]*?)(?=\s*(?:\(|\)|\bminor\b|\bcores?\b|\bthird attribute\b|$))/);
+     if(m&&reviewStatName(m[1]))add(m[1].trim());
+    });
+    /* Third attribute named by type only -> exact max roll. */
+    const tm=line.match(/\b(CHC|CHD|HSD|DTA|DTTOOC|Critical Hit Chance|Critical Hit Damage|Headshot Damage|Damage to Armor|Health Damage)\s+(?:minor|third attribute)\b/i);
+    if(tm){const key=reviewStatName(tm[1]);if(minorMax[key])add(minorMax[key]+" (third attribute)")}
+   }
+  }
+  if(out.length>before)break; /* assigned build governs; do not mix builds */
+ }
+ const fb=rvExoticMeta(name);
+ if(fb){
+  if(!isWeapon){if(!out.length)fb.targets.forEach(add)}
+  else{
+   /* Cores from CSV; meta third attribute only when the build line
+      did not already name one (never two third attributes). */
+   fb.targets.slice(0,-1).forEach(add);
+   const minorNames=["critical hit chance","critical hit damage","headshot damage","damage to armor","damage to targets out of cover","health damage","weapon handling"];
+   const hasMinor=out.map(v=>rvExoticStatEntry(v)).some(e=>e&&minorNames.includes(e.name)&&
+    !fb.targets.slice(0,-1).some(c=>{const ce=rvExoticStatEntry(c);return ce&&ce.name===e.name}));
+   if(!hasMinor)add(fb.targets[fb.targets.length-1]);
+  }
+ }
+ return out;
+}
+function rvExoticCheck(name,slot,rarity,actualTexts,goesBuild,builds,storedTargets){
+ if(!/exotic/i.test(rarity||""))return null;
+ const targets=rvExoticTargets(name,slot,goesBuild,builds,storedTargets);
+ if(!targets.length)return null;
+ const actual=(actualTexts||[]).map(rvExoticStatEntry).filter(Boolean);
+ const tEntries=targets.map(rvExoticStatEntry).filter(Boolean);
+ const lows=[];
+ tEntries.forEach(t=>{
+  if(t.isMod||t.val===null)return;
+  const a=actual.find(x=>x.name===t.name&&!x.isMod);
+  if(a&&a.val!==null&&a.val<t.val-0.001)lows.push({from:a,to:t});
+ });
+ /* Weapon third attribute of the wrong type: a rollable minor that
+    is not one of the exact stats, while an exact stat is missing. */
+ let wrong=null;
+ if(/^(Primary|Secondary|Sidearm|Weapon|Weapons)$/i.test(slot||"")&&actual.length){
+  const tNames=new Set(tEntries.map(t=>t.name));
+  const missing=tEntries.find(t=>!t.isMod&&!actual.some(a=>a.name===t.name));
+  const extra=actual.find(a=>!a.isMod&&!tNames.has(a.name)&&!/weapon damage|armor|skill tier/.test(a.name));
+  if(missing&&extra)wrong={from:extra,to:missing};
+ }
+ const exactList=targets.map(v=>plainStatText(v)).join(" · ");
+ let changeText="";
+ if(wrong)changeText="Change "+wrong.from.text+" to "+wrong.to.text+". Exact stats it should have: "+exactList+".";
+ else if(lows.length)changeText="Optimize it in game to exactly: "+exactList+". "+
+  lows.map(l=>"Your "+rvStatLabel(l.from.name)+" is "+(l.from.text.match(/^[+-]?[\d,.]+%?/)||[""])[0]+
+   " — it should be "+l.to.text+".").join(" ");
+ return {targets,lows,wrong,needsModify:!!(lows.length||wrong),changeText,exactList,noBuild:!(builds&&builds.length)&&!goesBuild};
+}
+
 function reviewCardHTML(e,i,sec,isBest,dispNum){
  let title=String(e.title||"").trim();
  const lines=[...(e.lines||[])];
@@ -1918,18 +2030,25 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
   if(sec.kind==="pieces"){
    const info=cleanerPieceInfo(e,i);
    const goesBuild=DATA.builds.find(b=>norm(b.name)===norm((goesLine||"").replace(/^(?:Goes to build|Build|For):\s*/i,"").trim()))||info.builds[0];
-   const vk=verdictKind||"keep";
+   const exoticCheck=rvExoticCheck(name,slot,rarity,
+    stats.filter(x=>!/target|look for|augment|talent/i.test(x.label||"")).map(x=>x.text),
+    goesBuild,info.builds,
+    stats.filter(x=>/target/i.test(x.label||"")).map(x=>x.text));
+   let vk=verdictKind||"keep";
+   if(exoticCheck&&exoticCheck.needsModify&&vk==="keep")vk="modify";
    const meta=[slot,rarity,brand&&norm(brand)!==norm(name)&&!norm(name).startsWith(norm(brand))?brand:"",copy?"Copy "+copy:""].filter(Boolean).join(" · ");
    const modUses=isModSlot(slot)&&goesBuild?(modDemand(goesBuild).get(modStatName(name))||{}).count:0;
    const forLine=vk==="delete"?"No build needs this copy":goesBuild?"For the "+goesBuild.name+" build"+(modUses?" · uses "+modUses+" copies":""):"";
    const isMod=isModSlot(slot);
    const action=vk==="delete"
     ?`<b class="delete">Trash it.</b> No build needs this copy.`
+    :exoticCheck&&vk==="modify"
+    ?`<b class="modify">Keep it, but modify it in game.</b> ${esc(exoticCheck.changeText)}${goesBuild?" For the "+esc(goesBuild.name)+" build.":exoticCheck.noBuild?" Not in the 95 builds yet — meta exact stats, keep the best copy.":""}`
     :isMod
     ?`<b class="keep">Keep it.</b> Mods stack — builds socket several copies at once${goesBuild?", like the "+esc(goesBuild.name)+" build":""}, so multiple copies of the same mod are kept.`
     :vk==="modify"
     ?`<b class="modify">Keep it, but modify it.</b> ${esc(rvModifyChangeText(stats,[verdictLine||"",...rest],goesBuild,slot,rarity,changeLine))}${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
-    :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}`;
+    :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}${exoticCheck?" Exact stats it should have are below — optimize any roll under them.":""}${exoticCheck&&exoticCheck.noBuild?" Not in the 95 builds yet — meta exact stats, keep the best copy.":""}`;
    const rvKey=(typeof RV_CUR_KEY!=="undefined"?RV_CUR_KEY:"")+":"+i;
    const rvDone=typeof rvDoneSet==="function"&&rvDoneSet().has(rvKey);
    return `<details class="rv-row verdict-${vk}${rvDone?" done":""}" data-verdict="${vk}" data-rv-key="${esc(rvKey)}" data-idx="${i}" data-score="${info.score}" data-slot="${esc(slot)}" data-search="${esc(norm(name+" "+slot+" "+rarity+" "+brand+" "+(goesBuild?goesBuild.name:"")))}">
@@ -1939,7 +2058,8 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
    <span class="rv-right">${rvPill(vk)}<span class="rv-score2">${info.score}%</span></span><span class="rv-chev" aria-hidden="true">›</span></summary>
    <div class="rv-detail">
    <p class="rv-action">${action}</p>
-   ${reviewPlainStats(stats,slot)}
+   ${exoticCheck?`<div class="rv-exact"><b>Exact stats it should have</b><ul>${exoticCheck.targets.map(v=>`<li>${esc(plainStatText(v))}</li>`).join("")}</ul></div>`:""}
+   ${reviewPlainStats(exoticCheck?stats.filter(x=>!/target/i.test(x.label||"")):stats,slot)}
    <p class="rv-modes"><span>PvE <span class="stars">${apStars(info.pve)}</span> ${info.pve}%</span><span>PvP <span class="stars">${apStars(info.pvp)}</span> ${info.pvp}%</span></p>
    ${goesBuild&&vk!=="delete"?`<div class="rv-buildline"><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">See this build</button></div>`:""}
    <button type="button" class="rv-donebtn" onclick="rvToggleDone(this)">${rvDone?"✓ Done in game — tap to undo":"Mark done in game"}</button>
@@ -2033,8 +2153,13 @@ function cleanerPieceInfo(e,i){
  const targetStats=lines.filter(l=>/^Target stat:/i.test(l)).map(l=>l.replace(/^Target stat:\s*/i,"").trim());
  const rarity=get(/^Rarity:\s*/i)||reviewRarity(name,lines.join(" "),slot);
  const builds=reviewBuildsForPiece(slot,name);
- const verdict=["keep","modify","delete"].includes(e.verdict)?e.verdict:
+ let verdict=["keep","modify","delete"].includes(e.verdict)?e.verdict:
   (/Verdict:\s*keep/i.test(lines.join("\n"))?"keep":/Verdict:\s*(modify|recalibrat)/i.test(lines.join("\n"))?"modify":"delete");
+ if(verdict==="keep"){
+  const gb=builds.find(b=>norm(b.name)===norm(goes))||builds[0];
+  const chk=rvExoticCheck(name,slot,rarity,stats,gb,builds,targetStats);
+  if(chk&&chk.needsModify)verdict="modify";
+ }
  const scoreFor=subset=>{
   const demand=subset.length?8+27*Math.sqrt(Math.min(1,subset.length/20)):0;
   const rolls=stats.map(x=>apStatRollPct(x,slot)).filter(x=>x!==null);
@@ -3659,7 +3784,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\". Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Score on each card; tap for stat roll bars, PvE/PvP stars, and its build. An exotic in none of the 95 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\". Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -3736,7 +3861,7 @@ function matchObserved(text){
 }
 function reviewStatName(x){
  let n=norm(String(x||"").replace(/\(mod\)/i,"").replace(/^[+\-]?[\d,.]+\s*%?\s*/,""));
- const syn={"chc":"critical hit chance","chd":"critical hit damage","hsd":"headshot damage","wd":"weapon damage","pfe":"protection from elites","hazpro":"hazard protection","aoe":"explosive damage"};
+ const syn={"chc":"critical hit chance","chd":"critical hit damage","hsd":"headshot damage","wd":"weapon damage","pfe":"protection from elites","hazpro":"hazard protection","aoe":"explosive damage","dttooc":"damage to targets out of cover","dtoc":"damage to targets out of cover","dta":"damage to armor","dth":"damage to health"};
  return syn[n]||n;
 }
 function reviewCopyScore(stats){
@@ -3826,13 +3951,30 @@ window.adminDraft=function(){
     else{e.verdict="delete";e.goes=""}
     return;
    }
-   if(!e.item||!primary){e.verdict="delete";e.goes="";return}
+   const exotic0=/^exotic$/i.test(rarityOf(e));
+   if(!e.item||!primary){
+    /* Exotic in none of the 95 builds: keep the best copy with meta
+       exact stats (CSV fixed attributes + meta mod/third attribute);
+       sub-max rolls = modify. Duplicates are still trash. */
+    if(exotic0&&e.rank===0){
+     e.verdict="keep";e.goes="";
+     const chk=rvExoticCheck(e.label,e.slot,"Exotic",e.obs.stats||[],null,[],[]);
+     if(chk){e.exoticCheck=chk;if(chk.needsModify)e.verdict="modify"}
+     return;
+    }
+    e.verdict="delete";e.goes="";return}
    const exotic=/^exotic$/i.test(rarityOf(e));
    const isWeapon=e.group==="Weapons";
    if(e.rank===0){
     // Best copy: keep it, for the build it already fits if one exists.
     // Yellow only if one recalibration fixes it; never trash the best.
     e.verdict="keep";e.goes=primary.name;
+    if(exotic&&e.obs.stats.length){
+     // Exotic rolls below the exact stats the build runs = modify
+     // (optimize in game), naming each low roll and its exact value.
+     const chk=rvExoticCheck(e.label,e.slot,"Exotic",e.obs.stats,primary,builds,[]);
+     if(chk&&chk.needsModify){e.verdict="modify";e.exoticCheck=chk}
+    }
     if(!isWeapon&&!exotic&&e.obs.stats.length){
      let modifyPick=null;
      for(const b of builds){
@@ -3886,8 +4028,14 @@ window.adminDraft=function(){
     ...reviewPieceLines(e.group,e.label,e.obs),
     ...(e.copies>1?["Copy: "+e.copy+" of "+e.copies+" in video order"+(dupNote?" — "+dupNote:"")+"."]:[]),
     "Verdict: "+verdictWord,
-    ...(e.verdict!=="delete"?["Goes to build: "+(e.goes||"")]:[]),
-    ...(e.verdict==="modify"?(()=>{const tv=e.targetVals||[];
+    ...(e.verdict!=="delete"&&e.goes?["Goes to build: "+e.goes]:[]),
+    ...(/exotic/i.test(rarityOf(e))&&e.verdict!=="delete"?(()=>{const b=builds.find(x=>x.name===e.goes)||primary;
+      const chk=e.exoticCheck||rvExoticCheck(e.label,e.slot,"Exotic",e.obs.stats||[],b,builds,[]);
+      if(!chk)return[];
+      const changes=[...(chk.wrong?["Change: "+chk.wrong.from.text+" -> "+chk.wrong.to.text]:[]),
+       ...chk.lows.map(l=>"Change: "+l.from.text+" -> "+l.to.text)];
+      return [...(e.verdict==="modify"?changes:[]),...chk.targets.map(v=>"Target stat: "+v)]})():[]),
+    ...(e.verdict==="modify"&&!/exotic/i.test(rarityOf(e))?(()=>{const tv=e.targetVals||[];
       const act=rvStatEntries(e.obs.stats||[]),tgt=rvStatEntries(tv);
       const tn=new Set(tgt.map(t=>t.name)),an=new Set(act.map(a=>a.name));
       const f=act.find(a=>!tn.has(a.name)),t=tgt.find(x=>!an.has(x.name));
