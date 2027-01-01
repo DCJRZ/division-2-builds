@@ -140,6 +140,22 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .adminshots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px;margin:14px 0}
 .adminshots img{width:100%;border-radius:10px;border:1px solid var(--line)}
 .adminsql{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;max-height:420px;overflow:auto}
+
+/* Inventory review: digestible summary + spaced numbered cards */
+.reviewwrap{display:grid;gap:22px;margin:18px 0;text-align:left}
+.reviewsection{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:6px 18px 6px 18px;padding:22px}
+.reviewsection.summary{background:linear-gradient(160deg,rgba(255,122,26,.16),var(--panel) 68%)}
+.reviewsection h4{font-size:23px;line-height:1.25;margin:0 0 8px}
+.reviewwhy{color:var(--muted);line-height:1.65;margin:0 0 18px;max-width:780px}
+.reviewcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
+.reviewcard{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:6px 16px 6px 16px;padding:18px 18px 18px 64px;min-width:0;overflow-wrap:anywhere}
+.reviewnum{position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:900}
+.reviewtitle{font-size:19px;font-weight:850;line-height:1.35;margin:3px 0 12px}
+.reviewlines{display:grid;gap:8px}
+.reviewline{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;line-height:1.5}
+.reviewline b{color:var(--accent2)}
+.reviewnote{line-height:1.7;color:var(--text);margin:0 0 12px}
+@media(max-width:700px){.reviewsection{padding:18px 14px}.reviewcard{padding:16px 14px 16px 58px}.reviewnum{left:12px;top:14px}.reviewcards{grid-template-columns:1fr}}
 .resultbox{white-space:pre-wrap;background:rgba(255,122,26,.08);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:14px 16px;line-height:1.6;margin:10px 0}
 .chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chiprow span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px}textarea,input[type=url]{width:100%;box-sizing:border-box}
 /* Sectioned build detail: cards + chips instead of dense lists */
@@ -706,6 +722,81 @@ let invQuery="",invFilter="all";
 /* ---- Inventory review upload: submission saved to profile, pending human/AI analysis (no instant fake result) ---- */
 let reviewFiles=[]; // {name,type,size,kind,dataUrl?} images resized; video metadata only (Drive link carries the file)
 let reviewMsg="";
+
+/* ---- Inventory review display: summary first, plain language, one numbered card per piece (duplicates included) ---- */
+const REVIEW_WHY={
+ summary:"Start here. This is the short version: what you can use now, what to keep, and what to farm next. The cards below explain each piece one by one.",
+ makeable:"These builds are ready with pieces already listed. Why it matters: you can equip one now instead of farming first.",
+ almost:"These builds are close. Why it matters: farming only the missing pieces shown gets you a finished build fastest.",
+ keep:"Keep these pieces. Why: at least one of the 94 builds uses them, so deleting them could break a build you may want later. Duplicates get their own numbered card so you can compare rolls.",
+ modify:"Change these rolls toward the target stats. Why: the right attributes make the build hit its damage, armor, healing, or skill numbers. Each slot is separate so you can fix one piece at a time.",
+ farm:"Farm these missing pieces next. Why: they unlock the closest builds above. They are listed in priority order, not as one long shopping list.",
+ delete:"These are delete / deconstruct candidates. Why: they are not used by the 94 builds, or they are weaker duplicates. Check the roll in game before deleting — keep one best copy when a card says so.",
+ shd:"Your SHD Watch and mods add hidden stats. Why: good mods can finish a build without changing gear. Keep mods that match the target stats above."
+};
+function reviewSectionKind(h){const x=String(h||"").toLowerCase();
+ if(/summary|short version/.test(x))return"summary";
+ if(/makeable|ready now/.test(x))return"makeable";
+ if(/almost|missing 1/.test(x))return"almost";
+ if(/^keep|keep \(/.test(x))return"keep";
+ if(/modify|recalibrate|target stats/.test(x))return"modify";
+ if(/farm/.test(x))return"farm";
+ if(/delete|deconstruct/.test(x))return"delete";
+ if(/shd|mods/.test(x))return"shd";
+ return"other"}
+function reviewCleanTitle(x){return String(x||"").replace(/^[-•]\s*/,"").replace(/^#?\d+[.)]\s*/,"").trim()}
+function reviewExpandDuplicates(entry){
+ const m=entry.title.match(/\s*[×x]\s*(\d+)\s*$/i);
+ if(!m||+m[1]<2||+m[1]>20)return[entry];
+ const base=entry.title.replace(/\s*[×x]\s*\d+\s*$/i,"").trim();
+ return Array.from({length:+m[1]},(_,i)=>({title:base,lines:[...entry.lines,"Copy "+(i+1)+" of "+m[1]+" — compare its roll with the other copies."]}));
+}
+function parseReview(text){
+ const raw=String(text||"").replace(/\r/g,"").split("\n");
+ const sections=[];let cur=null,entry=null;
+ const heading=/^(SUMMARY(?:\s*[-—:].*)?|MAKEABLE NOW.*|ALMOST THERE.*|KEEP(?:\s*\(.*\))?\s*:?|MODIFY.*|FARM NEXT.*|DELETE.*|SHD\s*\/\s*mods.*|INVENTORY REVIEW.*)$/i;
+ const pushEntry=()=>{if(cur&&entry&&(entry.title||entry.lines.length))cur.entries.push(...reviewExpandDuplicates(entry));entry=null};
+ const pushSection=()=>{pushEntry();if(cur&&(cur.entries.length||cur.notes.length))sections.push(cur);cur=null};
+ for(const original of raw){
+  const line=original.trim();if(!line)continue;
+  if(heading.test(line)&&!/^[-•#]/.test(line)){
+   if(/^INVENTORY REVIEW/i.test(line)){if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[]};cur.notes.push(line);continue}
+   pushSection();const title=line.replace(/:\s*$/,"");
+   cur={title,kind:reviewSectionKind(title),entries:[],notes:[]};continue;
+  }
+  if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[]};
+  const start=line.match(/^(?:[-•]\s+|#(\d+)\s*[.)-]?\s+|(\d+)[.)]\s+)(.+)$/);
+  if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[]};continue}
+  // Indented / labelled detail lines belong to the current card; other prose is a section note.
+  if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Used|Why|Roll|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier)\b/i.test(line))){
+   entry.lines.push(line.replace(/^[-•]\s*/,""));
+  }else if(entry&&entry.lines.length){entry.lines.push(line)}
+  else cur.notes.push(line);
+ }
+ pushSection();
+ // Summary always first; keep the rest in the order written.
+ sections.sort((a,b)=>(a.kind==="summary"?0:1)-(b.kind==="summary"?0:1));
+ if(sections.length&&sections[0].kind!=="summary"){
+  const counts=sections.map(x=>x.title.replace(/\s*\(.*\)\s*$/,"")+": "+x.entries.length+" card(s)").join(" · ");
+  sections.unshift({title:"Summary",kind:"summary",entries:[{title:"Your review at a glance",lines:[counts,"Read the sections below one at a time. Each gear piece has its own numbered card."]}],notes:[]});
+ }
+ return sections;
+}
+function reviewLineHTML(line){
+ const m=String(line).match(/^([^:]{2,34}):\s*(.+)$/);
+ return `<div class="reviewline">${m?`<b>${esc(m[1])}:</b> ${esc(m[2])}`:esc(line)}</div>`;
+}
+function reviewHTML(text,es){
+ const sections=parseReview(text);if(!sections.length)return"";
+ return `<div class="reviewwrap"><h3>${es?"Tu revisión — guardar / borrar / modificar / farmear":"Your review — keep / delete / modify / farm"}</h3>`+
+ sections.map(sec=>{
+  const why=REVIEW_WHY[sec.kind]||"One card at a time. Each number is one build or one gear piece, including duplicates.";
+  return `<section class="reviewsection ${sec.kind==="summary"?"summary":""}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
+  sec.notes.map(n=>`<p class="reviewnote">${esc(n)}</p>`).join("")+
+  (sec.entries.length?`<div class="reviewcards">${sec.entries.map((e,i)=>`<article class="reviewcard"><span class="reviewnum">${i+1}</span><div class="reviewtitle">${esc(e.title)}</div>${e.lines.length?`<div class="reviewlines">${e.lines.map(reviewLineHTML).join("")}</div>`:""}</article>`).join("")}</div>`:"")+
+  `</section>`;
+ }).join("")+`</div>`;
+}
 function reviewSubmissions(){return store("d2-inventory-reviews",[])}
 function fmtBytes(n){return n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
 function uploadPanel(){
@@ -736,7 +827,7 @@ function uploadPanel(){
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus envíos":"Your submissions"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission"><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span>${x.result?`<div class="resultbox"><b>${es?"Tu revisión — guardar / borrar / modificar / farmear":"Your review — keep / delete / modify / farm"}</b>\n${esc(x.result)}</div>`:""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus envíos":"Your submissions"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission"><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -1187,13 +1278,16 @@ function drawAdminDetail(){
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
- <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. The draft matches these against all 94 builds and their exact target stats.</p>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>List duplicates on separate lines</b> (one line per copy, with its roll) so each copy gets its own numbered card. The draft matches these against all 94 builds and their exact target stats.</p>
  <textarea id="admin-observed" rows="8" placeholder="Mask: Coyote's Mask&#10;Chest: Striker&#10;Primary: Lexington">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
  <span class="meta">Draft only — check rolls in their screenshots before posting. Nothing is sent until you save.</span>
  <h3>3. Result posted to their profile</h3>
- <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save.">${esc(r.result||"")}</textarea>
+ <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
+ <h3>Player preview — exactly how it reads</h3>
+ <p class="count">Summary first, then digestible sections. Every gear piece — including each duplicate copy — is its own spaced, numbered card with attributes and stats on separate lines, in plain language.</p>
+ <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
  <button class="btn2" onclick="adminDelete()">Delete submission</button>
@@ -1201,7 +1295,7 @@ function drawAdminDetail(){
 }
 function matchObserved(text){
  const lines=String(text||"").split("\n").map(x=>x.trim()).filter(Boolean);
- const keys=new Set(),matched=[],unmatched=[];
+ const keys=new Set(),matched=[],unmatched=[],counts=new Map();
  lines.forEach(line=>{
   const slotM=line.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*/i);
   const bare=line.replace(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*/i,"");
@@ -1210,50 +1304,83 @@ function matchObserved(text){
   const n=norm(bare);
   let hits=pool.filter(x=>norm(x.label)===n);
   if(!hits.length)hits=pool.filter(x=>n.length>=4&&(norm(x.label).includes(n)||n.includes(norm(x.label))));
-  if(hits.length){hits.forEach(h=>keys.add(h.key));matched.push({line,items:hits})}
+  if(hits.length){hits.forEach(h=>{keys.add(h.key);counts.set(h.key,(counts.get(h.key)||0)+1)});matched.push({line,items:hits})}
   else unmatched.push(line);
  });
- return {keys,matched,unmatched};
+ return {keys,matched,unmatched,counts};
 }
 window.adminDraft=function(){
  const r=adminRow();if(!r)return;
  const obs=$("#admin-observed").value;
- const {keys,matched,unmatched}=matchObserved(obs);
+ const {keys,matched,unmatched,counts}=matchObserved(obs);
  (r.owned_keys||[]).forEach(k=>keys.add(k));
  const scored=DATA.builds.map(b=>{const missing=b._required.filter(x=>!keys.has(x.key));
    return {b,owned:b._required.length-missing.length,total:b._required.length,missing}})
   .sort((a,b)=>a.missing.length-b.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank);
  const makeable=scored.filter(x=>!x.missing.length).slice(0,10);
  const near=scored.filter(x=>x.missing.length>=1&&x.missing.length<=4).slice(0,10);
- const keep=INVENTORY_ITEMS.filter(x=>keys.has(x.key)).sort((a,b)=>b.count-a.count).slice(0,30);
+ const keepBase=INVENTORY_ITEMS.filter(x=>keys.has(x.key)).sort((a,b)=>b.count-a.count).slice(0,30);
+ // Duplicates: one entry per observed copy, numbered in the display.
+ const keep=[];keepBase.forEach(x=>{const n=Math.max(1,counts.get(x.key)||1);for(let i=0;i<n;i++)keep.push({...x,copy:i+1,copies:n})});
  const farmMap=new Map();near.forEach(x=>x.missing.forEach(m=>{if(!farmMap.has(m.key))farmMap.set(m.key,{...m,forBuilds:[]});farmMap.get(m.key).forBuilds.push(x.b.name)}));
- const topTargets=scored.slice(0,5).map(x=>x.b.name+" — target stats:\n"+x.b.targets).join("\n\n");
+ const farm=[...farmMap.values()];
  const lines=[];
- lines.push("INVENTORY REVIEW — cross-referenced against all 94 builds + exact target stats.");
- lines.push("Don't delete or recalibrate anything not listed here until you check the roll in game.");
+ const section=(title,why,entries)=>{
+  lines.push(title);lines.push(why);
+  if(entries.length)entries.forEach((e,i)=>{lines.push("#"+(i+1)+" "+e.title);(e.lines||[]).forEach(l=>lines.push("  "+l));lines.push("")});
+  else{lines.push("- None");lines.push("")}
+ };
+ lines.push("SUMMARY");
+ lines.push("Start here — the short version. Details are in the sections below, one numbered card per piece.");
+ lines.push("- Ready now: "+makeable.length+" build(s)"+(makeable[0]?" — first pick: "+makeable[0].b.name:""));
+ lines.push("  Why: a ready build means you can play it now without farming first.");
+ lines.push("- Almost ready: "+near.length+" build(s) missing 1-4 pieces");
+ lines.push("  Why: these are the fastest builds to finish.");
+ lines.push("- Keep: "+keep.length+" piece card(s), duplicates counted separately");
+ lines.push("  Why: these pieces are used by builds in the 94-build library.");
+ lines.push("- Farm next: "+farm.length+" missing piece(s)");
+ lines.push("  Why: farming these unlocks the closest builds.");
+ lines.push("- Delete candidates: "+unmatched.length+" piece(s) — check rolls in game first");
+ lines.push("  Why: freeing stash space is safe only after you confirm the roll is not your best copy.");
  lines.push("");
- lines.push("MAKEABLE NOW ("+makeable.length+"):");
- lines.push(makeable.length?makeable.map(x=>"- "+x.b.name+" ("+x.b.tier+" tier, "+x.b.category+")").join("\n"):"- None yet with the pieces listed — see FARM below.");
- lines.push("");
- lines.push("ALMOST THERE — missing 1-4 pieces:");
- lines.push(near.length?near.map(x=>"- "+x.b.name+" ("+x.b.tier+") — missing: "+x.missing.map(m=>m.group+": "+m.label).join(", ")).join("\n"):"- None within 4 pieces.");
- lines.push("");
- lines.push("KEEP (pieces used by builds in the 94-build library):");
- lines.push(keep.length?keep.map(x=>"- "+x.group+": "+x.label+" (used in "+x.count+" of 94 builds)").join("\n"):"- No matched pieces yet — add the pieces from the screenshots and regenerate.");
- lines.push("");
- lines.push("MODIFY / RECALIBRATE to these exact target stats (top builds):");
- lines.push(topTargets||"- Add pieces first, then regenerate.");
- lines.push("");
- lines.push("FARM NEXT (missing pieces, in build-priority order):");
- lines.push(farmMap.size?[...farmMap.values()].map(m=>"- "+m.group+": "+m.label+" — for "+m.forBuilds.slice(0,3).join(", ")).join("\n"):"- Nothing missing for the builds above.");
- lines.push("");
- lines.push("DELETE / DECONSTRUCT candidates (admin: confirm roll + duplicates first):");
- lines.push(unmatched.length?unmatched.map(x=>"- "+x+" — not used in any of the 94 builds; safe candidate if the roll is not a keeper for another build you run.").join("\n"):"- None flagged. Anything not listed above: keep until checked.");
- lines.push("");
- lines.push("SHD / mods: check the SHD screen in the submission — max SHD Watch bonuses assumed in build math (+10% CHC / +20% CHD). Keep mods that hit the target stats above (CHC 6 / CHD 12 / PfE 13 / Skill Haste 12); deconstruct duplicate low mods.");
- $("#admin-result").value=lines.join("\n");
+ section("MAKEABLE NOW ("+makeable.length+")",
+  "Plain language: you already have every listed piece for these builds, so you can equip one now.",
+  makeable.map(x=>({title:x.b.name,lines:["Tier: "+x.b.tier+" tier","Role: "+x.b.category,"Why: all "+x.total+" required pieces are listed, so no farming is needed for this build."]})));
+ section("ALMOST THERE — missing 1-4 pieces",
+  "Plain language: these builds are close. Farm only the missing pieces on each card to finish them.",
+  near.map(x=>({title:x.b.name,lines:["Tier: "+x.b.tier+" tier","Progress: "+x.owned+" of "+x.total+" pieces listed",...x.missing.map(m=>"Missing: "+m.group+" — "+m.label),"Why: fewer missing pieces usually means less farming time."]})));
+ section("KEEP",
+  "Plain language: keep these pieces because builds in the library use them. Duplicates are separate numbered cards — compare rolls and keep the best copy first.",
+  keep.map(x=>({title:x.group+": "+x.label,lines:["Slot: "+x.group,"Piece: "+x.label,...(x.copies>1?["Copy: "+x.copy+" of "+x.copies+" — compare this roll with the other copies."]:[]),"Used in: "+x.count+" of 94 builds","Why: deleting it could remove a piece a build needs."]})));
+ // MODIFY: group target stats by build, then by slot; attributes on separate lines.
+ const modifyEntries=[];
+ scored.slice(0,5).forEach(x=>{
+  const bySlot=new Map();
+  String(x.b.targets||"").split("\n").map(v=>v.trim()).filter(Boolean).forEach(line=>{
+   const m=line.match(/^([^:]+):\s*(.+)$/);const slot=m?m[1].trim():"Target";const val=m?m[2].trim():line;
+   if(!bySlot.has(slot))bySlot.set(slot,[]);bySlot.get(slot).push(val);
+  });
+  bySlot.forEach((vals,slot)=>modifyEntries.push({title:x.b.name+" — "+slot,lines:["Build: "+x.b.name,"Slot: "+slot,...vals.map(v=>"Target stat: "+v),"Why: matching these stats helps the build reach its intended damage, armor, healing, or skill strength."]}));
+ });
+ section("MODIFY / RECALIBRATE — exact target stats",
+  "Plain language: change one piece at a time toward the target stats on its card. Do not recalibrate a piece until you check its current roll in game.",
+  modifyEntries);
+ section("FARM NEXT",
+  "Plain language: farm these missing pieces in order. Earlier cards help the closest builds first.",
+  farm.map(m=>({title:m.group+": "+m.label,lines:["Slot: "+m.group,"Piece: "+m.label,"For: "+m.forBuilds.slice(0,3).join(", "),"Why: this piece is missing from a close build above."]})));
+ section("DELETE / DECONSTRUCT candidates",
+  "Plain language: these are candidates only. Check each roll in game, keep your best copy, then delete weaker duplicates or pieces no build uses.",
+  unmatched.map(x=>({title:x,lines:["Piece: "+x,"Used in: 0 of 94 builds","Why: no library build needs it, so it is a candidate if the roll is not a keeper for another build you run."]})));
+ lines.push("SHD / MODS");
+ lines.push("Plain language: your SHD Watch and mods add extra stats on top of gear.");
+ lines.push("- SHD Watch and mods");
+ lines.push("  Why: build math assumes max SHD Watch bonuses (+10% CHC / +20% CHD), so lower SHD can mean lower crit numbers.");
+ lines.push("  Keep mods: CHC 6, CHD 12, PfE 13, Skill Haste 12 when they match a target card above.");
+ lines.push("  Delete: duplicate low mods after checking you kept the best ones.");
+ $("#admin-result").value=lines.join("\n");adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
+window.adminPreview=function(){const el=$("#admin-preview"),ta=$("#admin-result");if(el&&ta)el.innerHTML=ta.value.trim()?reviewHTML(ta.value,false):'<p class="count">Generate the draft to preview it here.</p>'};
 window.adminSave=async function(){
  const r=adminRow();if(!r||!sb)return;
  const status=$("#admin-status").value,result=$("#admin-result").value,observed=$("#admin-observed").value;
