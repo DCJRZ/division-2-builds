@@ -2710,7 +2710,7 @@ function drawAdminList(){
  const el=$("#admin-list");if(!el)return;
  const rows=adminRows.filter(r=>adminFilter==="all"||r.status===adminFilter);
  const counts=s=>adminRows.filter(r=>r.status===s).length;
- el.innerHTML=`<p class="count">${adminRows.length} submission(s) · ${counts("pending analysis")} pending · ${counts("in review")} in review · ${counts("needs info")} needs info · ${counts("complete")} complete</p>`+
+ el.innerHTML=`<p class="count">${adminRows.length?`<button class="linkbtn" onclick="adminOpen('${adminRows[0].id}')" title="Open latest submission" aria-label="Open latest submission">${adminRows.length} submission(s)</button>`:"0 submission(s)"} · ${counts("pending analysis")} pending · ${counts("in review")} in review · ${counts("needs info")} needs info · ${counts("complete")} complete</p>`+
  (rows.length?rows.map(r=>`<button class="adminsub ${r.id===adminSel?"sel":""}" onclick="adminOpen('${r.id}')">
   <b style="font-size:17px;overflow-wrap:anywhere">${esc(submissionTitle(r,false))}</b><br>
   <span class="meta"><b>${esc(r.status)}</b> · ${esc(r.user_email||r.user_id)} · ${esc(new Date(r.created_at).toLocaleString())}<br>
