@@ -516,6 +516,16 @@ html[data-theme=light] .rv-plainstats li.change-to{color:#8a6d00}
 .rv-vicon.modify{color:#ffd21f;background:rgba(255,210,31,.16);border:2px solid rgba(255,210,31,.75);font-size:22px}
 .rv-vicon.delete{color:#ff6b61;background:rgba(255,107,97,.18);border:2px solid rgba(255,107,97,.8)}
 @media(max-width:700px){.rv-vicon{width:38px;height:38px;font-size:23px}.rv-vicon.modify{font-size:20px}.rv-num{min-width:24px}.rv-row>summary{gap:8px}}
+/* Border separation between video / photo reviews: a thick orange
+   rule with the video or photo title on it, so it is obvious where
+   one video or photo finished and the next one starts. Numbering
+   restarts at #1 under each border, matching that video/photo. */
+.rv-segment{margin:30px 0 4px;padding:16px 2px 2px;border-top:3px solid var(--accent);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rv-segment:first-child{margin-top:2px}
+.rv-seg-kind{flex:0 0 auto;color:var(--accent2);font-size:11.5px;font-weight:950;letter-spacing:.14em;text-transform:uppercase;background:rgba(255,122,26,.14);border:1px solid rgba(255,122,26,.55);border-radius:999px;padding:4px 11px}
+.rv-seg-title{font-size:20px;font-weight:950;line-height:1.25;overflow-wrap:anywhere}
+.rv-seg-count{color:var(--muted);font-size:13px;font-weight:750}
+@media(max-width:700px){.rv-segment{margin-top:24px}.rv-seg-title{font-size:18px}}
 
 /* Build guide at the end of a review: builds you can make, saved to
    your profile, with what you have / still need and how to put the
@@ -1423,7 +1433,7 @@ function reviewExpandDuplicates(entry){
  const m=entry.title.match(/\s*[×x]\s*(\d+)\s*$/i);
  if(!m||+m[1]<2||+m[1]>20)return[entry];
  const base=entry.title.replace(/\s*[×x]\s*\d+\s*$/i,"").trim();
- return Array.from({length:+m[1]},(_,i)=>({title:base,lines:[...entry.lines,"Copy "+(i+1)+" of "+m[1]+" — compare its roll with the other copies."]}));
+ return Array.from({length:+m[1]},(_,i)=>({...entry,title:base,lines:[...entry.lines,"Copy "+(i+1)+" of "+m[1]+" — compare its roll with the other copies."]}));
 }
 function parseReview(text){
  const raw=String(text||"").replace(/\r/g,"").split("\n");
@@ -1431,20 +1441,72 @@ function parseReview(text){
  const heading=/^(SUMMARY(?:\s*[-—:].*)?|MAKEABLE NOW.*|ALMOST THERE.*|PIECES.*|YOUR PIECES.*|EVERY PIECE.*|KEEP(?:\s*\(.*\))?\s*:?|MODIFY.*|FARM LIST.*|FARM NEXT.*|DELETE.*|TRASH.*|SHD\s*\/\s*mods.*|INVENTORY REVIEW.*)$/i;
  const pushEntry=()=>{if(cur&&entry&&(entry.title||entry.lines.length))cur.entries.push(...reviewExpandDuplicates(entry));entry=null};
  const pushSection=()=>{pushEntry();if(cur&&(cur.entries.length||cur.notes.length))sections.push(cur);cur=null};
+ /* Video / photo segments: one submission can hold many videos and
+    photos. Each starts with a titled heading — "# Weapons — Inventory
+    Review", "Video: Weapons", "Photo: Mask screenshot" — and the
+    player view draws a border line with that title between segments
+    so it is clear where one video/photo finished and the next began.
+    Numbering restarts at #1 in each segment, matching that video. */
+ let seg=null,segSeq=0,segPiecesSeen=false;
+ const segKindOf=t=>/photo|screenshot|picture|image/i.test(t)?"photo":"video";
+ const newSegment=(title,kind)=>{
+  pushSection();segSeq++;
+  seg={id:segSeq,title:rvStripVerdictIcons(String(title||"").replace(/\*+/g,"").trim())||((kind==="photo"?"Photo ":"Video ")+segSeq),
+   kind:kind||segKindOf(title||"")};
+  segPiecesSeen=false;cur=null;
+ };
+ const segHeading=line=>{
+  let m=line.match(/^#{1,2}\s+(.+?)\s*[—-]\s*Inventory Review\s*$/i);
+  if(m)return{title:m[1],kind:segKindOf(m[1])};
+  m=line.match(/^(?:#{1,3}\s*)?(Video|Photo|Photos|Screenshot|Screenshots|Picture|Image)\b\s*\d*\s*[:—-]\s*(.+)$/i);
+  if(m)return{title:m[2],kind:/^video$/i.test(m[1])?"video":"photo"};
+  m=line.match(/^#{1,2}\s+(.+)$/);
+  if(m&&!heading.test(m[1].trim()))return{title:m[1],kind:segKindOf(m[1])};
+  return null;
+ };
+ const cleanDetail=l=>rvStripVerdictIcons(String(l||"").replace(/\*+/g,"").replace(/^[-•]\s*/,"").trim());
  for(const original of raw){
   const line=original.trim();if(!line)continue;
-  if(heading.test(line)&&!/^[-•#]/.test(line)){
-   if(/^INVENTORY REVIEW/i.test(line)){if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[]};cur.notes.push(line);continue}
-   pushSection();const title=line.replace(/:\s*$/,"");
-   cur={title,kind:reviewSectionKind(title),entries:[],notes:[]};continue;
+  if(/^(-{3,}|={3,}|_{3,})$/.test(line))continue;
+  const sh=segHeading(line);
+  if(sh){newSegment(sh.title,sh.kind);continue}
+  const bare=line.replace(/^#{1,6}\s*/,"");
+  if(heading.test(bare)&&!/^[-•]/.test(line)){
+   if(/^INVENTORY REVIEW/i.test(bare)){if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[],segment:seg};cur.notes.push(bare);continue}
+   const title=bare.replace(/:\s*$/,""),kind=reviewSectionKind(title);
+   /* A second PIECES list with no titled heading between means the
+      next video/photo started — border it as the next segment. */
+   if(kind==="pieces"&&segPiecesSeen)newSegment("",seg?seg.kind:"video");
+   if(kind==="pieces")segPiecesSeen=true;
+   pushSection();
+   cur={title,kind,entries:[],notes:[],segment:seg};continue;
   }
-  if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[]};
+  if(!cur)cur={title:"Summary",kind:"summary",entries:[],notes:[],segment:seg};
+  /* Markdown piece heading: "### 🟨 #1 — Backpack — Melon Baller".
+     The emoji is the verdict; the slot — name becomes Slot: Name. */
+  const md=line.match(/^#{2,4}\s*(.*?)#?(\d+)\s*[.)—-]\s*(.+)$/);
+  if(md&&cur.kind!=="farmlist"){
+   pushEntry();
+   let t=reviewCleanTitle(md[3]);
+   const sm=t.match(/^(Mask|Chest|Body Armor|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?|Gear Mod|Mods?)\s*[—-]\s*(.+)$/i);
+   if(sm)t=(/^body armor$/i.test(sm[1])?"Chest":sm[1])+": "+sm[2].trim();
+   const v=/🟩|✅|🟢/.test(md[1])?"keep":/🟨|🟡/.test(md[1])?"modify":/🟥|❌|🔴/.test(md[1])?"delete":"";
+   entry={title:t,lines:[],num:+md[2]||null,secKind:cur.kind,segment:seg,verdict:v};continue;
+  }
+  /* Bullet detail under a piece: "- **Verdict: 🟨 MODIFY** — why",
+     "- **Core:** +15% ..." — belongs to the current card, it is
+     never a piece of its own. */
+  const det=line.match(/^[-•]\s+(?:\*\*)?([A-Za-z][A-Za-z /-]{1,28}?)(?:\*\*)?\s*:\s*(.*)$/);
+  if(entry&&det&&/^(slot|piece|rarity|brand|set|brand\/set|core|attribute|attributes|stat|stats|roll|rolls|talent|augment|verdict|build|goes to build|armor|expertise|gear mod|gear mod slot|mod|copy|target|target stat|missing|look for|prototype|note|action|why|used|tier|category|mode|weapon|damage|healing|skill|status|hazard|protection|level|owned|in loadouts|total dmg|augment\/talent|rarity \/ brand or set)$/i.test(det[1].trim())){
+   entry.lines.push(cleanDetail(det[1].trim()+": "+det[2]));continue;
+  }
+  if(entry&&/^[-•]\s+[+-]\d/.test(line)){entry.lines.push(cleanDetail(line));continue}
   const start=line.match(/^(?:[-•]\s+|#(\d+)\s*[.)-]?\s+|(\d+)[.)]\s+)(.+)$/);
-  if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[],num:+(start[1]||start[2])||null,secKind:cur.kind};continue}
+  if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[],num:+(start[1]||start[2])||null,secKind:cur.kind,segment:seg};continue}
   // Indented / labelled detail lines belong to the current card; other prose is a section note.
   if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Rarity|Brand|Set|Used|Why|Roll|Rolls|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Goes|Also|Augment|Look|Prototype|Verdict|Progress|Role|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier|[+-]\d)/i.test(line))){
-   entry.lines.push(line.replace(/^[-•]\s*/,""));
-  }else if(entry&&entry.lines.length){entry.lines.push(line)}
+   entry.lines.push(cleanDetail(line));
+  }else if(entry&&entry.lines.length){entry.lines.push(cleanDetail(line))}
   else cur.notes.push(line);
  }
  pushSection();
@@ -1461,6 +1523,9 @@ function parseReview(text){
  // Farm list: keep written one; else synthesize from Almost There; else
  // reuse a legacy Farm Next section as the end farm list.
  let farmSec=byKind("farmlist")[0]||null;
+ if(farmSec&&byKind("farmlist").length>1)
+  farmSec={...farmSec,entries:byKind("farmlist").flatMap(x=>x.entries),
+   notes:byKind("farmlist").flatMap(x=>x.notes)};
  if(!farmSec){
   const almost=sections.find(x=>x.kind==="almost");
   const farmEntries=[];
@@ -1500,7 +1565,10 @@ function parseReview(text){
  };
  byKind("modify").forEach(sec=>sec.entries.forEach(m=>{
   const key=pieceKey(m);
-  const target=pieces.find(e=>pieceKey(e)===key&&e.verdict!=="modify")||pieces.find(e=>pieceKey(e)===key);
+  const sameSeg=e=>!m.segment||!e.segment||e.segment.id===m.segment.id;
+  const target=pieces.find(e=>sameSeg(e)&&pieceKey(e)===key&&e.verdict!=="modify")
+   ||pieces.find(e=>pieceKey(e)===key&&e.verdict!=="modify")
+   ||pieces.find(e=>sameSeg(e)&&pieceKey(e)===key)||pieces.find(e=>pieceKey(e)===key);
   if(!target){m.verdict="modify";pieces.push(m);return}
   target.verdict="modify";
   (m.lines||[]).forEach(l=>{
@@ -1513,7 +1581,8 @@ function parseReview(text){
  // unique sequence (legacy grouped reviews); otherwise written order
  // already is the video order and is left untouched.
  const nums=pieces.map(e=>e.num).filter(Boolean);
- if(pieces.length>1&&nums.length===pieces.length&&new Set(nums).size===nums.length)
+ if(pieces.length>1&&nums.length===pieces.length&&new Set(nums).size===nums.length
+    &&new Set(pieces.map(e=>e.segment?e.segment.id:0)).size<=1)
   pieces.sort((a,b)=>a.num-b.num);
  if(!summarySec.entries.length&&!summarySec.notes.length&&pieces.length){
   const c=v=>pieces.filter(e=>e.verdict===v).length;
@@ -1658,7 +1727,7 @@ function reviewFarmListLines(b,missing){
     view turns every block into its own separate bullet card. */
  return missing.flatMap(m=>reviewMissingPieceLines(b,m));
 }
-function reviewCardHTML(e,i,sec,isBest){
+function reviewCardHTML(e,i,sec,isBest,dispNum){
  let title=String(e.title||"").trim();
  const lines=[...(e.lines||[])];
  let slot="",name="",rarity="",brand="",copy="",tier="";
@@ -1748,7 +1817,7 @@ function reviewCardHTML(e,i,sec,isBest){
     ?`<b class="modify">Keep it, but modify it.</b> Change the stat marked “Change to”${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
     :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}`;
    return `<details class="rv-row verdict-${vk}" data-verdict="${vk}">
-   <summary>${rvVerdictIcon(vk)}<span class="rv-num">#${i+1}</span>${isMod?rvModIcon():""}
+   <summary>${rvVerdictIcon(vk)}<span class="rv-num">#${dispNum||i+1}</span>${isMod?rvModIcon():""}
    <span class="rv-grade ${rvGradeClass(info.grade)}" title="Roll grade ${esc(info.grade)}">${esc(info.grade)}</span>
    <span class="rv-main"><span class="rv-name">${esc(name)}${isBest?' <span class="rv-bestcopy">★ Best copy</span>':""}</span>
    <span class="rv-meta" style="display:block">${esc(meta)}${forLine?" · "+esc(forLine):""}</span></span>
@@ -2277,8 +2346,27 @@ function reviewHTML(text,es,opts){
  if(!farmItems.length)farmItems=rvSynthesizeFarmItems(infos);
  const analysis=rvAnalyzeBuilds(infos);
  if(opts&&opts.save)rvSaveBuildGuides(analysis,opts.source);
+ /* Border line + title between video/photo reviews, numbering
+    restarting at #1 in each, so the player always knows which
+    video or photo they are clearing and where it ends. */
+ const segOf=e=>e.segment||{id:0,title:"",kind:"video"};
+ const segIds=[...new Set(piecesSec.entries.map(e=>segOf(e).id))];
+ const multiSeg=segIds.length>1;
+ const segCounts={};piecesSec.entries.forEach(e=>{const id=segOf(e).id;segCounts[id]=(segCounts[id]||0)+1});
+ let lastSeg=null,segPos=0,segNum=0;
+ const divider=e=>{
+  const sg=segOf(e);
+  if(!multiSeg||sg.id===lastSeg)return"";
+  lastSeg=sg.id;segPos++;segNum=0;
+  const kindLab=sg.kind==="photo"?"Photo":"Video";
+  const title=sg.title||(kindLab+" "+segPos);
+  return `<div class="rv-segment" role="separator" aria-label="${esc(kindLab+" "+segPos+" of "+segIds.length+": "+title)}">
+   <span class="rv-seg-kind">${kindLab} ${segPos} of ${segIds.length}</span>
+   <span class="rv-seg-title">${esc(title)}</span>
+   <span class="rv-seg-count">${segCounts[sg.id]} piece${segCounts[sg.id]===1?"":"s"}</span></div>`;
+ };
  return `<div class="reviewwrap">
-  <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1&&!isModSlot(infos[a[0]].slot)).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec,best.has(i))).join("")})()}</div>
+  <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1&&!isModSlot(infos[a[0]].slot)).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>divider(e)+reviewCardHTML(e,i,piecesSec,best.has(i),multiSeg?++segNum:null)).join("")})()}</div>
   ${rvFarmListHTML(farmItems)}
   ${rvBuildGuideHTML(analysis,!!(opts&&opts.save))}
  </div>`;
@@ -3342,7 +3430,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block: every piece in exact video order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
