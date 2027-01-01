@@ -504,9 +504,10 @@ html[data-theme=light] .rv-plainstats li.change-to{color:#8a6d00}
    the whole list can be scanned at a glance. */
 .rv-vicon{flex:0 0 auto;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:26px;font-weight:950;line-height:1}
 .rv-vicon.keep{color:#3ecf7a;background:rgba(62,207,122,.18);border:2px solid rgba(62,207,122,.8)}
-.rv-vicon.modify{color:#ffd21f;background:rgba(255,210,31,.16);border:2px solid rgba(255,210,31,.75);font-size:22px}
+/* Modify = solid yellow circle like 🟡: filled disc, not a dot in a pale ring */
+.rv-vicon.modify{color:transparent;background:radial-gradient(circle at 32% 28%,#ffe97a 0%,#ffd21f 42%,#f7bd00 78%,#e8a400 100%);border:2px solid #d99a00;box-shadow:inset 0 -3px 6px rgba(146,90,0,.35),inset 0 2px 3px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.35);font-size:0}
 .rv-vicon.delete{color:#ff6b61;background:rgba(255,107,97,.18);border:2px solid rgba(255,107,97,.8)}
-@media(max-width:700px){.rv-vicon{width:38px;height:38px;font-size:23px}.rv-vicon.modify{font-size:20px}.rv-num{min-width:24px}.rv-row>summary{gap:8px}}
+@media(max-width:700px){.rv-vicon{width:38px;height:38px;font-size:23px}.rv-vicon.modify{font-size:0}.rv-num{min-width:24px}.rv-row>summary{gap:8px}}
 /* Border separation between video / photo reviews: a thick orange
    rule with the video or photo title on it, so it is obvious where
    one video or photo finished and the next one starts. Numbering
@@ -2200,7 +2201,7 @@ function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Trash",farm:"F
 /* Verdict icon at the start of every numbered piece line:
    green check = keep, yellow circle = modify, red x = trash. */
 function rvVerdictIcon(v){
- const m={keep:["✓","Keep — good to keep"],modify:["●","Modify — change 1 stat"],delete:["✕","Trash — get rid of it"]}[v];
+ const m={keep:["✓","Keep — good to keep"],modify:["🟡","Modify — change 1 stat"],delete:["✕","Trash — get rid of it"]}[v];
  if(!m)return"";
  return `<span class="rv-vicon ${v}" role="img" aria-label="${m[1]}" title="${m[1]}">${m[0]}</span>`}
 /* ---- Mods ----
@@ -2649,7 +2650,7 @@ function rvToolsHTML(infos,es){
   <div class="rv-tools-row">
    <button type="button" class="rv-chipbtn" data-vf="all" aria-pressed="true" onclick="rvVerdictFilter(this)">All ${infos.length}</button>
    <button type="button" class="rv-chipbtn keep" data-vf="keep" aria-pressed="false" onclick="rvVerdictFilter(this)">✓ Keep ${c.keep}</button>
-   <button type="button" class="rv-chipbtn modify" data-vf="modify" aria-pressed="false" onclick="rvVerdictFilter(this)">● Modify ${c.modify}</button>
+   <button type="button" class="rv-chipbtn modify" data-vf="modify" aria-pressed="false" onclick="rvVerdictFilter(this)">🟡 Modify ${c.modify}</button>
    <button type="button" class="rv-chipbtn delete" data-vf="delete" aria-pressed="false" onclick="rvVerdictFilter(this)">✕ Trash ${c.delete}</button>
    <button type="button" class="rv-chipbtn" data-hide-done aria-pressed="false" onclick="rvToggleHideDone(this)">Hide done</button>
    <span class="rv-cleartxt"></span><span class="rv-shown rv-cleartxt"></span>
