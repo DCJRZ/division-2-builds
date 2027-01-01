@@ -114,6 +114,31 @@ create trigger inventory_reviews_protect_complete
   before update on public.inventory_reviews
   for each row execute function public.protect_complete_review();
 
+-- Server-side deleted-submission tombstones. Profile tombstones inside
+-- user_data.data can be wiped when a stale/old-code client blind-upserts
+-- the profile, resurrecting deleted submissions. Rows in this table
+-- cannot be wiped that way: old code does not know the table exists.
+-- The site reads/writes it fail-soft, so run this once to enable it.
+create table if not exists public.deleted_reviews (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tombstone_key text not null,
+  client_id text not null default '',
+  drive_link text not null default '',
+  notes text not null default '',
+  submitted_at timestamptz,
+  deleted_at timestamptz,
+  created_at timestamptz not null default now(),
+  primary key (user_id, tombstone_key)
+);
+alter table public.deleted_reviews enable row level security;
+drop policy if exists "deleted reviews own" on public.deleted_reviews;
+create policy "deleted reviews own"
+  on public.deleted_reviews for all
+  to authenticated
+  using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+grant select, insert, update, delete on public.deleted_reviews to authenticated;
+
 -- Note: existing submissions saved inside user_data.data.reviews are NOT
 -- copied by SQL (RLS keeps each profile private). The site migrates a
 -- user's own saved submissions into this table automatically the next
