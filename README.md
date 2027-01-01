@@ -111,3 +111,10 @@ Fan-made; not affiliated with Ubisoft or Massive Entertainment.
   `https://iweqyfuxvxuumwhtlsrf.supabase.co/auth/v1/callback` in the
   provider app; site URL/redirect already set to the GitHub Pages URL).
   Until then email login works and OAuth shows the provider error.
+
+## Admin dashboard (inventory reviews)
+
+1. Run `supabase-admin.sql` once in Supabase Dashboard → SQL Editor (project `division-2-builds`). It creates `public.inventory_reviews` with RLS: players see only their own submissions, admin (matched by account email, `danielcruzz1993@gmail.com`) sees/updates all. If Daniel logs in with Discord under a different email, add that email to the SQL `is_admin()` list and to `ADMIN_EMAILS` in `index.html`.
+2. Log in on the site with the admin account — an **Admin** tab appears (hidden for everyone else).
+3. Submissions from logged-in players land in the queue automatically; older profile submissions migrate in on that player's next login. Guests must log in for their submission to reach the queue.
+4. Open a submission → view screenshots / Drive link → list pieces seen → **Generate keep / delete / modify / farm draft** (cross-references all 94 builds + exact target stats: makeable now, missing 1–4, keep, recalibrate targets, farm next, delete candidates) → edit → set status → **Save + post to player profile**. The player sees status + result in Inventory → Your submissions.

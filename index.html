@@ -134,7 +134,14 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .invitem input{width:22px;height:22px;flex:0 0 auto}.invitem .n{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 .makeable{color:var(--good);font-weight:800}.oauthrow{display:flex;gap:10px;flex-wrap:wrap}.oauthrow .btn2{flex:1}
 .authbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}.authbar .btn,.authbar .btn2{margin:0}.profilebox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.authform{display:grid;gap:12px}.authform label{display:grid;gap:6px}.authmsg{min-height:24px;color:var(--accent2)}
-.uploadbox{border:2px dashed var(--line);border-radius:14px;padding:18px;margin:14px 0}.uploadgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.uploadgrid ul{margin:6px 0;padding-left:20px}.uploadgrid li{margin:4px 0}.filelist{font-size:.92em;word-break:break-word}.statuspending{color:#ffb020;font-weight:700}textarea,input[type=url]{width:100%;box-sizing:border-box}
+.uploadbox{border:2px dashed var(--line);border-radius:14px;padding:18px;margin:14px 0}.uploadgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.uploadgrid ul{margin:6px 0;padding-left:20px}.uploadgrid li{margin:4px 0}.filelist{font-size:.92em;word-break:break-word}.statuspending{color:#ffb020;font-weight:700}
+.adminsub{display:block;width:100%;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px 14px 6px 14px;padding:16px 18px;margin:0 0 12px;cursor:pointer;font:inherit}
+.adminsub:hover,.adminsub.sel{border-color:var(--accent)}
+.adminshots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px;margin:14px 0}
+.adminshots img{width:100%;border-radius:10px;border:1px solid var(--line)}
+.adminsql{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;max-height:420px;overflow:auto}
+.resultbox{white-space:pre-wrap;background:rgba(255,122,26,.08);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:14px 16px;line-height:1.6;margin:10px 0}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chiprow span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px}textarea,input[type=url]{width:100%;box-sizing:border-box}
 /* Sectioned build detail: cards + chips instead of dense lists */
 details.expand{padding:22px;margin:18px 0;border-radius:20px}
 details.expand summary{font-size:21px;line-height:1.3}
@@ -191,6 +198,7 @@ details.expand .body{white-space:normal;margin-top:16px;line-height:1.6}
 <button class="tab" data-tab="finder" aria-selected="false">Finder</button>
 <button class="tab" data-tab="inventory" aria-selected="false">Inventory</button>
 <button class="tab" data-tab="tools" aria-selected="false">Tools</button>
+<button class="tab hidden" id="admin-tab" data-tab="admin" aria-selected="false">Admin</button>
 </div></nav>
 <main>
 <div class="controls" id="controls">
@@ -205,6 +213,7 @@ details.expand .body{white-space:normal;margin-top:16px;line-height:1.6}
 <section id="view-finder" class="hidden"></section>
 <section id="view-inventory" class="hidden"></section>
 <section id="view-tools" class="hidden"><div id="builder-wrap"></div><div id="tierlist-wrap"></div></section>
+<section id="view-admin" class="hidden"></section>
 </main>
 <dialog id="auth-dialog"></dialog><dialog id="detail"></dialog><dialog id="compare-dialog"></dialog><div id="compare-tray" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -643,10 +652,11 @@ function ensureTab(name){
  else if(name==="escalation")loadEscalation();
  else if(name==="finder")renderFinder();
  else if(name==="inventory")renderInventory();
- else if(name==="tools"){renderBuilder();renderTierList()}}
+ else if(name==="tools"){renderBuilder();renderTierList()}
+ else if(name==="admin"){renderAdmin()}}
 function showTab(name){ensureTab(name);
  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
- ["meta","builds","escalation","finder","inventory","tools"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==name));
+ ["meta","builds","escalation","finder","inventory","tools","admin"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==name));
  $("#controls").style.display=(name==="meta"||name==="builds")?"flex":"none"}
 
 /* ---- Tabs / filters / init ---- */
@@ -726,7 +736,7 @@ function uploadPanel(){
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus envíos":"Your submissions"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission"><span class="statuspending">⏳ ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span><br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus envíos":"Your submissions"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission"><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span>${x.result?`<div class="resultbox"><b>${es?"Tu revisión — guardar / borrar / modificar / farmear":"Your review — keep / delete / modify / farm"}</b>\n${esc(x.result)}</div>`:""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -760,12 +770,14 @@ window.submitReview=function(){
  let files=reviewFiles;const total=files.reduce((n,f)=>n+(f.dataUrl?f.dataUrl.length:0),0);
  if(total>3500000&&!drive){reviewMsg="Screenshots too large to store in profile — add a Drive link.";renderInventory();return}
  if(total>3500000)files=files.map(({dataUrl,...rest})=>rest);
- const sub={id:Date.now().toString(36),status:"pending analysis",submittedAt:new Date().toISOString(),categories:cats,notes,driveLink:drive,files};
+ const sub={id:Date.now().toString(36),status:"pending analysis",submittedAt:new Date().toISOString(),categories:cats,notes,driveLink:drive,files,ownedKeys:[...ownedSet],ownedItems:INVENTORY_ITEMS.filter(x=>ownedSet.has(x.key)).map(x=>x.group+": "+x.label)};
  const subs=reviewSubmissions();subs.unshift(sub);localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs.slice(0,5)));
  reviewFiles=[];reviewMsg=authUser?"Submitted ✓ Saved to your profile, pending analysis. Don't delete/recalibrate yet.":"Submitted ✓ Saved on this device, pending analysis. Log in to sync it to your profile.";
  queueSync();renderInventory();
+ if(authUser)pushReviewRow(sub).then(ok=>{if(!ok){reviewMsg="Submitted ✓ Saved to your profile, pending analysis. (Admin queue table not set up yet — see Admin tab setup.)";if(rendered.has("inventory"))renderInventory()}});
 };
-window.deleteReview=function(i){const subs=reviewSubmissions();subs.splice(i,1);localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));queueSync();renderInventory()};
+window.deleteReview=function(i){const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));queueSync();renderInventory();
+ if(sb&&authUser&&gone)sb.from("inventory_reviews").delete().eq("user_id",authUser.id).eq("client_id",gone.id).then(()=>{},()=>{})};
 function renderInventory(){
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
  const near=DATA.builds.map(b=>({b,st:inventoryStatus(b)})).filter(x=>x.st.missing.length>=1&&x.st.missing.length<=2)
@@ -912,12 +924,14 @@ async function loadAndMerge(){
   const {data:row,error}=await sb.from("user_data").select("data").eq("user_id",authUser.id).maybeSingle();
   if(error)throw error;
   const merged=mergeData(collectLocal(),row?row.data:null);
-  applyData(merged);await syncNow();
+  applyData(merged);await syncNow();await syncReviewRows();
  }catch(e){lastSyncMsg="Could not load profile — guest saves kept on this device.";setAuthStatus(lastSyncMsg);renderAuthBar()}
 }
 function setAuthStatus(msg){const el=$("#auth-status");if(el)el.textContent=msg}
 function renderAuthBar(){
  const bar=$("#authbar");if(!bar)return;
+ const at=$("#admin-tab");if(at)at.classList.toggle("hidden",!isAdmin());
+ if(!isAdmin()&&!$("#view-admin").classList.contains("hidden"))showTab("meta");
  if(authUser){
   const farmCount=Object.values(collectLocal().farm).reduce((n,a)=>n+(a||[]).length,0);
   bar.innerHTML=`<span class="meta" id="auth-status">Signed in as ${esc(authUser.email)}${lastSyncMsg?" · "+esc(lastSyncMsg):""} · ${favs.size} saved builds · ${farmCount} farm pieces checked · ${ownedSet.size} inventory pieces · ${DATA.builds.filter(b=>!inventoryStatus(b).missing.length).length} makeable</span><button class="btn2" onclick="openAuth()">Profile</button><button class="btn2" onclick="syncNow()">Sync now</button><button class="btn" onclick="authLogout()">Log out</button>`;
@@ -978,6 +992,256 @@ async function initAuth(){
   if(authUser&&changed)loadAndMerge();
  });
 }
+
+/* ---- Admin dashboard: inventory-review submissions + cross-reference review ---- */
+const ADMIN_EMAILS=["danielcruzz1993@gmail.com"];
+function isAdmin(){return !!(authUser&&authUser.email&&ADMIN_EMAILS.includes(authUser.email.toLowerCase()))}
+const ADMIN_SQL=`-- Division 2 Builds — Admin dashboard for inventory-review submissions
+-- Run once in Supabase Dashboard -> SQL Editor -> New query -> Run.
+-- Project: division-2-builds (iweqyfuxvxuumwhtlsrf)
+--
+-- Admin is matched by the email on the signed-in account. Daniel's admin
+-- email is danielcruzz1993@gmail.com (Google / email login). If he logs in
+-- with Discord and that account's email is different, add that email to BOTH
+-- lists below AND to ADMIN_EMAILS in index.html, then re-run this file.
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+as $$
+  select coalesce(auth.jwt() ->> 'email', '') in (
+    'danielcruzz1993@gmail.com'
+    -- , 'add-discord-email-here@example.com'
+  );
+$$;
+
+create table if not exists public.inventory_reviews (
+  id uuid primary key default gen_random_uuid(),
+  client_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  user_email text,
+  status text not null default 'pending analysis'
+    check (status in ('pending analysis','in review','needs info','complete')),
+  categories text[] not null default '{}',
+  notes text not null default '',
+  drive_link text not null default '',
+  files jsonb not null default '[]'::jsonb,
+  owned_keys text[] not null default '{}',
+  owned_items text[] not null default '{}',
+  observed_items text not null default '',
+  result text not null default '',
+  reviewed_by text,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, client_id)
+);
+
+create index if not exists inventory_reviews_status_created_idx
+  on public.inventory_reviews (status, created_at desc);
+create index if not exists inventory_reviews_user_idx
+  on public.inventory_reviews (user_id, created_at desc);
+
+alter table public.inventory_reviews enable row level security;
+
+-- Users see only their own submissions; admin sees all.
+drop policy if exists "reviews select own or admin" on public.inventory_reviews;
+create policy "reviews select own or admin"
+  on public.inventory_reviews for select
+  to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+
+-- Users submit only as themselves, always starting pending with no result.
+drop policy if exists "reviews insert own" on public.inventory_reviews;
+create policy "reviews insert own"
+  on public.inventory_reviews for insert
+  to authenticated
+  with check (
+    user_id = auth.uid()
+    and status = 'pending analysis'
+    and coalesce(result, '') = ''
+  );
+
+-- Only admin updates status / observed items / result (posts back to profile).
+drop policy if exists "reviews update admin" on public.inventory_reviews;
+create policy "reviews update admin"
+  on public.inventory_reviews for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- Users can delete their own submission; admin can delete any.
+drop policy if exists "reviews delete own or admin" on public.inventory_reviews;
+create policy "reviews delete own or admin"
+  on public.inventory_reviews for delete
+  to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+
+-- Note: existing submissions saved inside user_data.data.reviews are NOT
+-- copied by SQL (RLS keeps each profile private). The site migrates a
+-- user's own saved submissions into this table automatically the next
+-- time that user logs in, so Daniel's pending submission appears in the
+-- admin dashboard after he logs in once with the updated site.
+`;
+async function pushReviewRow(sub){
+ if(!sb||!authUser)return false;
+ try{
+  const {error}=await sb.from("inventory_reviews").upsert({
+   client_id:sub.id,user_id:authUser.id,user_email:authUser.email,
+   categories:sub.categories||[],notes:sub.notes||"",drive_link:sub.driveLink||"",
+   files:sub.files||[],owned_keys:sub.ownedKeys||[],owned_items:sub.ownedItems||[],
+   created_at:sub.submittedAt},{onConflict:"user_id,client_id",ignoreDuplicates:true});
+  return !error;
+ }catch(e){return false}
+}
+/* Migrate own profile submissions into the admin queue + pull status/result back. */
+async function syncReviewRows(){
+ if(!sb||!authUser)return;
+ try{
+  for(const sub of reviewSubmissions())await pushReviewRow(sub);
+  const {data,error}=await sb.from("inventory_reviews")
+   .select("client_id,status,result,reviewed_at,created_at").eq("user_id",authUser.id)
+   .order("created_at",{ascending:false}).limit(20);
+  if(error||!data)return;
+  const subs=reviewSubmissions();let changed=false;
+  data.forEach(r=>{const x=subs.find(y=>y.id===r.client_id);
+   if(x&&(x.status!==r.status||(x.result||"")!==(r.result||""))){x.status=r.status;x.result=r.result||"";changed=true}});
+  if(changed){localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));queueSync();
+   if(rendered.has("inventory"))renderInventory()}
+ }catch(e){}
+}
+let adminRows=[],adminSel=null,adminFilter="all",adminMsg="",adminLoaded=false;
+async function renderAdmin(){
+ const el=$("#view-admin");if(!el)return;
+ if(!isAdmin()){el.innerHTML=`<div class="panel"><h2>Admin</h2><p class="count">Admin only. Log in with the admin account (${esc(ADMIN_EMAILS.join(", "))}) to view inventory-review submissions.</p></div>`;return}
+ el.innerHTML=`<h2>Admin — inventory review submissions</h2>
+ <p class="count">Every player's submission in one queue. Open one, check their screenshots / Drive video, list the pieces you can see, generate the cross-reference draft against all 94 builds, edit it, then post the result back to their profile.</p>
+ <p class="authmsg">${esc(adminMsg)}</p>
+ <div class="controls"><select id="admin-filter" onchange="adminFilter=this.value;drawAdminList()">
+  ${["all","pending analysis","in review","needs info","complete"].map(v=>`<option value="${v}" ${adminFilter===v?"selected":""}>${v==="all"?"All statuses":v}</option>`).join("")}</select>
+ <button class="btn2" onclick="adminLoaded=false;renderAdmin()">Refresh queue</button></div>
+ <div id="admin-list"><p class="count">Loading submissions…</p></div>
+ <div id="admin-detail"></div>
+ <details class="panel"><summary><b>One-time setup (SQL) — run in Supabase if the queue errors</b></summary>
+ <p class="count">Supabase Dashboard → SQL Editor → New query → paste → Run. Also saved as <b>supabase-admin.sql</b> in the site repo. If you log in with Discord and its email differs, add that email to the SQL list and to ADMIN_EMAILS in index.html.</p>
+ <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText(ADMIN_SQL);adminMsg='SQL copied ✓';renderAdmin()">Copy SQL</button>
+ <pre class="adminsql">${esc(ADMIN_SQL)}</pre></details>`;
+ if(adminLoaded){drawAdminList();if(adminSel)drawAdminDetail();return}
+ if(!sb){$("#admin-list").innerHTML=`<p class="warn">Login library did not load — check connection.</p>`;return}
+ const {data,error}=await sb.from("inventory_reviews").select("*").order("created_at",{ascending:false}).limit(100);
+ if(error){$("#admin-list").innerHTML=`<p class="warn">Could not load the queue: ${esc(error.message)}<br>Most likely the one-time SQL below has not been run yet in Supabase.</p>`;return}
+ adminRows=data||[];adminLoaded=true;drawAdminList();
+ if(adminSel&&adminRows.some(r=>r.id===adminSel))drawAdminDetail();
+}
+function drawAdminList(){
+ const el=$("#admin-list");if(!el)return;
+ const rows=adminRows.filter(r=>adminFilter==="all"||r.status===adminFilter);
+ const counts=s=>adminRows.filter(r=>r.status===s).length;
+ el.innerHTML=`<p class="count">${adminRows.length} submission(s) · ${counts("pending analysis")} pending · ${counts("in review")} in review · ${counts("needs info")} needs info · ${counts("complete")} complete</p>`+
+ (rows.length?rows.map(r=>`<button class="adminsub ${r.id===adminSel?"sel":""}" onclick="adminOpen('${r.id}')">
+  <b>${r.status==="complete"?"✅":r.status==="needs info"?"❓":"⏳"} ${esc(r.status)}</b> · ${esc(r.user_email||r.user_id)} · ${esc(new Date(r.created_at).toLocaleString())}<br>
+  <span class="meta">${esc((r.categories||[]).join(", "))} · ${(r.files||[]).length} file(s)${r.drive_link?" · Drive link ✓":""} · ${(r.owned_items||[]).length} checklist pieces${r.notes?" · "+esc(r.notes):""}</span></button>`).join("")
+ :`<p class="count">No submissions with this status yet. New submissions appear here as soon as a logged-in player submits (existing profile submissions migrate in on their next login).</p>`);
+}
+window.adminOpen=function(id){adminSel=id;drawAdminList();drawAdminDetail();
+ const d=$("#admin-detail");if(d)d.scrollIntoView({behavior:"smooth"})};
+function adminRow(){return adminRows.find(r=>r.id===adminSel)}
+function drawAdminDetail(){
+ const el=$("#admin-detail"),r=adminRow();if(!el||!r)return;
+ const shots=(r.files||[]).filter(f=>f.dataUrl);
+ el.innerHTML=`<div class="panel"><h2>Review — ${esc(r.user_email||"player")}</h2>
+ <p class="count">Submitted ${esc(new Date(r.created_at).toLocaleString())} · ${esc((r.categories||[]).join(", "))}${r.notes?" · Notes: "+esc(r.notes):""}</p>
+ ${r.drive_link?`<p><a href="${esc(r.drive_link)}" target="_blank" rel="noopener"><b>Open their Google Drive video / screenshots ↗</b></a></p>`:""}
+ ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
+ ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
+ <h3>1. Pieces you can see (one per line)</h3>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. The draft matches these against all 94 builds and their exact target stats.</p>
+ <textarea id="admin-observed" rows="8" placeholder="Mask: Coyote's Mask&#10;Chest: Striker&#10;Primary: Lexington">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
+ <h3>2. Cross-reference draft</h3>
+ <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
+ <span class="meta">Draft only — check rolls in their screenshots before posting. Nothing is sent until you save.</span>
+ <h3>3. Result posted to their profile</h3>
+ <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save.">${esc(r.result||"")}</textarea>
+ <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
+ <button class="btn" onclick="adminSave()">Save + post to player profile</button>
+ <button class="btn2" onclick="adminDelete()">Delete submission</button>
+ <p class="authmsg" id="admin-save-msg"></p></div>`;
+}
+function matchObserved(text){
+ const lines=String(text||"").split("\n").map(x=>x.trim()).filter(Boolean);
+ const keys=new Set(),matched=[],unmatched=[];
+ lines.forEach(line=>{
+  const slotM=line.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*/i);
+  const bare=line.replace(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*/i,"");
+  const slot=slotM?(/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slotM[1])?"Weapons":slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase()):null;
+  const pool=slot?INVENTORY_ITEMS.filter(x=>x.group===slot):INVENTORY_ITEMS;
+  const n=norm(bare);
+  let hits=pool.filter(x=>norm(x.label)===n);
+  if(!hits.length)hits=pool.filter(x=>n.length>=4&&(norm(x.label).includes(n)||n.includes(norm(x.label))));
+  if(hits.length){hits.forEach(h=>keys.add(h.key));matched.push({line,items:hits})}
+  else unmatched.push(line);
+ });
+ return {keys,matched,unmatched};
+}
+window.adminDraft=function(){
+ const r=adminRow();if(!r)return;
+ const obs=$("#admin-observed").value;
+ const {keys,matched,unmatched}=matchObserved(obs);
+ (r.owned_keys||[]).forEach(k=>keys.add(k));
+ const scored=DATA.builds.map(b=>{const missing=b._required.filter(x=>!keys.has(x.key));
+   return {b,owned:b._required.length-missing.length,total:b._required.length,missing}})
+  .sort((a,b)=>a.missing.length-b.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank);
+ const makeable=scored.filter(x=>!x.missing.length).slice(0,10);
+ const near=scored.filter(x=>x.missing.length>=1&&x.missing.length<=4).slice(0,10);
+ const keep=INVENTORY_ITEMS.filter(x=>keys.has(x.key)).sort((a,b)=>b.count-a.count).slice(0,30);
+ const farmMap=new Map();near.forEach(x=>x.missing.forEach(m=>{if(!farmMap.has(m.key))farmMap.set(m.key,{...m,forBuilds:[]});farmMap.get(m.key).forBuilds.push(x.b.name)}));
+ const topTargets=scored.slice(0,5).map(x=>x.b.name+" — target stats:\n"+x.b.targets).join("\n\n");
+ const lines=[];
+ lines.push("INVENTORY REVIEW — cross-referenced against all 94 builds + exact target stats.");
+ lines.push("Don't delete or recalibrate anything not listed here until you check the roll in game.");
+ lines.push("");
+ lines.push("MAKEABLE NOW ("+makeable.length+"):");
+ lines.push(makeable.length?makeable.map(x=>"- "+x.b.name+" ("+x.b.tier+" tier, "+x.b.category+")").join("\n"):"- None yet with the pieces listed — see FARM below.");
+ lines.push("");
+ lines.push("ALMOST THERE — missing 1-4 pieces:");
+ lines.push(near.length?near.map(x=>"- "+x.b.name+" ("+x.b.tier+") — missing: "+x.missing.map(m=>m.group+": "+m.label).join(", ")).join("\n"):"- None within 4 pieces.");
+ lines.push("");
+ lines.push("KEEP (pieces used by builds in the 94-build library):");
+ lines.push(keep.length?keep.map(x=>"- "+x.group+": "+x.label+" (used in "+x.count+" of 94 builds)").join("\n"):"- No matched pieces yet — add the pieces from the screenshots and regenerate.");
+ lines.push("");
+ lines.push("MODIFY / RECALIBRATE to these exact target stats (top builds):");
+ lines.push(topTargets||"- Add pieces first, then regenerate.");
+ lines.push("");
+ lines.push("FARM NEXT (missing pieces, in build-priority order):");
+ lines.push(farmMap.size?[...farmMap.values()].map(m=>"- "+m.group+": "+m.label+" — for "+m.forBuilds.slice(0,3).join(", ")).join("\n"):"- Nothing missing for the builds above.");
+ lines.push("");
+ lines.push("DELETE / DECONSTRUCT candidates (admin: confirm roll + duplicates first):");
+ lines.push(unmatched.length?unmatched.map(x=>"- "+x+" — not used in any of the 94 builds; safe candidate if the roll is not a keeper for another build you run.").join("\n"):"- None flagged. Anything not listed above: keep until checked.");
+ lines.push("");
+ lines.push("SHD / mods: check the SHD screen in the submission — max SHD Watch bonuses assumed in build math (+10% CHC / +20% CHD). Keep mods that hit the target stats above (CHC 6 / CHD 12 / PfE 13 / Skill Haste 12); deconstruct duplicate low mods.");
+ $("#admin-result").value=lines.join("\n");
+ const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
+};
+window.adminSave=async function(){
+ const r=adminRow();if(!r||!sb)return;
+ const status=$("#admin-status").value,result=$("#admin-result").value,observed=$("#admin-observed").value;
+ const msg=$("#admin-save-msg");msg.textContent="Saving…";
+ const {error}=await sb.from("inventory_reviews").update({
+  status,result,observed_items:observed,reviewed_by:authUser.email,
+  reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",r.id);
+ if(error){msg.textContent="Save failed: "+error.message;return}
+ Object.assign(r,{status,result,observed_items:observed});
+ adminMsg="Saved ✓ Result is now on "+(r.user_email||"the player")+"'s profile (Inventory tab → Your submissions).";
+ drawAdminList();msg.textContent=adminMsg;
+};
+window.adminDelete=async function(){
+ const r=adminRow();if(!r||!sb)return;
+ if(!confirm("Delete this submission?"))return;
+ const {error}=await sb.from("inventory_reviews").delete().eq("id",r.id);
+ if(error){adminMsg="Delete failed: "+error.message;renderAdmin();return}
+ adminRows=adminRows.filter(x=>x.id!==r.id);adminSel=null;adminMsg="Submission deleted.";renderAdmin();
+};
 
 applyLang();tickCountdowns();setInterval(tickCountdowns,1000);renderChips();renderCompareTray();renderMeta();initAuth();
 if(location.hash.length>1){const raw=location.hash.slice(1);
