@@ -1884,35 +1884,100 @@ function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
  }
  let targets=rvStatEntries(stats.filter(x=>/target/i.test(x.label||"")).map(x=>x.text));
  if(goesBuild&&slot){
-  const line=String(goesBuild.targets||"").split("\n").map(v=>v.trim())
-   .find(v=>new RegExp("^"+slot+":","i").test(v));
-  const fromTargets=line?splitTop(line.replace(new RegExp("^"+slot+":\\s*","i"),""),","):[];
+  /* Every target line for the slot (core, minor and mod are often
+     separate "Mask: ..." lines) — taking only the first line lost
+     the minor the piece should be recalibrated to. */
+  const fromTargets=String(goesBuild.targets||"").split("\n").map(v=>v.trim())
+   .filter(v=>new RegExp("^"+slot+":","i").test(v))
+   .flatMap(v=>splitTop(v.replace(new RegExp("^"+slot+":\\s*","i"),""),","));
   const gearAttrs=splitTop((slotParts(goesBuild.gear)[slot]||{}).attrs||"",",");
   const seen=new Set(targets.map(t=>t.name));
   rvStatEntries([...gearAttrs,...fromTargets]).forEach(t=>{if(!seen.has(t.name)){seen.add(t.name);targets.push(t)}});
  }
  let from=null,to=null,toText="";
+ const text=(extraLines||[]).join("\n");
+ /* A known stat named anywhere inside a phrase ("Headshot Damage
+    (Prototype target +15.0%)", "Critical Hit Damage/Headshot
+    Damage", "its Weapon Handling minor") still counts. */
+ const knownIn=phrase=>{
+  const q=" "+reviewStatName(String(phrase||"").replace(/\([^)]*\)/g,""))+" ";
+  const hit=[...RV_KNOWN_STATS].sort((x,y)=>y.length-x.length)
+   .find(n=>q.includes(" "+n+" ")||q.includes(" "+n+"/")||q.includes("/"+n+" "));
+  if(hit)return hit;
+  const ab=String(phrase||"").match(/\b(CHC|CHD|HSD|DTTOOC|DTA|DTH|HazPro|PfE)\b/);
+  return ab?reviewStatName(ab[1]):"";
+ };
+ const entryFor=(phrase,pool)=>{
+  const found=rvFindStat(pool,phrase);if(found)return found;
+  const name=knownIn(phrase);
+  if(!name||!rvIsKnownStat(name))return null;
+  const inPool=pool.find(e=>e.name===name);if(inPool)return inPool;
+  return {name,text:plainStatText(phrase.trim()),
+   val:(String(phrase).match(/[+-]?[\d,.]+\s*%/)||[""])[0].replace(/\s+/g,"")};
+ };
  const explicit=String(changeLine||"").replace(/^Change:\s*/i,"").trim();
  if(explicit){
   const m=explicit.match(/^(.+?)\s*(?:→|->| to )\s*(.+)$/i);
-  if(m){from=rvFindStat(actual,m[1])||{name:reviewStatName(m[1]),text:plainStatText(m[1].trim()),val:(m[1].match(/[+-]?[\d,.]+\s*%/)||[""])[0]};
-        to=rvFindStat(targets,m[2])||{name:reviewStatName(m[2]),text:plainStatText(m[2].trim()),val:(m[2].match(/[+-]?[\d,.]+\s*%/)||[""])[0]}}
+  if(m){from=entryFor(m[1],actual);to=entryFor(m[2],targets)}
  }
- const text=(extraLines||[]).join("\n");
  if(!from||!to){
+  /* Mask #1 case: "Recalibrate Skill Haste → Headshot Damage
+     (Prototype target +15.0%)" — the parenthetical stopped the old
+     pattern matching at all, so the card said change Skill Haste
+     with no correct stat in green. Stop before "(" and read the
+     target value out of the parenthetical. */
+  const stop=String.raw`(?=\s*\(|[.,;)]|$|\s+and\s|\s+for\s|\s+—|\s+–)`;
+  const stat=String.raw`([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)`;
   const pats=[
-   /(?:recalibrate|change|swap)\s+(?:the\s+)?([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s*(?:→|->)\s*([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$|\s+and\s|\s+for\s)/i,
-   /(?:recalibrate|change|swap)\s+(?:the\s+)?([A-Za-z][A-Za-z /-]*?)\s+to\s+([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$|\s+and\s|\s+for\s)/i,
-   /([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s+(?:minor\s+)?instead of\s+([A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$)/i,
-   /look for\s+(?:a\s+)?([A-Za-z][A-Za-z /-]*?)\s+minor\s+instead of\s+([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$)/i];
+   new RegExp(String.raw`(?:recalibrate|change|swap)(?:d)?\s+(?:the\s+|its\s+)?`+stat+String.raw`\s*(?:→|->)\s*`+stat+stop,"i"),
+   new RegExp(String.raw`(?:recalibrate|change|swap)(?:d)?\s+(?:the\s+|its\s+)?`+stat+String.raw`\s+(?:minor\s+)?to\s+`+stat+stop,"i"),
+   new RegExp(stat+String.raw`\s+(?:minor\s+)?instead of\s+`+stat+stop,"i"),
+   new RegExp(String.raw`look for\s+(?:a\s+)?`+stat+String.raw`\s+minor\s+instead of\s+`+stat+stop,"i"),
+   /* "Recalibrate Critical Hit Chance toward +6.0%" — same stat,
+      rolled low: optimize it to that value. */
+   new RegExp(String.raw`(?:recalibrate|change|swap)(?:d)?\s+(?:the\s+|its\s+)?`+stat+String.raw`\s+(?:minor\s+)?toward\s+([+-][\d,.]+\s*%)`,"i"),
+   /* "recalibrate Skill Damage toward Status Effects" */
+   new RegExp(String.raw`(?:recalibrate|change|swap)(?:d)?\s+(?:the\s+|its\s+)?`+stat+String.raw`\s+(?:minor\s+)?toward\s+`+stat+stop,"i"),
+   /* "Recalibrate one minor (Headshot Damage or Weapon Handling)
+      toward Skill Damage/Skill Haste" */
+   new RegExp(String.raw`(?:recalibrate|change|swap)(?:d)?\s+one\s+(?:minor|attribute)\s*\(`+stat+String.raw`(?:\s+or\s+[^)]*)?\)\s+toward\s+`+stat+stop,"i"),
+   /* Bare arrow with no verb: "One recalibration makes it usable:
+      Critical Hit Chance → +12% Weapon Handling". Talent arrows
+      (Vigilance → Creeping Death) name no known stat and are
+      skipped by entryFor; every arrow in the text is tried. */
+   new RegExp(stat+String.raw`\s*(?:→|->)\s*`+stat+stop,"gi")];
   for(let i=0;i<pats.length;i++){
-   const m=text.match(pats[i]);if(!m)continue;
-   const a=i===3?m[2]:m[1],b=i===3?m[1]:m[2];
-   if(/stat marked/i.test(a))continue;
-   from=from||rvFindStat(actual,a);
-   const bName=reviewStatName(b)==="handling"?"weapon handling":reviewStatName(b);
-   to=to||rvFindStat(targets,b)||(rvIsKnownStat(bName)?{name:bName,text:plainStatText(b.trim()),val:(b.match(/[+-]?[\d,.]+\s*%/)||[""])[0]}:null);
+   const matches=i===7?[...text.matchAll(pats[i])]:[text.match(pats[i])].filter(Boolean);
+   for(const m of matches){
+    let a=i===3?m[2]:m[1],b=i===3?m[1]:m[2];
+    if(/stat marked/i.test(a))continue;
+    if(i===4)b=a+" "+m[2]; /* toward a value: same stat, higher roll */
+    const f=entryFor(a,actual)||(/\bcore\b/i.test(a)
+     ?actual.find(e=>/weapon damage|armor|skill tier/.test(e.name))||null:null);
+    const t=entryFor(b,targets);
+    if(i===7&&(!f||!t||f.name===t.name&&!/\d/.test(b)))continue;
+    from=from||f;to=to||t;
+    /* "(Prototype target +15.0%)" right after the correct stat. */
+    if(to&&!to.val){
+     const tail=text.slice(m.index+m[0].length).match(/^\s*\([^)]*?([+-][\d,.]+\s*%)/);
+     if(tail)to={...to,val:tail[1].replace(/\s+/g,"")};
+    }
+    if(from&&to)break;
+   }
    if(from&&to)break;
+  }
+ }
+ if(!to){
+  /* "recalibrate to Headshot Damage", "recalibrated → CHC" — the
+     correct stat is named even when the stat coming off is not. */
+  const stop=String.raw`(?=\s*\(|[.,;)]|$|\s+and\s|\s+for\s|\s+—|\s+–)`;
+  const m=text.match(new RegExp(String.raw`(?:recalibrate|change|swap)(?:d)?\s+(?:one\s+(?:attribute|minor)\s+)?(?:to|→|->)\s+([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)`+stop,"i"));
+  if(m&&!/^(the|a|an|one|right|same)\b/i.test(m[1].trim())){
+   to=entryFor(m[1],targets);
+   if(to&&!to.val){
+    const tail=text.slice(m.index+m[0].length).match(/^\s*\([^)]*?([+-][\d,.]+\s*%)/);
+    if(tail)to={...to,val:tail[1].replace(/\s+/g,"")};
+   }
   }
  }
  if(!from){const m=text.match(/([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s+(?:minor\s+)?is off-target/i);if(m)from=rvFindStat(actual,m[1])}
@@ -1957,11 +2022,13 @@ function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
   }}
  if(from&&!to){
   const proto=/prototype/i.test(rarity||"");
-  const crit=[["critical hit damage",proto?"+18%":"+12%"],["critical hit chance",proto?"+9%":"+6%"]]
+  const crit=[["critical hit damage",proto?"+18%":"+12%"],["critical hit chance",proto?"+9%":"+6%"],
+   ["headshot damage",proto?"+15%":"+10%"]]
    .filter(([n])=>!actualNames.has(n));
   if(crit.length){to={name:crit[0][0],val:crit[0][1]};toText=rvStatLabel(to.name)+" ("+to.val+" max)";
    if(crit[1])altText=" — or "+rvStatToHTML(rvStatLabel(crit[1][0])+" ("+crit[1][1]+" max)")+" if your build needs it"}
  }
+ if(from&&to&&from.name===to.name)sameStat=true; /* low roll of the right stat */
  if(from&&to){
   const fromText=rvStatLabel(from.name)+(from.val?" ("+from.val+")":"");
   if(!toText)toText=rvStatLabel(to.name)+(to.val?" ("+to.val+")":"");
@@ -1971,11 +2038,46 @@ function rvModifyChange(stats,extraLines,goesBuild,slot,rarity,changeLine){
  }
  if(to)return {html:"Change "+rvStatFromHTML("the minor on this piece (not shown in the video)")+
    " to "+rvStatToHTML(rvStatLabel(to.name)+(to.val?" ("+to.val+" max)":"")),fromKeys:[]};
+ /* No stat swap is stated or targeted: the modify reason is the
+    talent, the empty mod slot, expertise, or a roll under max.
+    Name that exact thing — red what is there now, green what it
+    should be — never "change X to the target stat below". */
+ const augLevel=text.match(/augment\s+level\s+(\d+)\s*(?:→|->)\s*(?:level\s+)?(\d+)/i);
+ if(augLevel)return {html:"Level augment "+rvStatFromHTML("Level "+augLevel[1])+" to "+rvStatToHTML("Level "+augLevel[2]),fromKeys:[]};
+ const talentSwap=text.match(/(?:recalibrat\w*|swap\w*)[^.;]{0,80}?(?:talent\s+)?([A-Z][A-Za-z'’ -]{2,30}?)\s*(?:→|->)\s*([A-Z][A-Za-z'’ -]{2,30}?)(?=[.,;)]|$|\s+and\s|\s+gives\s|\s+also\s|\s+for\s)/);
+ if(talentSwap&&!knownIn(talentSwap[1])&&!knownIn(talentSwap[2])
+  &&!/^(the|a|an|one|it|this|that)\b/i.test(talentSwap[1].trim()))
+  return {html:"Swap talent "+rvStatFromHTML(talentSwap[1].trim())+" to "+rvStatToHTML(talentSwap[2].trim()),fromKeys:[]};
+ const slotMod=text.match(/slot\s+(?:a\s+|an\s+|the\s+)?([+-]?[\d,.]+\s*%\s*)?([A-Za-z][A-Za-z /-]*?)\s+mod\b/i);
+ if(slotMod&&knownIn(slotMod[2])){
+  const name=knownIn(slotMod[2]);
+  const modMax={"critical hit chance":"+6%","critical hit damage":"+12%","headshot damage":"+10%",
+   "skill haste":"+12%","repair skills":"+20%","incoming repairs":"+20%","protection from elites":"+13%"};
+  const val=(slotMod[1]||"").replace(/\s+/g,"")||modMax[name]||"";
+  return {html:"Slot a "+rvStatToHTML(rvStatLabel(name)+(val?" ("+val+")":"")+" mod"),fromKeys:[]};
+ }
+ if(/raise\s+(?:proficiency\/)?expertise|expertise\s+(?:is\s+)?(?:low|not raised|\d+\s*→\s*30)/i.test(text))
+  return {html:"Raise "+rvStatFromHTML("Expertise")+" to "+rvStatToHTML("Expertise 30"),fromKeys:[]};
+ const proto=/prototype/i.test(rarity||"");
+ const maxes={"weapon damage":proto?22.5:15,"critical hit chance":proto?9:6,
+  "critical hit damage":proto?18:12,"headshot damage":proto?15:10,
+  "weapon handling":proto?12:8,"hazard protection":proto?15:10,
+  "status effects":proto?15:10,"skill damage":proto?15:10,
+  "skill haste":proto?15:12,"repair skills":proto?30:20,
+  "incoming repairs":20,"explosive resistance":proto?15:10,
+  "damage to targets out of cover":proto?15:10,"damage to armor":proto?9:6,
+  "health damage":proto?31.5:21};
+ const low=actual.filter(a=>maxes[a.name]&&a.val&&parseFloat(a.val)<maxes[a.name]-0.001)
+  .sort((x,y)=>(parseFloat(x.val)/maxes[x.name])-(parseFloat(y.val)/maxes[y.name]))[0];
+ if(low)return {html:"Optimize "+rvStatFromHTML(rvStatLabel(low.name)+" ("+low.val+")")+
+   " to "+rvStatToHTML(rvStatLabel(low.name)+" (+"+maxes[low.name]+"% max)"),
+   fromKeys:[rvStatKey(low.name,low.val),low.name+"|"]};
  const anyFrom=[...actual].reverse().find(a=>!/weapon damage|armor|skill tier/.test(a.name));
- if(anyFrom)return {html:"Change "+rvStatFromHTML(rvStatLabel(anyFrom.name)+(anyFrom.val?" ("+anyFrom.val+")":""))+
-   " to "+rvStatToHTML("the target stat below"),fromKeys:[rvStatKey(anyFrom.name,anyFrom.val),anyFrom.name+"|"]};
+ if(anyFrom)return {html:"Optimize "+rvStatFromHTML(rvStatLabel(anyFrom.name)+(anyFrom.val?" ("+anyFrom.val+")":""))+
+   " to "+rvStatToHTML(rvStatLabel(anyFrom.name)+" (max roll)"),
+   fromKeys:[rvStatKey(anyFrom.name,anyFrom.val),anyFrom.name+"|"]};
  return {html:"Change "+rvStatFromHTML("the minor on this piece (not shown in the video)")+
-   " to "+rvStatToHTML("the target stat below"),fromKeys:[]};
+   " to "+rvStatToHTML("the correct stat for its build"),fromKeys:[]};
 }
 
 /* Exotics: exact stats it should have, so the player knows what to
