@@ -265,6 +265,57 @@ details.expand .body{white-space:normal;margin-top:16px;line-height:1.6}
 .tierpick .chip{cursor:pointer;font:inherit;min-width:52px;text-align:center;font-weight:900}
 #view-tools .formgrid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 @media(max-width:700px){.slottab{flex-basis:calc(33.333% - 8px);min-width:0;padding:9px 10px}.slottab span{font-size:13px}.slotpanel{padding:14px 12px}.pickresults{max-height:224px}#view-tools .formgrid{grid-template-columns:1fr 1fr;gap:10px}#view-tools .formgrid label{font-size:13px}}
+/* Roll Appraiser */
+.apresult{display:flex;gap:18px;align-items:flex-start;background:var(--panel2);border:2px solid var(--line);border-radius:6px 18px 6px 18px;padding:20px}
+.apresult.ap-keep,.apcard.ap-keep{border-color:#3ecf7a}.apresult.ap-modify,.apcard.ap-modify{border-color:#e8c832}.apresult.ap-trash,.apcard.ap-trash{border-color:#e5484d}
+.apgrade{font-size:64px;font-weight:900;line-height:1;color:var(--accent2);background:var(--panel);border:2px solid var(--accent);border-radius:6px 16px 6px 16px;padding:16px 18px;min-width:104px;text-align:center}
+.aphead{flex:1;min-width:0}.aphead h3{margin:0 0 4px;font-size:24px}
+.apverdict{display:inline-block;font-weight:900;letter-spacing:.06em;border-radius:999px;padding:4px 12px;margin-right:8px;color:#14100c}
+.apv-keep{background:#3ecf7a}.apv-modify{background:#e8c832}.apv-trash{background:#e5484d;color:#fff}
+.apbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin-top:16px}
+.apbar{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.apbarlab{display:flex;justify-content:space-between;gap:10px}.apbarlab span{color:var(--accent2);font-weight:800}
+.aptrack{height:10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0}
+.aptrack i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.apgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.apcard{background:var(--panel2);border:2px solid var(--line);border-radius:6px 16px 6px 16px;padding:16px}
+.apcardtop{display:flex;gap:10px;align-items:center}.apcardtop b{flex:1;min-width:0}
+.apminigrade{font-size:24px;font-weight:900;color:var(--accent2);border:1.5px solid var(--accent);border-radius:4px 10px 4px 10px;padding:2px 10px}
+@media(max-width:700px){.apresult{flex-direction:column}.apgrade{font-size:48px;min-width:88px}}
+/* Stash cleaner columns */
+.cleancols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.cleancol{background:var(--panel2);border:2px solid var(--line);border-radius:6px 16px 6px 16px;padding:16px;min-width:0}
+.cleancol-keep{border-color:#2ee66b}.cleancol-modify{border-color:#ffd21f}.cleancol-delete{border-color:#ff3b30}
+.cleancol h5{margin:0 0 4px;font-size:19px}
+.cleangroup{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.cleangrouphead{display:flex;gap:12px;align-items:flex-start}.cleangrouphead b{font-size:17px}
+.cleancopy{border-left:4px solid var(--line);padding:10px 0 10px 12px;margin-top:12px}
+.cleancopy.verdict-keep{border-left-color:#2ee66b}.cleancopy.verdict-modify{border-left-color:#ffd21f}.cleancopy.verdict-delete{border-left-color:#ff3b30}
+.cleancopytop{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.cleanstar{color:var(--accent2);font-weight:800}.stars{color:var(--accent2);letter-spacing:2px}
+.cleanbar{margin:8px 0}.cleanbar span{display:block;font-size:14px}.cleanbar small{color:var(--muted)}
+.cleanbar .aptrack{margin:4px 0 2px}
+@media(max-width:900px){.cleancols{grid-template-columns:1fr}}
+/* Division 2 SHD theme — Roll Appraiser + Stash Cleaner */
+#appraiser-wrap h2,.reviewsection.cleaner h4{letter-spacing:.04em;text-transform:uppercase}
+#appraiser-wrap .panel,.reviewsection.cleaner{position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(255,122,26,.10),var(--panel) 55%);border-top:3px solid var(--accent);border-radius:6px 18px 6px 18px;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+#appraiser-wrap .panel::before,.reviewsection.cleaner::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;background:repeating-linear-gradient(115deg,transparent 0 14px,rgba(255,122,26,.045) 14px 15px)}
+#appraiser-wrap .panel>* ,.reviewsection.cleaner>*{position:relative}
+.apresult{background:linear-gradient(150deg,#101826,var(--panel2) 70%);border-radius:6px 20px 6px 20px;box-shadow:0 16px 36px rgba(0,0,0,.28)}
+html[data-theme=light] .apresult{background:linear-gradient(150deg,#fff7ec,var(--panel2) 75%)}
+.apgrade{background:linear-gradient(160deg,rgba(255,122,26,.28),var(--panel));box-shadow:0 0 0 1px rgba(255,122,26,.35),0 0 26px rgba(255,122,26,.28);text-shadow:0 2px 14px rgba(255,122,26,.45)}
+.apbar,.cleangroup{background:linear-gradient(160deg,var(--panel2),var(--panel) 75%);border-top:2px solid rgba(255,122,26,.55);border-radius:6px 14px 6px 14px}
+.aptrack{background:rgba(0,0,0,.28);border-color:rgba(255,122,26,.35)}
+.aptrack i{background:linear-gradient(90deg,#ff7a1a,#ffb066,#ffd21f);box-shadow:0 0 10px rgba(255,122,26,.55)}
+.cleancol{border-radius:6px 18px 6px 18px;box-shadow:0 12px 26px rgba(0,0,0,.16)}
+.cleancol h5{letter-spacing:.05em;text-transform:uppercase}
+.cleancol-keep{background:linear-gradient(170deg,rgba(46,230,107,.12),var(--panel2) 55%)}
+.cleancol-modify{background:linear-gradient(170deg,rgba(255,210,31,.12),var(--panel2) 55%)}
+.cleancol-delete{background:linear-gradient(170deg,rgba(255,59,48,.12),var(--panel2) 55%)}
+.apminigrade{background:linear-gradient(160deg,rgba(255,122,26,.22),var(--panel));box-shadow:0 0 14px rgba(255,122,26,.22)}
+.stars{color:#ffb066;text-shadow:0 0 8px rgba(255,122,26,.45)}
+.cleanstar{background:rgba(255,122,26,.16);border:1px solid rgba(255,122,26,.55);border-radius:999px;padding:3px 10px}
+#appraiser-wrap .chip[aria-pressed=true]{border-color:var(--accent);background:linear-gradient(160deg,rgba(255,122,26,.24),var(--panel2));box-shadow:0 0 0 1px rgba(255,122,26,.4)}
 </style>
 </head>
 <body>
@@ -300,7 +351,7 @@ details.expand .body{white-space:normal;margin-top:16px;line-height:1.6}
 <section id="view-escalation" class="hidden"></section>
 <section id="view-finder" class="hidden"></section>
 <section id="view-inventory" class="hidden"></section>
-<section id="view-tools" class="hidden"><div id="builder-wrap"></div><div id="tierlist-wrap"></div></section>
+<section id="view-tools" class="hidden"><div id="appraiser-wrap"></div><div id="builder-wrap"></div><div id="tierlist-wrap"></div></section>
 <section id="view-admin" class="hidden"></section>
 </main>
 <dialog id="auth-dialog"></dialog><dialog id="detail"></dialog><dialog id="compare-dialog"></dialog><div id="compare-tray" aria-live="polite"></div>
@@ -662,6 +713,202 @@ window.tierRemove=function(t,slug){myTier[t]=myTier[t].filter(x=>x!==slug);local
 window.tierClear=function(){myTier={S:[],A:[],B:[],C:[],D:[]};localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
 window.tierShare=function(){const url=location.origin+location.pathname+"#tier="+b64e(myTier);history.replaceState(null,"","#tier="+b64e(myTier));
  navigator.clipboard&&navigator.clipboard.writeText(url);alert("Tier list link copied — anyone opening it sees your list.")};
+/* ---- Roll Appraiser: Division 2 only ----
+   Inspired by the idea of grading a roll S+ to F, but scored only on
+   Division 2 facts from this site: how many of the 95 verified builds equip
+   the piece, whether its core/minor attributes match those builds' exact
+   target stats, how close each roll is to max, and its talent. No other
+   game's stats or popularity data. One recalibration is priced in:
+   a piece one fix away from great grades as Modify (yellow), not Trash. */
+const AP_ATTRS=["Weapon Damage","Armor","Skill Tier","Critical Hit Chance","Critical Hit Damage","Headshot Damage","Hazard Protection","Protection from Elites","Skill Damage","Skill Haste","Repair Skills","Status Effects","Armor Regen","Incoming Repairs","Explosive Resistance","Weapon Handling","Damage to Targets Out of Cover","Damage to Armor","Damage to Health","Armor on Kill","Reload Speed","Stability","Accuracy","Optimal Range","Magazine Size","Health","Shield Health","Pulse Haste","Disrupt Resistance","Burn Resistance","Bleed Resistance","Blind/Deaf Resistance","Ensnare Resistance","Shock Resistance"];
+const AP_ALIAS={"Critical Hit Chance":["chc","critical hit chance"],"Critical Hit Damage":["chd","critical hit damage"],"Headshot Damage":["hsd","headshot"],"Hazard Protection":["hazard protection","hazpro"],"Protection from Elites":["protection from elites","pfe"],"Damage to Targets Out of Cover":["dttooc","out of cover"],"Weapon Damage":["weapon damage"],"Armor":["armor"],"Skill Tier":["skill tier"],"Skill Damage":["skill damage"],"Skill Haste":["skill haste"],"Repair Skills":["repair"],"Status Effects":["status"],"Armor Regen":["armor regen"],"Incoming Repairs":["incoming repairs"],"Explosive Resistance":["explosive resistance"],"Weapon Handling":["weapon handling","handling"],"Damage to Armor":["damage to armor","dta"],"Damage to Health":["damage to health","dth"],"Armor on Kill":["armor on kill"],"Reload Speed":["reload"],"Stability":["stability"],"Accuracy":["accuracy"],"Optimal Range":["optimal range"],"Magazine Size":["magazine"],"Health":["health"],"Shield Health":["shield"]};
+let apType="All",apItem=null,apSaved=store("d2-appraisals",[]);
+function apCatalog(){return (typeof INVENTORY_ITEMS!=="undefined"?INVENTORY_ITEMS:[]).slice()}
+function apBuildsFor(item){return DATA.builds.filter(b=>item.builds.has(b.slug)).sort((a,b)=>(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank)}
+function apTargetLines(item,builds){
+ const out=[];
+ builds.forEach(b=>{String(b.targets||"").split("\n").forEach(line=>{
+  const m=line.match(/^([^:]+):\s*(.+)$/);if(!m)return;
+  if(item.group!=="Weapons"&&m[1].trim()!==item.group)return;
+  if(item.group==="Weapons")return;
+  out.push(m[2].replace(/\s*\(mod\)\s*$/i,"").trim())})});
+ return out}
+function apAttrFit(attr,item,builds){
+ if(!attr||attr==="None")return null;
+ const keys=AP_ALIAS[attr]||[attr.toLowerCase()];
+ if(item.group==="Weapons"){
+  const hits=builds.filter(b=>keys.some(k=>norm(b.weapons).includes(norm(k)))).length;
+  return builds.length?Math.min(1,hits/Math.max(1,builds.length)+0.35):0.3}
+ const lines=apTargetLines(item,builds);
+ if(!lines.length)return 0.4;
+ const hits=lines.filter(l=>keys.some(k=>norm(l).includes(norm(k)))).length;
+ /* A target stat repeated across builds is the wanted roll; scale so the
+    most-wanted attribute for this slot scores near full. */
+ return Math.min(1,hits/Math.max(2,builds.length*0.55))}
+function apGrade(score){
+ if(score>=95)return"S+";if(score>=90)return"S";if(score>=86)return"S-";
+ if(score>=82)return"A+";if(score>=78)return"A";if(score>=74)return"A-";
+ if(score>=70)return"B+";if(score>=66)return"B";if(score>=62)return"B-";
+ if(score>=58)return"C+";if(score>=54)return"C";if(score>=50)return"C-";
+ if(score>=46)return"D+";if(score>=42)return"D";if(score>=38)return"D-";
+ return"F"}
+function apRarityGuess(item){
+ const label=item.label;
+ if(DATA.builds.some(b=>String(b.exotic||"").split("\n").some(x=>norm(x)===norm(label))))return"Exotic";
+ if(typeof BB_NAMED!=="undefined"&&Object.values(BB_NAMED).flat().some(([p])=>norm(p)===norm(label)))return"Named";
+ if(typeof BB_GEAR_SETS!=="undefined"&&BB_GEAR_SETS.has(label))return"Gear Set";
+ return item.group==="Weapons"?"High-End":"Brand / High-End"}
+function apScore(){
+ if(!apItem)return null;
+ const builds=apBuildsFor(apItem),count=apItem.count,total=DATA.builds.length;
+ const demand=8+27*Math.sqrt(Math.min(1,count/20));
+ const rows=[["Core",$("#ap-core").value,+$("#ap-core-roll").value||0],
+             ["Minor 1",$("#ap-m1").value,+$("#ap-m1-roll").value||0],
+             ["Minor 2",$("#ap-m2").value,+$("#ap-m2-roll").value||0]]
+   .filter(r=>r[1]&&r[1]!=="None");
+ const fits=rows.map(r=>apAttrFit(r[1],apItem,builds));
+ const fitScore=fits.length?20*(fits.reduce((a,b)=>a+b,0)/fits.length):10;
+ const weights=[0.4,0.3,0.3].slice(0,rows.length),wSum=weights.reduce((a,b)=>a+b,0)||1;
+ const quality=35*rows.reduce((a,r,i)=>a+weights[i]*Math.min(100,Math.max(0,r[2]))/100,0)/wSum;
+ const talent=($("#ap-talent").value||"").trim();
+ const rarity=$("#ap-rarity").value,proto=$("#ap-proto").checked;
+ let talentScore,talentNote;
+ if(rarity==="Exotic"){talentScore=10;talentNote="Exotic talent is fixed — nothing to roll."}
+ else if(!talent){talentScore=(apItem.group==="Chest"||apItem.group==="Backpack"||apItem.group==="Weapons")?3:8;
+  talentNote=(apItem.group==="Chest"||apItem.group==="Backpack"||apItem.group==="Weapons")?"No talent entered — chest, backpack and weapon talents matter, add it for a true grade.":"This slot has no talent to grade."}
+ else if(builds.some(b=>norm(b.talents+" "+b.weapons).includes(norm(talent)))){talentScore=10;talentNote="Talent is used by builds equipping this piece."}
+ else if(DATA.builds.some(b=>norm(b.talents+" "+b.weapons).includes(norm(talent)))){talentScore=6;talentNote="Talent is used in the library, just not on this piece in our builds."}
+ else{talentScore=2;talentNote="Talent does not appear in the 95 builds."}
+ let score=Math.round(Math.min(100,demand+fitScore+quality+talentScore+(proto&&rarity!=="Exotic"?2:0)));
+ /* Recalibration potential: fix the single worst attribute (fit + roll). */
+ let potential=score,fix=null;
+ rows.forEach((r,i)=>{
+  const gain=(20/rows.length)*(1-fits[i])+(35*weights[i]/wSum)*(1-Math.min(100,r[2])/100);
+  if(score+gain>potential){potential=Math.round(Math.min(100,score+gain));
+   fix=`Recalibrate ${r[0].toLowerCase()} (${r[1]}) to a target stat at max roll`}});
+ if(talentScore<=3&&rarity!=="Exotic"&&score+(10-talentScore)>potential){
+  potential=Math.round(Math.min(100,score+(10-talentScore)));fix="Recalibrate the talent to one the builds below use"}
+ const verdict=score>=74?["KEEP","keep"]:potential>=70&&potential>score+4?["MODIFY","modify"]:score>=58?["KEEP — niche","keep"]:["TRASH","trash"];
+ const targets={};apTargetLines(apItem,builds).forEach(l=>targets[l]=(targets[l]||0)+1);
+ const ideal=Object.entries(targets).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ const popularity=rows.map(r=>{const keys=AP_ALIAS[r[1]]||[r[1].toLowerCase()];
+  const hits=builds.filter(b=>keys.some(k=>norm(b.targets+" "+b.weapons).includes(norm(k)))).length;
+  return builds.length?Math.round(hits/builds.length*100):0});
+ const modeScore=pvp=>{const sub=apModeBuilds(builds,pvp);
+  if(!sub.length)return 0;
+  return Math.round(Math.min(100,(8+27*Math.sqrt(Math.min(1,sub.length/20)))+fitScore+quality+talentScore))};
+ return{item:apItem,builds,count,total,demand,fitScore,quality,talentScore,talentNote,popularity,
+  pve:modeScore(false),pvp:modeScore(true),
+  rows,fits,score,potential,fix,verdict,grade:apGrade(score),potentialGrade:apGrade(potential),
+  ideal,rarity,proto,talent}}
+function apBar(label,pts,max,note){
+ const pct=Math.max(0,Math.min(100,pts/max*100));
+ return `<div class="apbar"><div class="apbarlab"><b>${label}</b><span>${pts.toFixed(1)} / ${max}</span></div>
+ <div class="aptrack"><i style="width:${pct}%"></i></div><p class="meta">${esc(note)}</p></div>`}
+function renderApResult(){
+ const box=$("#ap-out");if(!box)return;
+ const r=apScore();
+ if(!r){box.innerHTML='<p class="meta">Search and tap a weapon or armor piece above, enter its rolls, and the grade appears here.</p>';return}
+ const v=r.verdict[1];
+ box.innerHTML=`<div class="apresult ap-${v}">
+  <div class="apgrade" aria-label="Grade ${r.grade}">${r.grade}</div>
+  <div class="aphead"><h3>${esc(r.item.label)}</h3>
+  <p class="meta">${esc(r.item.group)} · ${esc(r.rarity)}${r.proto?" · Prototype":""}${r.talent?" · Talent: "+esc(r.talent):""}</p>
+  <p><span class="apverdict apv-${v}">${r.verdict[0]}</span>
+  <b>${r.score}/100</b>${r.potential>r.score?` · one recalibration → <b>${r.potentialGrade} (${r.potential}/100)</b>`:""}</p>
+  <p class="meta">Equipped in <b>${r.count} of ${r.total} builds (${Math.round(r.count/r.total*100)}%)</b> on this site.
+  ${r.fix&&v!=="keep"?esc(r.fix)+".":""} ${esc(r.talentNote)}</p></div></div>
+  <div class="apbars">
+  ${apBar("Build demand",r.demand,35,`How many verified builds equip it — Division 2's version of popularity, from our ${r.total} builds, not player tracking.`)}
+  ${apBar("Attribute fit",r.fitScore,20,r.rows.map((x,i)=>`${x[0]} ${x[1]}: ${Math.round(r.fits[i]*100)}% wanted`).join(" · "))}
+  ${apBar("Roll quality",r.quality,35,r.rows.map(x=>`${x[0]} ${x[1]} at ${x[2]}% of max`).join(" · "))}
+  ${apBar("Talent",r.talentScore,10,r.talentNote)}
+  </div>
+  <p class="meta" style="margin-top:14px">PvE <span class="stars">${apStars(r.pve)}</span> <b>${r.pve}%</b>
+   · PvP <span class="stars">${apStars(r.pvp)}</span> <b>${r.pvp}%</b></p>
+  <div class="apbars">${r.rows.map((x,i)=>`<div class="apbar"><div class="apbarlab"><b>${esc(x[0])}: ${esc(x[1])}</b><span>${x[2]}% of max</span></div>
+   <div class="aptrack"><i style="width:${Math.min(100,x[2])}%"></i></div>
+   <p class="meta">Stat roll bar above · popularity: wanted by <b>${r.popularity[i]}%</b> of builds equipping this piece</p>
+   <div class="aptrack"><i style="width:${r.popularity[i]}%"></i></div></div>`).join("")}</div>
+  ${r.ideal.length?`<p class="meta" style="margin-top:14px"><b>Target stats builds want on this slot:</b></p>
+   <div class="chips">${r.ideal.map(([s,n])=>`<span class="chip">${esc(s)} · ${n}×</span>`).join("")}</div>`:""}
+  <p class="meta" style="margin-top:14px"><b>Goes to build:</b></p>
+  <div class="chips">${r.builds.slice(0,5).map(b=>`<button type="button" class="chip" onclick="openBuild('${b.slug}')">${esc(b.name)} (${b.tier})</button>`).join("")||'<span class="meta">No build in the library equips it.</span>'}</div>
+  <button class="btn" onclick="apSave()">Save this appraisal</button>
+  <p class="meta">Grades: S+ 95 · S 90 · A 78 · B 66 · C 54 · D 42 · F below. Green keep · yellow modify (one recalibration) · red trash. A low grade can still be right for a build outside this library — check the target stats before you deconstruct.</p>`}
+window.apSave=function(){
+ const r=apScore();if(!r)return;
+ apSaved.unshift({id:Date.now(),label:r.item.label,group:r.item.group,grade:r.grade,score:r.score,
+  verdict:r.verdict[0],rarity:r.rarity,proto:r.proto,talent:r.talent,
+  rows:r.rows.map(x=>`${x[1]} ${x[2]}%`).join(" · "),count:r.count});
+ try{localStorage.setItem("d2-appraisals",JSON.stringify(apSaved))}catch(e){}
+ renderApSaved()};
+window.apDelete=function(id){apSaved=apSaved.filter(x=>x.id!==id);
+ try{localStorage.setItem("d2-appraisals",JSON.stringify(apSaved))}catch(e){}renderApSaved()};
+window.apClear=function(){apSaved=[];try{localStorage.removeItem("d2-appraisals")}catch(e){}renderApSaved()};
+function renderApSaved(){
+ const box=$("#ap-saved");if(!box)return;
+ if(!apSaved.length){box.innerHTML='<p class="meta">No saved appraisals yet. Grade a piece and tap “Save this appraisal” — duplicates each get their own card, best grade first, so you can see which copy to trash.</p>';return}
+ const sorted=apSaved.slice().sort((a,b)=>b.score-a.score);
+ box.innerHTML=`<div class="apgrid">${sorted.map(x=>`<div class="apcard ap-${x.verdict.startsWith("KEEP")?"keep":x.verdict==="MODIFY"?"modify":"trash"}">
+  <div class="apcardtop"><span class="apminigrade">${esc(x.grade)}</span><b>${esc(x.label)}</b>
+  <button type="button" class="chip" title="Remove" onclick="apDelete(${x.id})">✕</button></div>
+  <p class="meta">${esc(x.group)} · ${esc(x.rarity)}${x.proto?" · Prototype":""} · ${x.score}/100 · ${esc(x.verdict)}</p>
+  <p class="meta">${esc(x.rows)}${x.talent?" · "+esc(x.talent):""} · in ${x.count} builds</p></div>`).join("")}</div>
+  <button class="btn2" onclick="apClear()">Clear saved appraisals</button>`}
+function renderApResults(){
+ const box=$("#ap-results");if(!box)return;
+ const q=norm(($("#ap-q")||{}).value||"");
+ let list=apCatalog().filter(x=>apType==="All"||(apType==="Weapons"?x.group==="Weapons":x.group!=="Weapons"));
+ if(q)list=list.filter(x=>norm(x.label+" "+x.group).includes(q));
+ list=list.slice(0,24);
+ box.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="${apItem&&apItem.key===x.key}" data-apkey="${esc(x.key)}">${apItem&&apItem.key===x.key?"✓ ":""}${esc(x.label)} <span class="meta">· ${esc(x.group)} · ${x.count} builds</span></button>`).join("")
+  ||'<span class="meta">Nothing matches — try Striker, Coyote, Lexington, Turmoil…</span>';
+ box.querySelectorAll("button[data-apkey]").forEach(btn=>btn.addEventListener("click",()=>{
+  apItem=apCatalog().find(x=>x.key===btn.dataset.apkey)||null;
+  if(apItem){$("#ap-rarity").value=apRarityGuess(apItem);
+   $("#ap-picked").innerHTML=`<b>${esc(apItem.label)}</b> — ${esc(apItem.group)}, equipped in ${apItem.count} of ${DATA.builds.length} builds. Now enter the rolls on your copy.`}
+  renderApResults();renderApResult()}))}
+window.apPickType=function(t){apType=t;
+ document.querySelectorAll(".ap-typechip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.type===t));
+ renderApResults()};
+function apAttrOptions(sel,allowNone){
+ return (allowNone?'<option>None</option>':"")+AP_ATTRS.map(a=>`<option${a===sel?" selected":""}>${a}</option>`).join("")}
+function renderAppraiser(){
+ const wrap=$("#appraiser-wrap");if(!wrap)return;
+ const talents=[...new Set(DATA.builds.flatMap(b=>String(b.talents||"").split("\n")
+   .map(l=>l.replace(/^(Chest|Backpack|Other):\s*/,"").split(/\s*\(/)[0].trim())
+   .filter(x=>x&&x.length<42)))].sort();
+ wrap.innerHTML=`<h2>Tools — Roll Appraiser</h2>
+ <p class="count">Grade any Division 2 weapon or armor piece <b>S+ to F</b> before you keep, recalibrate or deconstruct it.
+ The grade uses only Division 2 facts: how many of our ${DATA.builds.length} verified builds equip it, whether its core and minor
+ attributes match those builds' target stats, how close each roll is to max, and its talent. Division 2 has no inventory API,
+ so enter the rolls from your screen — duplicates can each be saved and compared, best copy first.</p>
+ <div class="panel">
+  <div class="tierpick">${["All","Armor","Weapons"].map(t=>`<button type="button" class="chip ap-typechip" data-type="${t}" aria-pressed="${t===apType}" onclick="apPickType('${t}')">${t}</button>`).join("")}</div>
+  <input id="ap-q" class="picksearch" type="search" placeholder="Search a piece — Striker, Coyote's Mask, Lexington, Memento…" autocomplete="off" aria-label="Search weapon or armor piece" oninput="renderApResults()">
+  <div class="pickresults" id="ap-results" aria-label="Matching pieces"></div>
+  <p class="meta" id="ap-picked">Tap a piece above to grade your copy of it.</p>
+  <div class="formgrid">
+   <label>Rarity<select id="ap-rarity" onchange="renderApResult()">
+     ${["Prototype","Exotic","Named","Gear Set","Brand / High-End","High-End"].map(x=>`<option>${x}</option>`).join("")}</select></label>
+   <label>Core attribute<select id="ap-core" onchange="renderApResult()">${apAttrOptions("Weapon Damage")}</select></label>
+   <label>Core roll — % of max<input id="ap-core-roll" type="number" min="0" max="100" value="100" oninput="renderApResult()"></label>
+   <label>Minor 1<select id="ap-m1" onchange="renderApResult()">${apAttrOptions("Critical Hit Chance")}</select></label>
+   <label>Minor 1 roll — % of max<input id="ap-m1-roll" type="number" min="0" max="100" value="100" oninput="renderApResult()"></label>
+   <label>Minor 2 (gear-set pieces have one minor)<select id="ap-m2" onchange="renderApResult()">${apAttrOptions("Critical Hit Damage",true)}</select></label>
+   <label>Minor 2 roll — % of max<input id="ap-m2-roll" type="number" min="0" max="100" value="100" oninput="renderApResult()"></label>
+   <label>Talent (chest / backpack / weapon)<input id="ap-talent" list="ap-talents" placeholder="e.g. Obliterate, Vigilance, Boomerang" oninput="renderApResult()">
+     <datalist id="ap-talents">${talents.map(t=>`<option value="${esc(t)}">`).join("")}</datalist></label>
+   <label style="display:flex;gap:10px;align-items:center;padding-top:26px"><input id="ap-proto" type="checkbox" style="width:auto" onchange="renderApResult()"> Prototype piece (1.5× rolls)</label>
+  </div>
+  <p class="meta">Roll % of max: a max core or minor is 100%. Example — 13.5% Weapon Damage core of a 15% max = 90%. A 5.4% Critical Hit Chance minor of a 6% max = 90%.</p>
+  <div id="ap-out" style="margin-top:14px"></div>
+ </div>
+ <div class="panel"><h3 style="margin-top:0">Your appraised pieces</h3><div id="ap-saved"></div></div>`;
+ renderApResults();renderApResult();renderApSaved()}
+
+
 /* ---- Build Builder: Division 2 logic & math ----
    Caps: CHC 60%, Hazard Protection 100%, Protection from Elites 80%.
    One exotic gear piece max. Chest talents only on chest, backpack talents only on backpack.
@@ -850,7 +1097,7 @@ function ensureTab(name){
  else if(name==="escalation")loadEscalation();
  else if(name==="finder")renderFinder();
  else if(name==="inventory")renderInventory();
- else if(name==="tools"){renderBuilder();renderTierList()}
+ else if(name==="tools"){renderAppraiser();renderBuilder();renderTierList()}
  else if(name==="admin"){renderAdmin()}}
 function showTab(name){ensureTab(name);
  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
@@ -1239,12 +1486,128 @@ function reviewCardHTML(e,i,sec){
  ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
  ${farmHTML}</article>`;
 }
+/* ---- Stash Cleaner (in every review) ----
+   Keep / Modify / Remove columns, duplicates grouped together here ONLY —
+   the numbered list below stays in exact video order with duplicates where
+   they appeared. Each copy gets a score %, S+–F grade, attribute popularity
+   bars (% of builds equipping it that want that stat), stat roll bars
+   (% of max), and PvE / PvP star ratings from the builds that use it.
+   Division 2 facts only: our 95 builds, their target stats, real roll maxes. */
+const AP_MAXES=[[/weapon damage/i,15],[/critical hit chance|\bchc\b/i,6],[/critical hit damage|\bchd\b/i,12],
+ [/headshot/i,10],[/hazard/i,10],[/protection from elites|\bpfe\b/i,13],[/skill damage/i,10],
+ [/skill haste/i,12],[/repair/i,20],[/status/i,10],[/handling/i,8],[/armor regen/i,4925],
+ [/incoming repairs/i,20],[/explosive resistance/i,10],[/out of cover|dttooc/i,10],
+ [/damage to armor/i,10],[/damage to health/i,10],[/armor on kill/i,10],[/health/i,18935]];
+function apStatRollPct(text){
+ const t=String(text||"");
+ const armor=t.match(/([\d,]+)\s*Armor/i);
+ if(armor&&!/regen|on kill/i.test(t))return Math.min(100,Math.round(parseInt(armor[1].replace(/,/g,""))/170000*100));
+ if(/skill tier/i.test(t))return 100;
+ const m=t.match(/([\d.]+)\s*%/);if(!m)return null;
+ for(const[re,max]of AP_MAXES)if(re.test(t))return Math.min(100,Math.round(parseFloat(m[1])/max*100));
+ return null}
+function apStars(score){const n=Math.max(0,Math.min(5,Math.round(score/20)));
+ return "★".repeat(n)+"☆".repeat(5-n)}
+function apModeBuilds(builds,pvp){
+ return builds.filter(b=>{const s=norm(b.mode+" "+b.category);
+  const isPvp=/pvp|dark zone|conflict/.test(s);return pvp?isPvp:!isPvp})}
+function cleanerPieceInfo(e,i){
+ const lines=[...(e.lines||[])];
+ const get=re=>{const l=lines.find(x=>re.test(x));return l?l.replace(re,"").trim():""};
+ let slot=get(/^Slot:\s*/i),name=get(/^Piece:\s*/i);
+ const ts=String(e.title||"").match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+ if(ts){slot=slot||ts[1];name=name||ts[2].trim()}
+ if(!name)name=String(e.title||"").trim();
+ name=name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,"").trim();
+ if(!slot)slot="Gear";
+ const stats=lines.filter(l=>/^(Stat|Roll|Attribute|Core|Mod):/i.test(l)||/^[+-]\s*[\d]/.test(l))
+  .map(l=>l.replace(/^(Stat|Roll|Attribute|Core|Mod):\s*/i,"").trim());
+ const talent=get(/^Talent:\s*/i);
+ const rarity=get(/^Rarity:\s*/i)||reviewRarity(name,lines.join(" "),slot);
+ const builds=reviewBuildsForPiece(slot,name);
+ const verdict=["keep","modify","delete"].includes(e.verdict)?e.verdict:
+  (/Verdict:\s*keep/i.test(lines.join("\n"))?"keep":/Verdict:\s*(modify|recalibrat)/i.test(lines.join("\n"))?"modify":"delete");
+ const scoreFor=subset=>{
+  const demand=subset.length?8+27*Math.sqrt(Math.min(1,subset.length/20)):0;
+  const rolls=stats.map(apStatRollPct).filter(x=>x!==null);
+  const quality=rolls.length?35*(rolls.reduce((a,b)=>a+b,0)/rolls.length)/100:17.5;
+  let fit=10;
+  if(stats.length&&subset.length){
+   const targets=subset.flatMap(b=>String(b.targets||"").split("\n")
+     .filter(l=>new RegExp("^"+slot+":","i").test(l)).join(" ")).join(" ");
+   const weaponText=subset.map(b=>b.weapons).join(" ");
+   const hits=stats.filter(s=>{
+     const attr=s.replace(/^[+-]?[\d,.]+\s*%?\s*/,"").replace(/\s*\(mod\)$/i,"").trim();
+     return attr&&(norm(targets).includes(norm(attr))||norm(weaponText).includes(norm(attr)))});
+   fit=20*(hits.length/stats.length)}
+  let talentPts=8;
+  if(/exotic/i.test(rarity))talentPts=10;
+  else if(talent)talentPts=subset.some(b=>norm(b.talents+" "+b.weapons).includes(norm(talent.split(/[(:]/)[0])))?10:4;
+  else if(/^(Chest|Backpack|Primary|Secondary|Sidearm)$/i.test(slot))talentPts=3;
+  return Math.round(Math.min(100,demand+quality+fit+talentPts))};
+ const pveBuilds=apModeBuilds(builds,false),pvpBuilds=apModeBuilds(builds,true);
+ const score=scoreFor(builds);
+ const popularity=stats.map(s=>{
+   const attr=s.replace(/^[+-]?[\d,.]+\s*%?\s*/,"").replace(/\s*\(mod\)$/i,"").trim();
+   if(!builds.length||!attr)return{stat:s,attr,pct:0};
+   const hits=builds.filter(b=>norm(b.targets+" "+b.weapons).includes(norm(attr))).length;
+   return{stat:s,attr,pct:Math.round(hits/builds.length*100)}});
+ return{num:i+1,slot,name,stats,talent,rarity,builds,verdict,score,grade:apGrade(score),
+  pve:scoreFor(pveBuilds),pvp:scoreFor(pvpBuilds),pveBuilds,pvpBuilds,popularity,
+  rolls:stats.map(apStatRollPct)}}
+function cleanerHTML(pieces){
+ if(!pieces.length)return"";
+ const infos=pieces.map(cleanerPieceInfo);
+ const groups=new Map();
+ infos.forEach(x=>{const k=norm(x.slot+"|"+x.name);
+  if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+ const cols={keep:[],modify:[],delete:[]};
+ groups.forEach(copies=>{
+  const best=copies.slice().sort((a,b)=>b.score-a.score)[0];
+  const col=copies.some(c=>c.verdict==="keep")?"keep":copies.some(c=>c.verdict==="modify")?"modify":"delete";
+  cols[col].push({copies,best})});
+ const groupCard=g=>{
+  const bestPve=g.copies.slice().sort((a,b)=>b.pve-a.pve)[0];
+  const bestPvp=g.copies.slice().sort((a,b)=>b.pvp-a.pvp)[0];
+  const head=g.best;
+  return `<div class="cleangroup">
+   <div class="cleangrouphead"><span class="apminigrade">${head.grade}</span>
+   <div><b>${esc(head.name)}</b><p class="meta">${esc(head.slot)} · ${esc(head.rarity)} · in ${head.builds.length} of ${DATA.builds.length} builds${g.copies.length>1?` · ${g.copies.length} copies grouped`:""}</p></div></div>
+   ${g.copies.map(c=>`<div class="cleancopy verdict-${c.verdict}">
+     <div class="cleancopytop"><b>#${c.num}</b><span class="apminigrade">${c.grade}</span>
+     <b>${c.score}%</b><span class="apverdict apv-${c.verdict==="delete"?"trash":c.verdict}">${c.verdict==="delete"?"REMOVE":c.verdict.toUpperCase()}</span>
+     ${g.copies.length>1&&c===bestPve&&c.pveBuilds.length?'<span class="cleanstar">★ Best PvE copy</span>':""}
+     ${g.copies.length>1&&c===bestPvp&&c.pvpBuilds.length?'<span class="cleanstar">★ Best PvP copy</span>':""}</div>
+     <p class="meta">PvE <span class="stars" aria-label="PvE ${Math.round(c.pve/20)} of 5 stars">${apStars(c.pve)}</span> ${c.pve}%
+     · PvP <span class="stars" aria-label="PvP ${Math.round(c.pvp/20)} of 5 stars">${apStars(c.pvp)}</span> ${c.pvp}%
+     ${c.pveBuilds.length?`· Best PvE build: ${esc(c.pveBuilds[0].name)}`:""}${c.pvpBuilds.length?`· Best PvP build: ${esc(c.pvpBuilds[0].name)}`:""}</p>
+     ${c.popularity.map((p,j)=>`<div class="cleanbar"><span>${esc(p.stat)}</span>
+       <div class="aptrack" title="Stat roll bar"><i style="width:${c.rolls[j]===null?0:c.rolls[j]}%"></i></div>
+       <small>${c.rolls[j]===null?"roll ?":c.rolls[j]+"% of max"} · wanted by ${p.pct}% of builds using it</small></div>`).join("")}
+     ${c.talent?`<p class="meta">Talent: ${esc(c.talent)}</p>`:""}
+    </div>`).join("")}
+  </div>`};
+ const colHTML=(kind,label,why)=>`<div class="cleancol cleancol-${kind}">
+   <h5>${label} (${cols[kind].reduce((a,g)=>a+g.copies.length,0)})</h5><p class="meta">${why}</p>
+   ${cols[kind].sort((a,b)=>b.best.score-a.best.score).map(groupCard).join("")||'<p class="meta">Nothing here.</p>'}</div>`;
+ return `<section class="reviewsection cleaner"><h4>Stash cleaner — keep / modify / remove</h4>
+ <p class="reviewwhy">The fast clean-out view: duplicates are grouped together here so you can compare copies side by side,
+ each with a score %, grade, PvE/PvP stars, stat roll bars (% of max) and popularity bars (% of builds using the piece that want that stat).
+ The best PvE and best PvP copy of each duplicate group are starred — keep those, remove the rest unless a card below says modify.
+ Below this section, your numbered pieces stay in exact video order, duplicates where they appeared.</p>
+ <div class="cleancols">
+ ${colHTML("keep","🟢 Keep","Best copies and pieces builds need.")}
+ ${colHTML("modify","🟡 Modify","One recalibration makes it usable — build named on its card below.")}
+ ${colHTML("delete","🔴 Remove","Worst duplicates and pieces no build needs. Check the roll in game first.")}
+ </div></section>`}
+
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
  return `<div class="reviewwrap"><h3>${es?"Tu revisión — guardar / borrar / modificar / farmear":"Your review — keep / delete / modify / farm"}</h3>`+
  sections.map(sec=>{
+  const cleaner=sec.kind==="pieces"?cleanerHTML(sec.entries):"";
   const why=REVIEW_WHY[sec.kind]||"One card at a time. Each number is one build or one gear piece, including duplicates.";
-  return `<section class="reviewsection ${sec.kind}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
+  return cleaner+`<section class="reviewsection ${sec.kind}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
   sec.notes.map(n=>`<p class="reviewnote">${esc(n)}</p>`).join("")+
   (sec.entries.length?`<div class="reviewcards">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:"")+
   `</section>`;
@@ -2003,7 +2366,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Summary first, then every piece in exact video order, numbered, duplicates where they appeared — verdict shown by border only (green keep, yellow modify, red trash; worst-stat duplicates red unless modifying one makes it usable for another build, then yellow naming that build). Farm list at the end. Each card: slot, brand/set symbol icon, piece name, rarity badge, build it goes to, and each stat chip on its own line.</p>
+ <p class="count">Summary first, then every piece in exact video order, numbered, duplicates where they appeared — verdict shown by border only (green keep, yellow modify, red trash; worst-stat duplicates red unless modifying one makes it usable for another build, then yellow naming that build). Farm list at the end. A Stash cleaner section auto-renders above the numbered list: Keep/Modify/Remove columns, duplicates grouped there only, score % + grade, PvE/PvP stars, stat roll bars and attribute popularity bars for weapons and gear. Each card: slot, brand/set symbol icon, piece name, rarity badge, build it goes to, and each stat chip on its own line.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
