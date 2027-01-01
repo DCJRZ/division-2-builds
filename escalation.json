@@ -2,47 +2,47 @@
   "date": "2027-01-01",
   "source": "ProtoTrack",
   "sourceUrl": "https://prototrack.gg/target-loot/target-loot.php",
-  "fetchedAtUtc": "2027-01-01T00:07:03Z",
+  "fetchedAtUtc": "2027-01-01T08:50:02Z",
   "resetUtc": "08:00",
   "missions": [
     {
       "mission": "The Pentagon",
-      "loot": "Gila Guard",
+      "loot": "Hana-U Corporation",
       "priority": false
     },
     {
       "mission": "DARPA Research Labs",
-      "loot": "Electrique",
+      "loot": "Brazos de Arcabuz",
       "priority": false
     },
     {
       "mission": "District Union Arena",
-      "loot": "China Light Industries",
-      "priority": false
+      "loot": "Ongoing Directive",
+      "priority": true
     },
     {
       "mission": "Roosevelt Island",
-      "loot": "Marksman Rifle",
-      "priority": false
+      "loot": "Aces & Eights",
+      "priority": true
     },
     {
       "mission": "Space Administration HQ",
-      "loot": "Walker, Harris & Co",
-      "priority": true
+      "loot": "Gear Mods",
+      "priority": false
     }
   ],
   "vendorCaches": [
     {
       "cache": "Prototype Gear Cache",
-      "contents": "Masks"
+      "contents": "Chest Pieces"
     },
     {
       "cache": "Prototype Weapon Cache",
-      "contents": "Pistols"
+      "contents": "Assault Rifles"
     },
     {
       "cache": "Weapon Talent Schematics",
-      "contents": "Light Machine Gun Talent Schematic"
+      "contents": "Rifle Talent Schematic"
     },
     {
       "cache": "Gear Talent Schematics",
@@ -54,7 +54,7 @@
     },
     {
       "cache": "Experimental Schematics",
-      "contents": "Experimental Group B Schematic"
+      "contents": "Experimental Group A Schematic"
     }
   ]
 }
