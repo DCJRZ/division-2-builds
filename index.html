@@ -1610,14 +1610,8 @@ function reviewCardHTML(e,i,sec){
    <span class="rv-grade ${rvGradeClass(info.grade)}" title="Roll grade ${esc(info.grade)} · ${info.score}%">${esc(info.grade)}</span>
    ${verdictKind?rvPill(verdictKind):""}<span class="rv-chev" aria-hidden="true">›</span></summary>
    <div class="rv-detail">
-   <div class="rv-modes"><span>Score <b>${info.score}%</b></span>
-   <span>PvE <span class="stars">${apStars(info.pve)}</span> ${info.pve}%</span>
-   <span>PvP <span class="stars">${apStars(info.pvp)}</span> ${info.pvp}%</span>
-   <span>Used in ${info.builds.length} of ${DATA.builds.length} builds</span></div>
-   ${buildBox}
-   ${goesBuild&&verdictKind!=="delete"?`<div class="rv-buildline"><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">Open ${esc(goesBuild.name)}</button></div>`:""}
+   ${goesBuild&&verdictKind!=="delete"?`<div class="rv-buildline"><span class="rv-meta">${verdictKind==="modify"?"Modify for":"Goes to"}</span><b>${esc(goesBuild.name)}</b><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">Open build</button></div>`:""}
    ${reviewStatChips(stats)}
-   ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
    </div></details>`;
   }
   if(sec.kind==="farmlist"){
@@ -1738,116 +1732,25 @@ function cleanerPieceInfo(e,i){
 function rvGradeClass(g){return "g-"+String(g||"F")[0].toLowerCase()}
 function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Remove",farm:"Farm"}[v]||v;
  return `<span class="rv-pill ${v}">${lab}</span>`}
-window.rvFilter=function(btn,kind){
- const wrap=btn.closest(".reviewsection");if(!wrap)return;
- wrap.querySelectorAll(".rv-filter button").forEach(b=>b.setAttribute("aria-pressed",b===btn?"true":"false"));
- wrap.querySelectorAll(".rv-copy").forEach(c=>{c.style.display=(kind==="all"||c.dataset.verdict===kind)?"":"none"});
- wrap.querySelectorAll(".rv-group").forEach(g=>{
-  const any=[...g.querySelectorAll(".rv-copy")].some(c=>c.style.display!=="none");
-  g.style.display=any?"":"none"});
-};
-function cleanerHTML(pieces){
- if(!pieces.length)return"";
- const infos=pieces.map(cleanerPieceInfo);
- const groups=new Map();
- infos.forEach(x=>{const k=norm(x.slot+"|"+x.name);
-  if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
- const order={keep:0,modify:1,delete:2};
- const groupList=[...groups.values()].map(copies=>({
-   copies:copies.slice().sort((a,b)=>order[a.verdict]-order[b.verdict]||b.score-a.score),
-   best:copies.slice().sort((a,b)=>b.score-a.score)[0],
-   verdict:copies.some(c=>c.verdict==="keep")?"keep":copies.some(c=>c.verdict==="modify")?"modify":"delete"
-  })).sort((a,b)=>order[a.verdict]-order[b.verdict]||b.best.score-a.best.score);
- const count=v=>infos.filter(x=>x.verdict===v).length;
- const copyHTML=(c,copies)=>{
-  const bestPve=copies.slice().sort((a,b)=>b.pve-a.pve)[0];
-  const bestPvp=copies.slice().sort((a,b)=>b.pvp-a.pvp)[0];
-  const build=c.builds[0];
-  return `<details class="rv-copy" data-verdict="${c.verdict}">
-   <summary><span class="rv-num">#${c.num}</span>
-   <span class="rv-grade ${rvGradeClass(c.grade)}" title="Roll grade">${esc(c.grade)}</span>
-   <span class="rv-main"><span class="rv-name">${esc(c.name)}</span>
-   <span class="rv-meta" style="display:block">${esc(c.slot)} · ${esc(c.rarity)}${copies.length>1?" · copy of "+copies.length:""}${build?" · for "+esc(build.name):" · no build needs it"}</span></span>
-   <span class="rv-score"><b>${c.score}%</b><span class="rv-bar" style="display:block"><i style="width:${c.score}%"></i></span></span>
-   ${rvPill(c.verdict)}<span class="rv-chev" aria-hidden="true">›</span></summary>
-   <div class="rv-detail">
-   <div class="rv-modes"><span>PvE <span class="stars">${apStars(c.pve)}</span> ${c.pve}%${copies.length>1&&c===bestPve&&c.pveBuilds.length?' <span class="rv-best">★ best PvE copy</span>':""}</span>
-   <span>PvP <span class="stars">${apStars(c.pvp)}</span> ${c.pvp}%${copies.length>1&&c===bestPvp&&c.pvpBuilds.length?' <span class="rv-best">★ best PvP copy</span>':""}</span>
-   <span>Used in ${c.builds.length} of ${DATA.builds.length} builds</span></div>
-   ${build?`<div class="rv-buildline"><span class="rv-meta">${c.verdict==="modify"?"Modify for":"Goes to"}</span><b>${esc(build.name)}</b><button type="button" class="rv-openbuild" onclick="openBuild('${build.slug}')">Open build</button></div>`:""}
-   ${c.popularity.length?`<div class="rv-statrows">${c.popularity.map((p,j)=>`<div class="rv-statrow">
-     <span class="rv-stat">${esc(p.stat)}<small>wanted by ${p.pct}% of builds using this piece</small></span>
-     <span class="rv-roll">${c.rolls[j]===null?"roll not read":c.rolls[j]+"% of max"}</span>
-     <span class="rv-track"><i style="width:${c.rolls[j]===null?0:c.rolls[j]}%"></i></span></div>`).join("")}</div>`
-    :'<p class="rv-notes">No readable stats on this copy — check it in game before you act.</p>'}
-   ${c.talent?`<p class="rv-notes">Talent: <b>${esc(c.talent)}</b></p>`:""}
-   </div></details>`};
- return `<section class="reviewsection cleaner">
-  <div class="rv-sec-head"><div><h4>Clean-out list</h4>
-  <span class="rv-sub">Duplicates grouped. Tap a copy for its stats, grade and build.</span></div>
-  <div class="rv-filter" role="group" aria-label="Filter by verdict">
-   <button type="button" aria-pressed="true" onclick="rvFilter(this,'all')">All ${infos.length}</button>
-   <button type="button" aria-pressed="false" onclick="rvFilter(this,'keep')">Keep ${count("keep")}</button>
-   <button type="button" aria-pressed="false" onclick="rvFilter(this,'modify')">Modify ${count("modify")}</button>
-   <button type="button" aria-pressed="false" onclick="rvFilter(this,'delete')">Remove ${count("delete")}</button>
-  </div></div>
-  <div class="rv-list">${groupList.map(g=>`<div class="rv-group">
-   <div class="rv-group-head"><span class="rv-icon rarity-${esc(String(g.best.rarity).toLowerCase().replace(/\s+/g,"-"))}">${esc(reviewIconText(reviewBrand(g.best.name,""),g.best.name))}</span>
-   <span class="rv-main"><span class="rv-name">${esc(g.best.name)}</span>
-   <span class="rv-meta" style="display:block">${esc(g.best.slot)} · ${esc(g.best.rarity)} · in ${g.best.builds.length} of ${DATA.builds.length} builds${g.copies.length>1?" · "+g.copies.length+" copies — keep the starred best, remove the rest":""}</span></span>
-   ${rvPill(g.verdict)}</div>
-   ${g.copies.map(c=>copyHTML(c,g.copies)).join("")}
-  </div>`).join("")}</div></section>`}
-
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
  const piecesSec=sections.find(x=>x.kind==="pieces");
  const infos=piecesSec?piecesSec.entries.map(cleanerPieceInfo):[];
  const count=v=>infos.filter(x=>x.verdict===v).length;
- const summarySec=sections.find(x=>x.kind==="summary");
- const readyBuilds=[];
- if(summarySec)summarySec.entries.forEach(e=>{
-  const m=String(e.title||"").match(/^(?:Ready now|Almost ready):\s*(.+)$/i);
-  if(m){const b=DATA.builds.find(x=>norm(x.name)===norm(m[1].trim()));
-   if(b&&!readyBuilds.some(x=>x.slug===b.slug))readyBuilds.push(b)}});
- const hero=infos.length?`<div class="rv-hero">
-  <span class="rv-kicker">${es?"Resultado":"Your result"}</span>
-  <h4>${es?"Limpia tu alijo, luego arma tu build":"Clean the stash, then build"}</h4>
-  <p>${es?"Primero la lista de limpieza con duplicados agrupados. Después, cada pieza en el orden exacto de tu video. Al final, qué farmear."
-        :"Start with the clean-out list — duplicates grouped, best copy starred. Then every piece in exact video order. Farm list last."}</p>
+ if(!infos.length){
+  // No verdicts yet (e.g. needs info): show only the plain message.
+  const notes=sections.flatMap(sec=>[...sec.notes,...sec.entries.flatMap(e=>[e.title,...(e.lines||[])])])
+   .filter(n=>n&&!/^INVENTORY REVIEW/i.test(n));
+  return `<div class="reviewwrap"><div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div></div>`;
+ }
+ return `<div class="reviewwrap">
   <div class="rv-counts">
    <div class="rv-count keep"><b>${count("keep")}</b><span>Keep</span></div>
    <div class="rv-count modify"><b>${count("modify")}</b><span>Modify</span></div>
    <div class="rv-count delete"><b>${count("delete")}</b><span>Remove</span></div>
   </div>
-  ${readyBuilds.length?`<div class="rv-ready"><span class="rv-ready-lab">${es?"Builds listas o casi:":"Ready / almost ready:"}</span>${readyBuilds.map(b=>`<button type="button" onclick="openBuild('${b.slug}')">${esc(b.name)} ›</button>`).join("")}</div>`:""}
- </div>`:"";
- const body=sections.map(sec=>{
-  if(sec.kind==="summary"){
-   const notes=sec.notes.filter(n=>!/^INVENTORY REVIEW/i.test(n));
-   const entries=sec.entries.filter(e=>!/^(?:Ready now|Almost ready):/i.test(e.title||""));
-   if(!notes.length&&!entries.length)return"";
-   return `<section class="reviewsection summary"><div class="rv-sec-head"><h4>${es?"Resumen":"Summary"}</h4></div>
-   ${notes.length?`<div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
-   ${entries.length?`<div class="rv-list">${entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:""}</section>`;
-  }
-  if(sec.kind==="pieces"){
-   return cleanerHTML(sec.entries)+
-   `<section class="reviewsection pieces"><div class="rv-sec-head"><div><h4>${es?"Tus piezas — orden del video":"Your pieces — video order"}</h4>
-   <span class="rv-sub">#1, #2, #3… exactly as they appeared. Duplicates stay where they showed up. Tap any row for every stat.</span></div></div>
-   <div class="rv-list">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div></section>`;
-  }
-  if(sec.kind==="farmlist"){
-   return `<section class="reviewsection farmlist"><div class="rv-sec-head"><div><h4>${es?"Farmear después":"Farm next"}</h4>
-   <span class="rv-sub">Missing pieces with exact target stats, talents and Prototype augments. Tap a build to open its farm list.</span></div></div>
-   ${sec.notes.length?`<div class="rv-notes">${sec.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
-   <div class="rv-list">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div></section>`;
-  }
-  return `<section class="reviewsection ${sec.kind}"><div class="rv-sec-head"><h4>${esc(sec.title)}</h4></div>
-  ${sec.notes.length?`<div class="rv-notes">${sec.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
-  ${sec.entries.length?`<div class="rv-list">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:""}</section>`;
- }).join("");
- return `<div class="reviewwrap">${hero}${body}</div>`;
+  <section class="reviewsection pieces"><div class="rv-list">${piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec)).join("")}</div></section>
+ </div>`;
 }
 /* ---- Inventory-review dedupe ----
    Same submission can arrive several ways (local save, profile sync,
@@ -2896,7 +2799,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Summary first, then every piece in exact video order, numbered, duplicates where they appeared — verdict shown by border only (green keep, yellow modify, red trash; worst-stat duplicates red unless modifying one makes it usable for another build, then yellow naming that build). Farm list at the end. A Stash cleaner section auto-renders above the numbered list: Keep/Modify/Remove columns, duplicates grouped there only, score % + grade, PvE/PvP stars, stat roll bars and attribute popularity bars for weapons and gear. Each card: slot, brand/set symbol icon, piece name, rarity badge, build it goes to, and each stat chip on its own line.</p>
+ <p class="count">Verdicts only: Keep / Modify / Remove counts, then every piece in exact video order, numbered, duplicates where they appeared. Each piece: grade, build it goes to, and its stats. Nothing else.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -3078,60 +2981,28 @@ window.adminDraft=function(){
  const counts=v=>entries.filter(e=>e.verdict===v).length;
  const lines=[];
  const section=(title,why,ents,numbered=true)=>{
-  lines.push(title);lines.push(why);
+  lines.push(title);if(why)lines.push(why);
   if(ents.length)ents.forEach((e,i)=>{lines.push((numbered?"#"+(i+1)+" ":"- ")+e.title);(e.lines||[]).forEach(l=>lines.push("  "+l));lines.push("")});
   else{lines.push("- None");lines.push("")}
  };
  lines.push("SUMMARY");
- lines.push("Start here — the short version. Then every piece in exact video order, numbered, duplicates where they appeared. Green border = keep, yellow = modify, red = trash. Farm list at the end.");
- lines.push("- Ready now: "+makeable.length+" build(s)"+(makeable.length?" — "+makeable.slice(0,3).map(x=>x.b.name).join(" · "):""));
- lines.push("  Why: a ready build means you can play it now without farming first.");
- lines.push("- Almost ready: "+near.length+" build(s) missing 1-4 pieces"+(near.length?" — "+near.slice(0,3).map(x=>x.b.name+" (missing "+x.missing.length+")").join(" · "):""));
- lines.push("  Why: these are the fastest builds to finish; exact missing pieces are in the farm list at the end.");
- lines.push("- Pieces in video order: "+entries.length+" · Keep: "+counts("keep")+" · Modify: "+counts("modify")+" · Trash: "+counts("delete"));
- lines.push("  Why: follow the numbers with your video — each piece is where it appeared, duplicates included. Worst-stat duplicates are red trash unless modifying one makes it usable for another build (yellow, build named on the card).");
- lines.push("- Farm next: "+farm.length+" missing piece(s)");
- lines.push("  Why: farming these unlocks the closest builds. Full farm list with stats, talents and Prototype augments is at the end of this review.");
+ lines.push("- Keep: "+counts("keep")+" · Modify: "+counts("modify")+" · Trash: "+counts("delete"));
  lines.push("");
- section("PIECES IN VIDEO ORDER",
-  "Plain language: #1 is the first piece in your video, then #2, #3… in the same order, duplicates right where they appeared. Border = verdict: green keep, yellow modify for the build named on the card, red trash.",
+ section("PIECES IN VIDEO ORDER","",
   entries.map(e=>{
    const builds=e.builds||[],primary=e.primary||null;
    const verdictWord=e.verdict==="keep"?"Keep":e.verdict==="modify"?"Modify":"Trash";
    const dupNote=e.copies>1?(e.rank===0?"best stats of "+e.copies+" copies":"duplicate — "+(e.rank===e.copies-1?"worst stats":"weaker stats")+" of "+e.copies+" copies"):"";
-   const why=e.verdict==="keep"
-     ?(e.rank>0?"green border — this duplicate already fits "+e.goes+", which needs a different roll, so keep it for that build."
-       :"green border — keep it for the build above; deleting it could remove a piece that build needs.")
-     :e.verdict==="modify"
-     ?(e.rank>0?"yellow border — duplicate with weaker stats, but modifying (recalibrating one attribute to the target stats above) makes it usable for "+e.goes+", which needs a different roll. Modify it for that build instead of trashing it."
-       :"yellow border — modify (recalibrate one attribute to the target stats above) for "+e.goes+". Check its current roll in game first.")
-     :(e.item?"red border — trash this duplicate: its stats are not the best copy, one piece serves every loadout, and modifying it would not make it usable for another build that needs a different roll. Keep the best copy, deconstruct this one."
-       :"red border — trash: no build in the 95-build library needs it. Check the roll in game first if it is a favourite.");
    return {title:e.slot+": "+e.label,lines:[
     ...reviewPieceLines(e.group,e.label,e.obs),
     ...(e.copies>1?["Copy: "+e.copy+" of "+e.copies+" in video order"+(dupNote?" — "+dupNote:"")+"."]:[]),
-    ...(e.checklist?["Note: from your checklist, not seen in the video."]:[]),
     "Verdict: "+verdictWord,
-    "Goes to build: "+(e.goes||"none — trash candidate"),
-    ...(e.verdict!=="delete"?alsoUsedIn(builds,e.goes):[]),
-    ...(e.item?["Used in: "+e.item.count+" of 95 builds"]:["Used in: 0 of 95 builds"]),
+    ...(e.verdict!=="delete"?["Goes to build: "+(e.goes||"")]:[]),
     ...(e.verdict==="modify"?(e.targetVals||[]).map(v=>"Target stat: "+v):[]),
     ...(e.verdict==="modify"&&primary?(()=>{const b=builds.find(x=>x.name===e.goes)||primary;
       const talent=reviewTalentText(b,e.slot,e.label);
-      return [...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(b,e.slot,e.label)]})():[]),
-    "Why: "+why]};
+      return [...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(b,e.slot,e.label)]})():[])]};
   }));
- lines.push("SHD / MODS");
- lines.push("Plain language: your SHD Watch and mods add extra stats on top of gear.");
- lines.push("- SHD Watch and mods");
- lines.push("  Why: build math assumes max SHD Watch bonuses (+10% CHC / +20% CHD), so lower SHD can mean lower crit numbers.");
- lines.push("  Keep mods: CHC 6, CHD 12, PfE 13, Skill Haste 12 when they match a target card above.");
- lines.push("  Delete: duplicate low mods after checking you kept the best ones.");
- lines.push("");
- const farmListBuilds=(near.length?near:scored.filter(x=>x.missing.length)).slice(0,5);
- section("FARM LIST — missing pieces, stats, talents & Prototype augments",
-  "Plain language: end of review — exactly what to farm and look out for. Each build card lists its missing pieces with the stats, talent and Prototype augment to look for when they drop.",
-  farmListBuilds.map(x=>({title:x.b.name,lines:["Progress: "+x.owned+" of "+x.total+" pieces listed",...reviewFarmListLines(x.b,x.missing)]})),false);
  $("#admin-result").value=lines.join("\n");adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
