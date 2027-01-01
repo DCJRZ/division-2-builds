@@ -1674,6 +1674,50 @@ function rvAugmentSeen(text){
  }
  return null;
 }
+/* Augment swap (Daniel, 2027-01-01): a Prototype piece whose augment
+   is not the one its build runs is a Modify — the augment that needs
+   to be swapped in red text, the correct one in green text right
+   next to it, same as the stat change. Same augment under Lv10 is
+   a level-up, also red -> green. Only an augment the build states
+   for that exact slot counts (never the "most common augment"
+   fallback, never an exotic slot), and an augment whose name was
+   not shown in the video is never guessed at. */
+function rvParseAugment(text){
+ const m=String(text||"").match(new RegExp("\\b("+RV_AUGMENTS.join("|")+")\\b(?:[^\\n]{0,24}?\\b(?:lv|level)\\s*(\\d+))?","i"));
+ if(!m)return null;
+ const name=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();
+ return {name,level:m[2]?+m[2]:null,label:name+(m[2]?" Lv"+m[2]:"")};
+}
+function rvTargetAugment(build,slot,name,storedText){
+ const stored=rvParseAugment(storedText);
+ if(stored&&!/exotic|no prototype|not stated/i.test(String(storedText||"")))return stored;
+ if(!build||!build.proto)return null;
+ let bSlot=slot;
+ if(/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slot||"")){
+  const line=String(build.weapons||"").split("\n")
+   .find(l=>/^(Primary|Secondary|Sidearm):/.test(l)&&norm(l).includes(norm(name)));
+  bSlot=line?line.split(":")[0]:(/^(Primary|Secondary|Sidearm)$/i.test(slot||"")?slot:"");
+ }
+ if(!bSlot)return null;
+ let raw=(parseAugments(build.proto.augments)||{})[bSlot]||"";
+ if(/quickstep/i.test(name||""))raw="Quantum Lv10";
+ if(!raw||/^exotic/i.test(raw))return null;
+ return rvParseAugment(raw);
+}
+function rvAugmentCheck(augmentSeen,build,slot,name,storedText){
+ if(!augmentSeen||!augmentSeen.name)return null; /* name not shown: never guess */
+ const target=rvTargetAugment(build,slot,name,storedText);
+ if(!target)return null;
+ const from=augmentSeen.label,to=target.label;
+ if(target.name!==augmentSeen.name)return {needsModify:true,kind:"swap",from,to,
+  text:"Swap augment "+from+" to "+to,
+  html:"Swap augment "+rvStatFromHTML(from)+" to "+rvStatToHTML(to)};
+ if(augmentSeen.level!==null&&target.level!==null&&augmentSeen.level<target.level)
+  return {needsModify:true,kind:"level",from,to,
+   text:"Level augment "+from+" to "+to,
+   html:"Level augment "+rvStatFromHTML(from)+" to "+rvStatToHTML(to)};
+ return {needsModify:false,kind:"ok",from,to,text:"",html:""};
+}
 function reviewRarity(name,text,slot){
  const all=(name+" "+(text||"")).toLowerCase(),n=norm(name),idx=reviewNameIndex();
  if(!isModSlot(slot)&&rvAugmentSeen(text))return"Prototype";
@@ -2162,11 +2206,19 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
     stats.filter(x=>/target/i.test(x.label||"")).map(x=>x.text));
    let vk=verdictKind||"keep";
    if(exoticCheck&&exoticCheck.needsModify&&vk==="keep")vk="modify";
+   /* Wrong augment for the build = Modify: red augment to swap,
+      green correct augment right next to it. A trashed duplicate
+      stays trash; only a kept piece flips to Modify. */
+   const storedTargetAug=(stats.find(x=>/target augment/i.test(x.label||""))||{}).text||"";
+   const augCheck=(!isModSlot(slot)&&augmentSeen)
+    ?rvAugmentCheck(augmentSeen,goesBuild,slot,name,storedTargetAug):null;
+   const augOnly=!!(augCheck&&augCheck.needsModify&&vk==="keep");
+   if(augOnly)vk="modify";
    const meta=[slot,rarity,augmentSeen?"Augment: "+augmentSeen.label:"",brand&&norm(brand)!==norm(name)&&!norm(name).startsWith(norm(brand))?brand:"",copy?"Copy "+copy:""].filter(Boolean).join(" · ");
    const modUses=isModSlot(slot)&&goesBuild?(modDemand(goesBuild).get(modStatName(name))||{}).count:0;
    const forLine=vk==="delete"?"No build needs this copy":goesBuild?"For the "+goesBuild.name+" build"+(modUses?" · uses "+modUses+" copies":""):"";
    const isMod=isModSlot(slot);
-   const modChange=vk==="modify"&&!exoticCheck&&!isMod
+   const modChange=vk==="modify"&&!exoticCheck&&!isMod&&!augOnly
     ?rvModifyChange(stats,[verdictLine||"",...rest],goesBuild,slot,rarity,changeLine):null;
    const fromKeys=vk!=="modify"?[]:(exoticCheck?exoticCheck.fromKeys||[]:modChange?modChange.fromKeys:[]);
    const action=vk==="delete"
@@ -2175,8 +2227,10 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
     ?`<b class="modify">Keep it, but modify it in game.</b> ${exoticCheck.changeHTML||esc(exoticCheck.changeText)}${goesBuild?" For the "+esc(goesBuild.name)+" build.":exoticCheck.noBuild?" Not in the 136 builds yet — meta exact stats, keep the best copy.":""}`
     :isMod
     ?`<b class="keep">Keep it.</b> Mods stack — builds socket several copies at once${goesBuild?", like the "+esc(goesBuild.name)+" build":""}, so multiple copies of the same mod are kept.`
+    :vk==="modify"&&augOnly
+    ?`<b class="modify">Keep it, but modify it.</b> ${augCheck.html}${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
     :vk==="modify"
-    ?`<b class="modify">Keep it, but modify it.</b> ${modChange.html}${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
+    ?`<b class="modify">Keep it, but modify it.</b> ${modChange.html}${augCheck&&augCheck.needsModify?". "+augCheck.html:""}${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
     :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}${exoticCheck?" Exact stats it should have are below — optimize any roll under them.":""}${exoticCheck&&exoticCheck.noBuild?" Not in the 136 builds yet — meta exact stats, keep the best copy.":""}`;
    const rvKey=(typeof RV_CUR_KEY!=="undefined"?RV_CUR_KEY:"")+":"+i;
    const rvDone=typeof rvDoneSet==="function"&&rvDoneSet().has(rvKey);
@@ -2188,7 +2242,11 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
    <div class="rv-detail">
    <p class="rv-action">${action}</p>
    ${exoticCheck?`<div class="rv-exact"><b>Exact stats it should have</b><ul>${exoticCheck.targets.flatMap(v=>rvSplitStats(v)).map(v=>`<li>${esc(plainStatText(v))}${rvStatBarHTML(v,slot)}</li>`).join("")}${exoticCheck.note?`<li>${esc(exoticCheck.note)}</li>`:""}</ul></div>`:""}
-   ${reviewPlainStats(exoticCheck?stats.filter(x=>!/target/i.test(x.label||"")):stats,slot,fromKeys)}
+   ${reviewPlainStats((()=>{let ds=exoticCheck?stats.filter(x=>!/target/i.test(x.label||"")):stats.slice();
+     if(augCheck&&augCheck.needsModify&&vk!=="delete"){
+      if(!ds.some(x=>/^augment$/i.test(x.label||"")))ds.push({label:"Augment",text:augCheck.from});
+      if(!ds.some(x=>/target augment/i.test(x.label||"")))ds.push({label:"Target augment",text:augCheck.to});
+     }return ds})(),slot,fromKeys,augCheck&&augCheck.needsModify&&vk!=="delete")}
    ${goesBuild&&vk!=="delete"?`<div class="rv-buildline"><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">See this build</button></div>`:""}
    <button type="button" class="rv-donebtn" onclick="rvToggleDone(this)">${rvDone?"✓ Done in game — tap to undo":"Mark done in game"}</button>
    </div></details>`;
@@ -2288,6 +2346,11 @@ function cleanerPieceInfo(e,i){
   const gb=builds.find(b=>norm(b.name)===norm(goes))||builds[0];
   const chk=rvExoticCheck(name,slot,rarity,stats,gb,builds,targetStats);
   if(chk&&chk.needsModify)verdict="modify";
+  else if(augmentSeen){
+   const storedTA=(lines.find(l=>/^Target augment:/i.test(l))||"").replace(/^Target augment:\s*/i,"");
+   const ac=rvAugmentCheck(augmentSeen,gb,slot,name,storedTA);
+   if(ac&&ac.needsModify)verdict="modify"; /* wrong augment = modify */
+  }
  }
  const scoreFor=subset=>{
   const demand=subset.length?8+27*Math.sqrt(Math.min(1,subset.length/20)):0;
@@ -2389,7 +2452,7 @@ function rvSplitStats(text){
   .flatMap(part=>part.split(/\s+\/\s+(?=[+-]?\d)/))
   .map(x=>x.trim()).filter(Boolean);
 }
-function reviewPlainStats(stats,slot,fromKeys){
+function reviewPlainStats(stats,slot,fromKeys,augSwap){
  if(!stats.length)return"";
  const lab=l=>/target augment/i.test(l)?"Target augment":/target/i.test(l)?"Target stat":/augment/i.test(l)?"Augment — Prototype":/look for/i.test(l)?"Look for":l||"";
  const fromSet=new Set(fromKeys||[]);
@@ -2407,7 +2470,7 @@ function reviewPlainStats(stats,slot,fromKeys){
   const entry=!l?rvStatEntries([x.text])[0]:null;
   const isFrom=!!entry&&(fromSet.has(rvStatKey(entry.name,entry.val))||fromSet.has(entry.name+"|"));
   const bar=/talent|augment/i.test(l)?"":rvStatBarHTML(x.text,slot);
-  return `<li class="${l==="Target stat"?"change-to":isFrom?"change-from":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${bar}</li>`}).join("")}</ul>`;
+  return `<li class="${l==="Target stat"||(augSwap&&l==="Target augment")?"change-to":isFrom||(augSwap&&l==="Augment — Prototype")?"change-from":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${bar}</li>`}).join("")}</ul>`;
 }
 function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Trash",farm:"Farm"}[v]||v;
  return `<span class="rv-pill ${v}">${lab}</span>`}
@@ -3987,7 +4050,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\" and never \"recalibrate one attribute to Critical Hit Chance\" without naming which stat comes off; if the only minor is already that stat rolled low, write \"Optimize Critical Hit Chance (+4.5%) to Critical Hit Chance (+6% max)\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\" and never \"recalibrate one attribute to Critical Hit Chance\" without naming which stat comes off; if the only minor is already that stat rolled low, write \"Optimize Critical Hit Chance (+4.5%) to Critical Hit Chance (+6% max)\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Same for Prototype augments: if a piece's augment is not the one its build runs (or is under Lv10), it is Modify — the augment that needs to be swapped shows in red text with the correct augment in green text right next to it (\"Swap augment Trapper Lv6 to Echo Lv10\"); a kept piece with only the wrong augment flips to Modify with no invented stat change. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -4196,6 +4259,14 @@ window.adminDraft=function(){
      if(modifyPick){e.verdict="modify";e.goes=modifyPick.b.name;e.targetVals=modifyPick.tv}
     }
     const assigned=builds.find(b=>b.name===e.goes)||primary;
+    /* Prototype augment vs the assigned build: wrong augment (or
+       under Lv10) = Modify, red swap -> green correct. Augment-only
+       modify must not invent a stat change. */
+    if(e.obs.augment){
+     const seen=rvAugmentSeen("Augment: "+e.obs.augment);
+     const ac=seen?rvAugmentCheck(seen,assigned,e.slot,e.label,""):null;
+     if(ac&&ac.needsModify){e.augmentCheck=ac;e.augmentOnly=e.verdict==="keep";e.verdict="modify"}
+    }
     usedTargets.add(targetKeyOf(assigned));return;
    }
    // Duplicate copy: red trash unless it can serve another build
@@ -4246,7 +4317,7 @@ window.adminDraft=function(){
       const changes=[...(chk.wrong?["Change: "+chk.wrong.from.text+" -> "+chk.wrong.to.text]:[]),
        ...chk.lows.map(l=>"Change: "+l.from.text+" -> "+l.to.text)];
       return [...(e.verdict==="modify"?changes:[]),...chk.targets.map(v=>"Target stat: "+v)]})():[]),
-    ...(e.verdict==="modify"&&!/exotic/i.test(rarityOf(e))?(()=>{const tv=e.targetVals||[];
+    ...(e.verdict==="modify"&&!e.augmentOnly&&!/exotic/i.test(rarityOf(e))?(()=>{const tv=e.targetVals||[];
       const act=rvStatEntries(e.obs.stats||[]),tgt=rvStatEntries(tv);
       const tn=new Set(tgt.map(t=>t.name)),an=new Set(act.map(a=>a.name));
       const minor=a=>!/weapon damage|armor|skill tier/.test(a.name);
@@ -4265,7 +4336,9 @@ window.adminDraft=function(){
       return [...(f&&t?["Change: "+f.text+" -> "+t.text]:[]),...tv.map(v=>"Target stat: "+v)]})():[]),
     ...(e.verdict==="modify"&&primary?(()=>{const b=builds.find(x=>x.name===e.goes)||primary;
       const talent=reviewTalentText(b,e.slot,e.label);
-      return [...(talent?["Talent: "+talent]:[]),"Target augment: "+reviewAugmentText(b,e.slot,e.label)]})():[])]};
+      return [...(talent?["Talent: "+talent]:[]),
+       ...(e.augmentCheck?["Change augment: "+e.augmentCheck.from+" -> "+e.augmentCheck.to]:[]),
+       "Target augment: "+reviewAugmentText(b,e.slot,e.label)]})():[])]};
   }));
  /* Farm list last: closest builds, every missing gear/armor/weapon
     item with its rolls, talent and Prototype augment. The player
