@@ -1867,13 +1867,52 @@ function normDriveLink(u){
  if(m)return "drive:"+m[1];
  return u.replace(/[?#].*$/,"").replace(/\/$/,"");
 }
+/* A submission may carry MANY Drive links, EACH WITH ITS OWN TITLE.
+   Stored one per line in the existing driveLink / drive_link text
+   field as "Title | https://drive.google.com/..." (no DB migration;
+   old bare single-link submissions parse with a fallback title). */
+function parseDriveEntries(v){
+ const raw=Array.isArray(v)?v.join("\n"):String(v||"");
+ const seen=new Map();
+ raw.split(/\r?\n/).forEach(line=>{
+  line=line.trim();if(!line)return;
+  /* A line may hold several bare links (legacy paste): split those. */
+  const urls=line.match(/https?:\/\/[^\s,;]+/g)||[];
+  if(!urls.length){const k=normDriveLink(line);if(k&&!seen.has(k))seen.set(k,{title:"",url:line});return}
+  urls.forEach((url,i)=>{
+   let title="";
+   if(urls.length===1){
+    title=line.slice(0,line.indexOf(url)).replace(/[|\-–—:\s]+$/,"").trim();
+   }
+   const k=normDriveLink(url),prev=seen.get(k);
+   if(!prev||(!prev.title&&title))seen.set(k,{title,url});
+  });
+ });
+ return [...seen.values()];
+}
+function parseDriveLinks(v){return parseDriveEntries(v).map(e=>e.url)}
+function driveEntriesOf(x){return parseDriveEntries(x&&(x.driveLink||x.drive_link))}
+function driveLinksOf(x){return driveEntriesOf(x).map(e=>e.url)}
+function driveTextOf(entries){return entries.map(e=>e.title?e.title+" | "+e.url:e.url).join("\n")}
+function mergeDriveText(a,b){return driveTextOf(parseDriveEntries([a||"",b||""].join("\n")))}
+function driveCountTxt(x,es){
+ const n=driveLinksOf(x).length;
+ if(!n)return "";
+ return " · "+n+(es?(n===1?" enlace de Drive ✓":" enlaces de Drive ✓"):(n===1?" Drive link ✓":" Drive links ✓"));
+}
+function driveLinksHTML(x,es){
+ const entries=driveEntriesOf(x);if(!entries.length)return "";
+ return `<div class="drivelinks"><b>${es?"Enlaces de Drive":"Drive links"} (${entries.length})</b><ol style="margin:6px 0;padding-left:22px">`+
+  entries.map((e,i)=>`<li style="overflow-wrap:anywhere;margin:6px 0"><b style="font-size:16px">${esc(e.title||((es?"Enlace ":"Link ")+(i+1)))}</b><br><a href="${esc(e.url)}" target="_blank" rel="noopener"><b>${es?"Abrir":"Open"} ↗</b></a> <span class="meta">${esc(e.url)}</span></li>`).join("")+
+  `</ol></div>`;
+}
 function reviewTime(x){const t=Date.parse(x&&(x.submittedAt||x.created_at)||"");return isNaN(t)?0:t}
 function sameReview(a,b){
  if(!a||!b)return false;
  const ida=a.id||a.client_id,idb=b.id||b.client_id;
  if(ida&&idb&&ida===idb)return true;
- const da=normDriveLink(a.driveLink||a.drive_link),db=normDriveLink(b.driveLink||b.drive_link);
- if(!da||da!==db)return false;
+ const da=new Set(driveLinksOf(a).map(normDriveLink)),db=driveLinksOf(b).map(normDriveLink);
+ if(!da.size||!db.some(k=>da.has(k)))return false;
  const ta=reviewTime(a),tb=reviewTime(b);
  return !!(ta&&tb&&Math.abs(ta-tb)<=REVIEW_WINDOW_MS);
 }
@@ -1893,7 +1932,7 @@ function mergeReviewPair(a,b){
  /* Fill blanks from the other copy; never lose a result. */
  if(!out.result&&other.result)out.result=other.result;
  if(!(out.files||[]).length&&(other.files||[]).length)out.files=other.files;
- if(!out.driveLink&&other.driveLink)out.driveLink=other.driveLink;
+ out.driveLink=mergeDriveText(out.driveLink,other.driveLink);
  if(!out.notes&&other.notes)out.notes=other.notes;
  if(!(out.categories||[]).length&&(other.categories||[]).length)out.categories=other.categories;
  if(!(out.ownedItems||[]).length&&(other.ownedItems||[]).length)out.ownedItems=other.ownedItems;
@@ -1938,7 +1977,7 @@ function submissionsPanel(){
   const title=submissionTitle(x,es);
   return `<label class="subrow"><input type="checkbox" class="sub-check" value="${i}" onchange="subSelectionChanged()" aria-label="${es?"Seleccionar envío":"Select submission"}: ${esc(title)}">
   <span class="submain"><span class="subtitle">${esc(title)}</span><br>
-  <span class="submeta"><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> <span class="subwhen">${esc(whenTxt)}</span> · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span></span>
+  <span class="submeta"><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> <span class="subwhen">${esc(whenTxt)}</span> · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${driveCountTxt(x,es)}</span></span>
   <button type="button" class="btn2" onclick="event.preventDefault();document.querySelector('#submission-${i}')?.scrollIntoView({behavior:'smooth',block:'start'})">${es?"Ver":"View"}</button></label>`;
  }).join("");
  return `<div class="panel" id="submissions-top"><h2>${es?"Tus envíos":"Your submissions"} (${subs.length})</h2>
@@ -1984,27 +2023,28 @@ function uploadPanel(){
   <li>${es?"Capturas claras a pantalla completa, o video lento 1080p/1440p":"Clear full-screen screenshots, or slow 1080p/1440p video"}</li>
   <li>${es?"Pausa 1–2 segundos en cada pieza para ver atributos y talento":"Pause 1–2 seconds on each piece so attributes + talent are readable"}</li>
   <li>${es?"Incluye: inventario, alijo, mods y pantalla SHD":"Include: inventory, stash, mods, and your SHD screen"}</li>
-  <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). NO lo dejes en «Restringido».":"In Drive: Share → General access → “Anyone with the link” (Viewer). Do NOT leave it on “Restricted”."}</b></li></ul></div>
+  <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). NO dejes ninguno en «Restringido».":"In Drive: Share → General access → “Anyone with the link” (Viewer). Do NOT leave any of them on “Restricted”."}</b></li></ul></div>
   <div><h3>${es?"No hagas esto":"Don't do this"}</h3><ul>
   <li>${es?"No grabes de lejos, borroso o pasando rápido":"Don't record from far away, blurry, or scrolling fast"}</li>
   <li>${es?"No borres ni recalibrés nada hasta recibir la revisión":"Don't delete or recalibrate anything until your review comes back"}</li>
   <li>${es?"No incluyas contraseñas, correo ni datos personales en pantalla":"Don't show passwords, email, or personal info on screen"}</li>
   <li>${es?"No esperes resultado al instante — queda pendiente":"Don't expect an instant result — it stays pending"}</li></ul></div></div></details>
- <div class="uploadbox"><label><b>${es?"1. Elige capturas o video":"1. Choose screenshots or video"}</b><br>
+ <div class="uploadbox"> <div class="submissiontitlebox" style="border:1px solid var(--accent,#f60);border-radius:10px;padding:12px;margin:12px 0"><label><b style="font-size:18px">${es?"Título del envío *":"Submission title *"} </b><span class="meta">${es?"Obligatorio — este título se muestra grande en tu lista de envíos y en la cola de revisión, para saber qué es cada envío.":"Required — this title is shown big in your submissions list and in the review queue, so everyone knows what this submission is."}</span><textarea id="review-notes" rows="2" maxlength="500" required aria-required="true" style="font-size:17px;font-weight:600" placeholder="${es?"Ej.: Holsters, máscaras y armas del alijo — qué guardar/borrar":"e.g. Holsters, masks and weapons stash — keep/delete check"}"></textarea></label></div>
+<label><b>${es?"1. Elige capturas o video":"1. Choose screenshots or video"}</b><br>
  <input type="file" id="review-files" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" onchange="pickReviewFiles(this.files)">
  <span class="meta">${es?"Máx. 30 capturas (10 MB c/u, se reducen para guardar) o 1 video (500 MB, va por Drive).":"Max 30 screenshots (10 MB each, resized for storage) or 1 video (500 MB, sent via Drive link)."}</span></label>
  <div class="filelist" id="review-filelist">${reviewFiles.length?reviewFiles.map(f=>`${esc(f.name)} (${fmtBytes(f.size)})`).join("<br>"):""}</div>
- <p><label><b>${es?"2. Enlace de Google Drive (video, o capturas grandes)":"2. Google Drive link (for video, or large screenshots)"}</b>
- <input type="url" id="review-drive" placeholder="https://drive.google.com/..." inputmode="url"></label>
- <span class="warn"><b>${es?"IMPORTANTE: en Drive, Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). Si queda en «Restringido», la revisión NO puede abrir tu video y no se podrá revisar.":"IMPORTANT: in Drive, Share → General access → “Anyone with the link” (Viewer). If it stays on “Restricted”, the review CANNOT open your video and it cannot be reviewed."}</b></span></p>
+ <p><label><b>${es?"2. Enlaces de Google Drive (video, o capturas grandes) — puedes pegar varios":"2. Google Drive links (for video, or large screenshots) — you can paste multiple"}</b>
+ <span class="meta">${es?"Un enlace por línea, cada uno con su propio título: Título | enlace. Todos se revisan en un solo envío, en el orden pegado.":"One link per line, each with its own title: Title | link. Every link is reviewed together in this one submission, in the order pasted."}</span>
+ <textarea id="review-drive" rows="4" placeholder="${es?"Holsters del alijo | https://drive.google.com/...&#10;Máscaras del alijo | https://drive.google.com/...&#10;Armas | https://drive.google.com/...":"Holsters stash | https://drive.google.com/...&#10;Masks stash | https://drive.google.com/...&#10;Weapons | https://drive.google.com/..."}" inputmode="url" spellcheck="false"></textarea></label>
+ <span class="warn"><b>${es?"IMPORTANTE: en Drive, Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). Si queda en «Restringido», la revisión NO puede abrir tus videos y no se podrán revisar.":"IMPORTANT: in Drive, Share → General access → “Anyone with the link” (Viewer). If it stays on “Restricted”, the review CANNOT open your videos and they cannot be reviewed."}</b></span></p>
  <p><b>${es?"3. ¿Qué incluye?":"3. What's included?"}</b><br>
  ${["Inventory","Stash","Mods","SHD level"].map(c=>`<label style="margin-right:14px"><input type="checkbox" class="review-cat" value="${c}"> ${c}</label>`).join("")}</p>
- <p><label><b>${es?"Título / descripción del envío":"Submission title / description"}</b> <span class="meta">${es?"— esto se muestra como el título en tu lista de envíos, para saber qué es cada uno":"— this is shown as the title in your submissions list, so you know what each one is"}</span><textarea id="review-notes" rows="2" maxlength="500" placeholder="${es?"Ej.: Video de holsters del alijo — qué guardar/borrar":"e.g. Holsters stash video — keep/delete check"}"></textarea></label></p>
  <p><label><input type="checkbox" id="review-consent"> ${es?"Acepto guardar esto en mi perfil solo para la revisión. Puedo borrarlo cuando quiera.":"I agree to store this in my profile only for the review. I can delete it anytime."}</label></p>
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${driveCountTxt(x,es)}</span>${driveLinksHTML(x,es)}${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -2028,11 +2068,16 @@ window.pickReviewFiles=async function(list){
 };
 function resizeImage(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",0.72))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 window.submitReview=function(){
- const drive=($("#review-drive")?.value||"").trim(),notes=($("#review-notes")?.value||"").trim();
+ const driveEntries=parseDriveEntries($("#review-drive")?.value||""),driveLinks=driveEntries.map(e=>e.url),drive=driveTextOf(driveEntries),notes=($("#review-notes")?.value||"").trim();
+ if(!notes){reviewMsg="Add a submission title first — it is required, so you and the reviewer know what this submission is.";const m=$("#review-msg");if(m)m.textContent=reviewMsg;document.querySelector("#review-notes")?.focus();return}
+ if(driveLinks.length>20){reviewMsg="Too many Drive links — max 20 per submission. Split the rest into another submission.";renderInventory();return}
+ const untitled=driveEntries.findIndex(e=>!e.title);
+ if(untitled>=0){reviewMsg="Give every Drive link its own title — link "+(untitled+1)+" needs one. Format per line: Title | https://drive.google.com/... (e.g. Holsters stash | https://drive.google.com/...)";const m=$("#review-msg");if(m)m.textContent=reviewMsg;document.querySelector("#review-drive")?.focus();return}
  const cats=[...document.querySelectorAll(".review-cat:checked")].map(x=>x.value);
  if(!reviewFiles.length&&!drive){reviewMsg="Add screenshots/video or a Drive link first.";renderInventory();return}
  if(reviewFiles.some(f=>f.kind==="video")&&!drive){reviewMsg="Video needs a Google Drive link — profile storage can't hold video files.";renderInventory();return}
- if(drive&&!/^https:\/\/(drive|docs)\.google\.com\//.test(drive)){reviewMsg="Drive link must start with https://drive.google.com/";renderInventory();return}
+ const badDrive=driveLinks.find(u=>!/^https:\/\/(drive|docs)\.google\.com\//.test(u));
+ if(badDrive){reviewMsg="Every Drive link must start with https://drive.google.com/ — check: "+badDrive;renderInventory();return}
  if(!cats.length){reviewMsg="Tick what's included (Inventory / Stash / Mods / SHD level).";renderInventory();return}
  if(!$("#review-consent")?.checked){reviewMsg="Please tick the consent box so we can store it for review.";renderInventory();return}
  let files=reviewFiles;const total=files.reduce((n,f)=>n+(f.dataUrl?f.dataUrl.length:0),0);
@@ -2041,8 +2086,8 @@ window.submitReview=function(){
  const sub={id:Date.now().toString(36),status:"pending analysis",submittedAt:new Date().toISOString(),categories:cats,notes,driveLink:drive,files,ownedKeys:[...ownedSet],ownedItems:INVENTORY_ITEMS.filter(x=>ownedSet.has(x.key)).map(x=>x.group+": "+x.label)};
  const existing=reviewSubmissions().find(x=>sameReview(x,sub));
  if(existing){reviewFiles=[];reviewMsg=existing.status==="complete"
-   ?"Already submitted ✓ That Drive link was already reviewed — see your completed review below. Nothing was overwritten."
-   :"Already submitted ✓ That Drive link is already in the queue as "+existing.status+" — no duplicate was created.";
+   ?"Already submitted ✓ One of those Drive links was already reviewed — see your completed review below. Nothing was overwritten."
+   :"Already submitted ✓ One of those Drive links is already in the queue as "+existing.status+" — no duplicate was created.";
   renderInventory();return}
  const subs=reviewSubmissions();subs.unshift(sub);localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));
  reviewFiles=[];reviewMsg=authUser?"Submitted ✓ Saved to your profile, pending analysis. Don't delete/recalibrate yet.":"Submitted ✓ Saved on this device, pending analysis. Log in to sync it to your profile.";
@@ -2532,7 +2577,7 @@ async function renderAdmin(){
  const el=$("#view-admin");if(!el)return;
  if(!isAdmin()){el.innerHTML=`<div class="panel"><h2>Admin</h2><p class="count">Admin only. Log in with the admin account (${esc(ADMIN_EMAILS.join(", "))}) to view inventory-review submissions.</p></div>`;return}
  el.innerHTML=`<h2>Admin — inventory review submissions</h2>
- <p class="count">Every player's submission in one queue. Open one, check their screenshots / Drive video, list the pieces you can see, generate the cross-reference draft against all 95 builds, edit it, then post the result back to their profile.</p>
+ <p class="count">Every player's submission in one queue. Open one, check their screenshots and EVERY Drive link in the submission (open all of them, in order), list the pieces you can see, generate the cross-reference draft against all 95 builds, edit it, then post the result back to their profile.</p>
  <p class="authmsg">${esc(adminMsg)}</p>
  <div class="controls"><select id="admin-filter" onchange="adminFilter=this.value;drawAdminList()">
   ${["all","pending analysis","in review","needs info","complete"].map(v=>`<option value="${v}" ${adminFilter===v?"selected":""}>${v==="all"?"All statuses":v}</option>`).join("")}</select>
@@ -2584,7 +2629,7 @@ function drawAdminList(){
  (rows.length?rows.map(r=>`<button class="adminsub ${r.id===adminSel?"sel":""}" onclick="adminOpen('${r.id}')">
   <b style="font-size:17px;overflow-wrap:anywhere">${esc(submissionTitle(r,false))}</b><br>
   <span class="meta"><b>${esc(r.status)}</b> · ${esc(r.user_email||r.user_id)} · ${esc(new Date(r.created_at).toLocaleString())}<br>
-  ${esc((r.categories||[]).join(", "))} · ${(r.files||[]).length} file(s)${r.drive_link?" · Drive link ✓":""} · ${(r.owned_items||[]).length} checklist pieces</span></button>`).join("")
+  ${esc((r.categories||[]).join(", "))} · ${(r.files||[]).length} file(s)${driveCountTxt(r,false)} · ${(r.owned_items||[]).length} checklist pieces</span></button>`).join("")
  :`<p class="count">No submissions with this status yet. New submissions appear here as soon as a logged-in player submits (existing profile submissions migrate in on their next login).</p>`);
 }
 window.adminOpen=function(id){adminSel=id;drawAdminList();drawAdminDetail();
@@ -2595,11 +2640,11 @@ function drawAdminDetail(){
  const shots=(r.files||[]).filter(f=>f.dataUrl);
  el.innerHTML=`<div class="panel"><h2 style="overflow-wrap:anywhere">Review — ${esc(submissionTitle(r,false))}</h2>
  <p class="count">${esc(r.user_email||"player")} · Submitted ${esc(new Date(r.created_at).toLocaleString())} · ${esc((r.categories||[]).join(", "))}</p>
- ${r.drive_link?`<p><a href="${esc(r.drive_link)}" target="_blank" rel="noopener"><b>Open their Google Drive video / screenshots ↗</b></a></p>`:""}
+ ${driveLinksHTML(r,false)}
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
- <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>List pieces in the exact order they appear in the video/photos, duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 95 builds and their exact target stats.</p>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>Open EVERY Drive link above in order and list pieces in the exact order they appear across all the videos/photos (link 1 first, then link 2, and so on), duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 95 builds and their exact target stats.</p>
  <textarea id="admin-observed" rows="8" placeholder="Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
