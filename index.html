@@ -1741,6 +1741,105 @@ function reviewFarmListLines(b,missing){
     view turns every block into its own separate bullet card. */
  return missing.flatMap(m=>reviewMissingPieceLines(b,m));
 }
+
+/* Exact modify wording: never "change the stat marked Change to".
+   Name the stat coming off and the stat going on, e.g.
+   "Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)".
+   Sources, in order: an explicit Change line, a recalibrate X -> Y /
+   X instead of Y statement in the review text, the piece's target
+   stats, then the assigned build's target stats for that slot. */
+function rvStatEntries(texts){
+ const out=[];
+ (texts||[]).forEach(t=>String(t||"").split("·").forEach(part=>{
+  const text=part.trim();if(!text||/\(gear mod\)|\(mod\)/i.test(text))return;
+  let name=reviewStatName(text.replace(/\([^)]*\)/g,""));
+  if(name==="handling")name="weapon handling";
+  if(!name||/^(armor|health)$/.test(name)&&!/\%/.test(text))return;
+  const val=(text.match(/[+-]?[\d,.]+\s*%/)||[])[0]||"";
+  out.push({name,text:plainStatText(text),val:val.replace(/\s+/g,"")});
+ }));
+ return out;
+}
+function rvStatLabel(name){
+ const n=name==="handling"?"weapon handling":name;
+ return plainStatText(n).replace(/\b\w/g,c=>c.toUpperCase());
+}
+function rvFindStat(entries,phrase){
+ const q=reviewStatName(String(phrase||"").replace(/\([^)]*\)/g,""));
+ const qq=q==="handling"?"weapon handling":q;
+ return entries.find(e=>e.name===qq)||entries.find(e=>qq&&e.name.includes(qq))||entries.find(e=>qq&&qq.includes(e.name))||null;
+}
+function rvModifyChangeText(stats,extraLines,goesBuild,slot,rarity,changeLine){
+ const actual=rvStatEntries(stats.filter(x=>!/target|look for|augment|talent/i.test(x.label||"")).map(x=>x.text));
+ let targets=rvStatEntries(stats.filter(x=>/target/i.test(x.label||"")).map(x=>x.text));
+ if(goesBuild&&slot){
+  const line=String(goesBuild.targets||"").split("\n").map(v=>v.trim())
+   .find(v=>new RegExp("^"+slot+":","i").test(v));
+  const fromTargets=line?splitTop(line.replace(new RegExp("^"+slot+":\\s*","i"),""),","):[];
+  const gearAttrs=splitTop((slotParts(goesBuild.gear)[slot]||{}).attrs||"",",");
+  const seen=new Set(targets.map(t=>t.name));
+  rvStatEntries([...gearAttrs,...fromTargets]).forEach(t=>{if(!seen.has(t.name)){seen.add(t.name);targets.push(t)}});
+ }
+ let from=null,to=null,toText="";
+ const explicit=String(changeLine||"").replace(/^Change:\s*/i,"").trim();
+ if(explicit){
+  const m=explicit.match(/^(.+?)\s*(?:→|->| to )\s*(.+)$/i);
+  if(m){from=rvFindStat(actual,m[1])||{name:reviewStatName(m[1]),text:plainStatText(m[1].trim()),val:(m[1].match(/[+-]?[\d,.]+\s*%/)||[""])[0]};
+        to=rvFindStat(targets,m[2])||{name:reviewStatName(m[2]),text:plainStatText(m[2].trim()),val:(m[2].match(/[+-]?[\d,.]+\s*%/)||[""])[0]}}
+ }
+ const text=(extraLines||[]).join("\n");
+ if(!from||!to){
+  const pats=[
+   /(?:recalibrate|change|swap)\s+(?:the\s+)?([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s*(?:→|->)\s*([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$|\s+and\s|\s+for\s)/i,
+   /(?:recalibrate|change|swap)\s+(?:the\s+)?([A-Za-z][A-Za-z /-]*?)\s+to\s+([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$|\s+and\s|\s+for\s)/i,
+   /([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s+(?:minor\s+)?instead of\s+([A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$)/i,
+   /look for\s+(?:a\s+)?([A-Za-z][A-Za-z /-]*?)\s+minor\s+instead of\s+([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)(?=[.,;)]|$)/i];
+  for(let i=0;i<pats.length;i++){
+   const m=text.match(pats[i]);if(!m)continue;
+   const a=i===3?m[2]:m[1],b=i===3?m[1]:m[2];
+   if(/stat marked/i.test(a))continue;
+   from=from||rvFindStat(actual,a);
+   to=to||rvFindStat(targets,b)||(reviewStatName(b)?{name:reviewStatName(b)==="handling"?"weapon handling":reviewStatName(b),text:plainStatText(b.trim()),val:(b.match(/[+-]?[\d,.]+\s*%/)||[""])[0]}:null);
+   if(from&&to)break;
+  }
+ }
+ if(!from){const m=text.match(/([+-]?[\d,.]*\s*%?\s*[A-Za-z][A-Za-z /-]*?)\s+(?:minor\s+)?is off-target/i);if(m)from=rvFindStat(actual,m[1])}
+ if(!to){const m=text.match(/look for\s+(?:a\s+)?([A-Za-z][A-Za-z /-]*?)\s+minor/i);
+  if(m&&reviewStatName(m[1]))to=rvFindStat(targets,m[1])||{name:reviewStatName(m[1]),text:plainStatText(m[1].trim()),val:""}}
+ const actualNames=new Set(actual.map(a=>a.name)),targetNames=new Set(targets.map(t=>t.name));
+ if(!from)from=actual.find(a=>targets.length&&!targetNames.has(a.name))||null;
+ if(!to)to=targets.find(t=>!actualNames.has(t.name))||null;
+ /* A piece cannot carry the same attribute twice: if the named
+    target is already on the piece (Melon Baller already has a
+    Headshot Damage minor), the recalibration goes to crit instead. */
+ let altText="";
+ if(to&&actualNames.has(to.name)&&from&&from.name!==to.name){
+  const proto=/prototype/i.test(rarity||"");
+  const crit=[["critical hit damage",proto?"+18%":"+12%"],["critical hit chance",proto?"+9%":"+6%"],["headshot damage",proto?"+15%":"+10%"]]
+   .filter(([n])=>!actualNames.has(n));
+  if(crit.length){
+   to={name:crit[0][0],text:crit[0][1]+" "+rvStatLabel(crit[0][0]),val:crit[0][1]};
+   toText=rvStatLabel(to.name)+" ("+to.val+" max)";
+   if(crit[1])altText=" — or "+rvStatLabel(crit[1][0])+" ("+crit[1][1]+" max) if your build needs it";
+  }
+ }
+ if(!from&&to)from=[...actual].reverse().find(a=>a.name!==to.name&&!/weapon damage|armor|skill tier/.test(a.name))||null;
+ if(from&&!to){
+  const proto=/prototype/i.test(rarity||"");
+  const crit=[["critical hit damage",proto?"+18%":"+12%"],["critical hit chance",proto?"+9%":"+6%"]]
+   .filter(([n])=>!actualNames.has(n));
+  if(crit.length){to={name:crit[0][0],val:crit[0][1]};toText=rvStatLabel(to.name)+" ("+to.val+" max)";
+   if(crit[1])altText=" — or "+rvStatLabel(crit[1][0])+" ("+crit[1][1]+" max) if your build needs it"}
+ }
+ if(from&&to){
+  const fromText=rvStatLabel(from.name)+(from.val?" ("+from.val+")":"");
+  if(!toText)toText=rvStatLabel(to.name)+(to.val?" ("+to.val+")":"");
+  return "Change "+fromText+" to "+toText+altText;
+ }
+ if(to)return "Recalibrate one attribute to "+rvStatLabel(to.name)+(to.val?" ("+to.val+")":"");
+ return "Recalibrate the off-target attribute to the target stat below";
+}
+
 function reviewCardHTML(e,i,sec,isBest,dispNum){
  let title=String(e.title||"").trim();
  const lines=[...(e.lines||[])];
@@ -1753,6 +1852,7 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
  const copyLine=take(/^Copy:\s*/i);if(copyLine)copy=copyLine.replace(/^Copy:\s*/i,"").trim();
  const tierLine=take(/^Tier:\s*/i);if(tierLine)tier=tierLine.replace(/^Tier:\s*/i,"").trim();
  const verdictLine=take(/^Verdict:\s*/i);
+ const changeLine=take(/^Change:\s*/i);
  const goesLine=take(/^(?:Goes to build|Build|For):\s*/i);
  const alsoLine=take(/^Also (?:used in|for):\s*/i);
  const titleSlot=title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?|Gear Mod|Mods?):\s*(.+)$/i);
@@ -1828,7 +1928,7 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
     :isMod
     ?`<b class="keep">Keep it.</b> Mods stack — builds socket several copies at once${goesBuild?", like the "+esc(goesBuild.name)+" build":""}, so multiple copies of the same mod are kept.`
     :vk==="modify"
-    ?`<b class="modify">Keep it, but modify it.</b> Change the stat marked “Change to”${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
+    ?`<b class="modify">Keep it, but modify it.</b> ${esc(rvModifyChangeText(stats,[verdictLine||"",...rest],goesBuild,slot,rarity,changeLine))}${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
     :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}`;
    const rvKey=(typeof RV_CUR_KEY!=="undefined"?RV_CUR_KEY:"")+":"+i;
    const rvDone=typeof rvDoneSet==="function"&&rvDoneSet().has(rvKey);
@@ -1974,11 +2074,11 @@ function plainStatText(t){
 }
 function reviewPlainStats(stats,slot){
  if(!stats.length)return"";
- const lab=l=>/target/i.test(l)?"Change to":/augment/i.test(l)?"Prototype bonus":/look for/i.test(l)?"Look for":l||"";
+ const lab=l=>/target/i.test(l)?"Target stat":/augment/i.test(l)?"Prototype bonus":/look for/i.test(l)?"Look for":l||"";
  return `<ul class="rv-plainstats">${stats.map(x=>{
   const l=lab(x.label||"");
   const pct=(!l)?apStatRollPct(x.text,slot):null;
-  return `<li class="${l==="Change to"?"change-to":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${pct!==null?`<span class="rv-rollpct">${pct}% of max</span><span class="rv-track"><i style="width:${pct}%"></i></span>`:""}</li>`}).join("")}</ul>`;
+  return `<li class="${l==="Target stat"?"change-to":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${pct!==null?`<span class="rv-rollpct">${pct}% of max</span><span class="rv-track"><i style="width:${pct}%"></i></span>`:""}</li>`}).join("")}</ul>`;
 }
 function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Trash",farm:"Farm"}[v]||v;
  return `<span class="rv-pill ${v}">${lab}</span>`}
@@ -3559,7 +3659,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\". Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -3787,7 +3887,11 @@ window.adminDraft=function(){
     ...(e.copies>1?["Copy: "+e.copy+" of "+e.copies+" in video order"+(dupNote?" — "+dupNote:"")+"."]:[]),
     "Verdict: "+verdictWord,
     ...(e.verdict!=="delete"?["Goes to build: "+(e.goes||"")]:[]),
-    ...(e.verdict==="modify"?(e.targetVals||[]).map(v=>"Target stat: "+v):[]),
+    ...(e.verdict==="modify"?(()=>{const tv=e.targetVals||[];
+      const act=rvStatEntries(e.obs.stats||[]),tgt=rvStatEntries(tv);
+      const tn=new Set(tgt.map(t=>t.name)),an=new Set(act.map(a=>a.name));
+      const f=act.find(a=>!tn.has(a.name)),t=tgt.find(x=>!an.has(x.name));
+      return [...(f&&t?["Change: "+f.text+" -> "+t.text]:[]),...tv.map(v=>"Target stat: "+v)]})():[]),
     ...(e.verdict==="modify"&&primary?(()=>{const b=builds.find(x=>x.name===e.goes)||primary;
       const talent=reviewTalentText(b,e.slot,e.label);
       return [...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(b,e.slot,e.label)]})():[])]};
