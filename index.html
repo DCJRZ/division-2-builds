@@ -212,6 +212,29 @@ details.expand .body{white-space:normal;margin-top:16px;line-height:1.6}
 .mathbox b{color:var(--accent2)}
 .rolecard .runner{color:var(--muted);margin:14px 0 0}
 @media(max-width:700px){.rolebest{padding:18px 16px}.rolecard{padding:20px 16px}.rolecard h3{font-size:24px}.rolebest select{font-size:16px}}
+
+/* Tools: slot tabs + type-to-search multi-select chips (compact, no long lists) */
+.slottabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.slottab{flex:1 1 calc(25% - 8px);min-width:118px;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:6px 14px 6px 14px;padding:10px 12px;font:inherit;cursor:pointer}
+.slottab b{display:block;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent2)}
+.slottab span{display:block;font-size:14px;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
+.slottab[aria-selected=true]{border-color:var(--accent);border-top-color:var(--accent);background:linear-gradient(160deg,rgba(255,122,26,.20),var(--panel2) 72%);box-shadow:0 0 0 1px var(--accent)}
+.slotpanel{background:var(--panel2);border:1px solid var(--line);border-radius:6px 16px 6px 16px;padding:16px;margin:0 0 14px}
+.slotpanel h3{margin:0 0 4px;font-size:19px}
+.slotpanel .slothelp{color:var(--muted);margin:0 0 12px;font-size:15px;line-height:1.55}
+.picksearch{width:100%;box-sizing:border-box;margin:0 0 12px!important}
+.pickresults{display:flex;flex-wrap:wrap;gap:8px;max-height:196px;overflow:auto;padding:2px}
+.pickresults .chip{cursor:pointer;font:inherit;text-align:left}
+.chip[aria-pressed=true]{background:var(--accent);color:#14100c;font-weight:800;border-color:var(--accent)}
+.pickmore{color:var(--muted);font-size:14px;margin:10px 0 0}
+.selectedrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.selectedrow .chip{cursor:pointer;font:inherit}
+.selectedrow .chip b{color:var(--accent2);text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-right:6px}
+.selectedrow .chip[aria-pressed=true] b{color:#14100c}
+.tierpick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tierpick .chip{cursor:pointer;font:inherit;min-width:52px;text-align:center;font-weight:900}
+#view-tools .formgrid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+@media(max-width:700px){.slottab{flex-basis:calc(33.333% - 8px);min-width:0;padding:9px 10px}.slottab span{font-size:13px}.slotpanel{padding:14px 12px}.pickresults{max-height:224px}#view-tools .formgrid{grid-template-columns:1fr 1fr;gap:10px}#view-tools .formgrid label{font-size:13px}}
 </style>
 </head>
 <body>
@@ -576,20 +599,34 @@ window.browsePick=function(i){
 let myTier=store("d2-mytier",{S:[],A:[],B:[],C:[],D:[]});let sharedTier=null;
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
-function tierOptions(q){return DATA.builds.filter(b=>searchScore(b,q||"").score>0).map(b=>`<option value="${b.slug}">${esc(b.name)} (${b.tier})</option>`).join("")}
-window.tierSearch=function(){const sel=$("#tl-build");if(sel)sel.innerHTML=tierOptions($("#tl-q").value)};
+let tlSelected=new Set(),tlTierPick="S";
+function tlMatches(q){return DATA.builds.map(b=>({b,score:searchScore(b,q||"").score})).filter(x=>x.score>0).sort((x,y)=>y.score-x.score||tierRank[x.b.tier]-tierRank[y.b.tier]||x.b.rank-y.b.rank||x.b.name.localeCompare(y.b.name)).map(x=>x.b)}
+function renderTlPicker(){
+ const qEl=$("#tl-q");if(!qEl)return;const q=qEl.value.trim();
+ const matches=tlMatches(q),shown=matches.slice(0,24);
+ $("#tl-selected").innerHTML=tlSelected.size?[...tlSelected].map(slug=>{const b=DATA.builds.find(x=>x.slug===slug);return b?`<button type="button" class="chip" aria-pressed="true" title="Remove" onclick="tlToggle('${slug}')">${esc(b.name)} (${b.tier}) ✕</button>`:""}).join(""):'<span class="meta">No builds selected yet — type above, then tap builds to multi-select them.</span>';
+ $("#tl-results").innerHTML=shown.map(b=>`<button type="button" class="chip" aria-pressed="${tlSelected.has(b.slug)}" onclick="tlToggle('${b.slug}')">${tlSelected.has(b.slug)?"✓ ":""}${esc(b.name)} (${b.tier})</button>`).join("")||'<span class="meta">No builds match — try Striker, healer, tank…</span>';
+ $("#tl-more").textContent=matches.length>shown.length?`Showing ${shown.length} of ${matches.length} — keep typing to narrow it down.`:`${matches.length} build${matches.length===1?"":"s"} match.`;
+ document.querySelectorAll(".tl-tierchip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.tier===tlTierPick));
+ const add=$("#tl-add");if(add)add.textContent=tlSelected.size?`Add ${tlSelected.size} build${tlSelected.size===1?"":"s"} to ${tlTierPick} tier`:`Add to ${tlTierPick} tier`}
+window.tlToggle=function(slug){tlSelected.has(slug)?tlSelected.delete(slug):tlSelected.add(slug);renderTlPicker()};
+window.tlPickTier=function(t){tlTierPick=t;renderTlPicker()};
+window.tierSearch=function(){renderTlPicker()};
 function renderTierList(){
  const viewing=sharedTier!==null, list=viewing?sharedTier:myTier;
  $("#tierlist-wrap").innerHTML=`<h2>Player Tier List Maker</h2><p class="count">${viewing?"Viewing a shared list — your own list is untouched.":"Build your own S–D list and share it — the whole list travels in the link, no account needed."}</p>
  ${viewing?`<div class="panel"><button class="btn" onclick="tierCopyShared()">Copy to mine</button><button class="btn2" onclick="sharedTier=null;renderTierList()">Back to my list</button></div>`:""}
- <div class="panel"><div class="formgrid"><label>Search builds<input id="tl-q" type="search" placeholder="Type to filter…" oninput="tierSearch()"></label>
- <label>Build<select id="tl-build">${tierOptions("")}</select></label>
- <label>Tier<select id="tl-tier"><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label></div>
- <button class="btn" onclick="tierAdd()">Add to tier</button><button class="btn2" onclick="tierShare()">Copy share link</button><button class="btn2" onclick="tierClear()">Clear list</button></div>
- ${["S","A","B","C","D"].map(t=>`<div class="tierrow"><div class="tierlab">${t}</div><div class="chips">${(list[t]||[]).map(slug=>{const b=DATA.builds.find(x=>x.slug===slug);return b?`<button class="chip" onclick="openBuild('${slug}')">${esc(b.name)}</button>${viewing?"":`<button class="chip" title="Remove" onclick="tierRemove('${t}','${slug}')">✕</button>`}`:""}).join("")||'<span class="meta">Empty</span>'}</div></div>`).join("")}`}
+ <div class="panel"><label style="display:block;color:var(--muted);font-size:14px">Search builds — tap to multi-select<input id="tl-q" class="picksearch" type="search" placeholder="Type Striker, healer, tank, Coyote…" autocomplete="off" oninput="tierSearch()"></label>
+ <div class="selectedrow" id="tl-selected" aria-label="Selected builds"></div>
+ <div class="pickresults" id="tl-results" aria-label="Matching builds"></div><p class="pickmore" id="tl-more"></p>
+ <p class="meta" style="margin:14px 0 0">Put selected builds in tier:</p>
+ <div class="tierpick">${["S","A","B","C","D"].map(t=>`<button type="button" class="chip tl-tierchip" data-tier="${t}" aria-pressed="${t==="S"}" onclick="tlPickTier('${t}')">${t}</button>`).join("")}</div>
+ <button class="btn" id="tl-add" onclick="tierAdd()">Add to S tier</button><button class="btn2" onclick="tierShare()">Copy share link</button><button class="btn2" onclick="tierClear()">Clear list</button></div>
+ ${["S","A","B","C","D"].map(t=>`<div class="tierrow"><div class="tierlab">${t}</div><div class="chips">${(list[t]||[]).map(slug=>{const b=DATA.builds.find(x=>x.slug===slug);return b?`<button class="chip" onclick="openBuild('${slug}')">${esc(b.name)}</button>${viewing?"":`<button class="chip" title="Remove" onclick="tierRemove('${t}','${slug}')">✕</button>`}`:""}).join("")||'<span class="meta">Empty</span>'}</div></div>`).join("")}`;renderTlPicker()}
 window.tierCopyShared=function(){if(sharedTier){myTier=JSON.parse(JSON.stringify(sharedTier));localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();sharedTier=null;renderTierList()}};
-window.tierAdd=function(){if(sharedTier){alert("Copy the shared list to yours first.");return}const slug=$("#tl-build").value,t=$("#tl-tier").value;if(!slug)return;
- Object.keys(myTier).forEach(k=>myTier[k]=(myTier[k]||[]).filter(x=>x!==slug));myTier[t].push(slug);
+window.tierAdd=function(){if(sharedTier){alert("Copy the shared list to yours first.");return}if(!tlSelected.size){alert("Type in the search bar and tap at least one build first.");return}
+ tlSelected.forEach(slug=>{Object.keys(myTier).forEach(k=>myTier[k]=(myTier[k]||[]).filter(x=>x!==slug));myTier[tlTierPick].push(slug)});
+ tlSelected.clear();
  localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
 window.tierRemove=function(t,slug){myTier[t]=myTier[t].filter(x=>x!==slug);localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
 window.tierClear=function(){myTier={S:[],A:[],B:[],C:[],D:[]};localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
@@ -608,15 +645,109 @@ const BACK_TALENTS=["Vigilance","Perfect Vigilance","Companion","Perfect Compani
 const WEAPONS=["Lexington","Capacitor","St. Elmo's Engine","Pestilence","Scorpio","Eagle Bearer","Bighorn","Ouroboros","Kingbreaker","GR9","Pakhan","Bluescreen","Prima Donna","Blizzard","Regulus","Harmony","Fafnir","Stack Broker","Vertigo","Tempest"];
 const SPECS=["Gunner","Technician","Survivalist","Firewall","Demolitionist","Sharpshooter"];
 const SLOTS=["Mask","Chest","Holster","Backpack","Gloves","Kneepads"];
+
+/* Tools slot tabs: Mask/Chest/Holster/Backpack/Gloves/Kneepads/Weapons,
+   each with its own type-to-search chip picker. One pick per slot (game rule);
+   picks across slots show as selected chips. Hidden bb-* inputs keep the
+   existing calc / share / profile-sync state format unchanged. */
+const BB_TABS=["Mask","Chest","Holster","Backpack","Gloves","Kneepads","Weapons"];
+let bbSlot="Mask",bbFilter="All";
+const bbKey=tab=>tab==="Weapons"?"weapon":tab;
+/* Set vs brand split checked against game-data gear_sets.csv / brand_sets.csv */
+const BB_GEAR_SETS=new Set(["Striker's Battlegear","Heartbreaker","Hunter's Fury","Tipping Scales","Negotiator's Dilemma","Hotshot","Aces & Eights","Future Initiative","Eclipse Protocol","Hard Wired","Refactor","Foundry Bulwark","Core Strength","Field General","Apex Protocol","Umbra Initiative","Ongoing Directive","Measured Assembly","Cavalier"]);
+/* Named pieces equipped in the 94 builds, with their brand (counts as that brand) */
+const BB_NAMED={Mask:[["Chill Out","Gila Guard"],["Punch Drunk","Douglas & Harding"]],
+ Chest:[["Benefactor","Edelweiss GPz"],["Chainkiller","Walker, Harris & Co."],["Ferocious Calm","Fenris Group AB"],["Hunter-Killer","Golan Gear Ltd"],["Impetus","Wyvern Wear"],["Pointman","Gila Guard"],["Pristine Example","Airaldi Holdings"],["Rushdown","Richter & Kaiser"],["The Sacrifice","Providence Defense"]],
+ Holster:[["Picaro's Holster","Brazos de Arcabuz"],["Salvo","Unit Alloys"]],
+ Backpack:[["Anarchist's Cookbook","Golan Gear Ltd"],["Backbone","Lengmo"],["Bulldog","Royal Works"],["Force Multiplier","Hana-U Corporation"],["Hermano","Brazos de Arcabuz"],["Lavoisier","Electrique"],["Matador","Walker, Harris & Co."],["Melon Baller","Airaldi Holdings"],["Strategic Alignment","China Light Industries"],["The Courier","Habsburg Guard"],["The Gift","Providence Defense"],["The Setup","Uzina Getica"]],
+ Gloves:[["Contractor's Gloves","Petrov Defense Group"],["Eagles Grasp","Zwiadowka Sp. z o.o."],["Specter's Gloves","Walker, Harris & Co."]],
+ Kneepads:[["Emperor's Guard","Murakami Industries"],["Fox's Prayer","Overlord Armaments"],["Grease","Shiny Monkey"]]};
+/* Weapon rarity checked against game-data weapons CSVs (Bighorn/Pakhan: exotic in build data) */
+const BB_WEAPON_EXOTIC=new Set(["Capacitor","St. Elmo's Engine","Pestilence","Scorpio","Eagle Bearer","Bighorn","Ouroboros","Pakhan","Bluescreen","Prima Donna","Regulus","Fafnir","Vertigo","Tempest"]);
+const BB_WEAPON_NAMED=new Set(["Lexington","Kingbreaker","Blizzard","Harmony","Stack Broker"]);
+function bbOptions(tab){
+ if(tab==="Weapons")return WEAPONS.map(x=>({value:x,label:x,kind:BB_WEAPON_EXOTIC.has(x)?"Exotic":BB_WEAPON_NAMED.has(x)?"Named":"High-End"}));
+ const gear=SETS.map(x=>({value:x,label:x,kind:BB_GEAR_SETS.has(x)?"Gear Set":"Brand"}))
+   .concat((BB_NAMED[tab]||[]).map(([piece,brand])=>({value:"NAMED:"+brand+"|"+piece,label:piece+" ("+brand+")",kind:"Named"})))
+   .concat((EXOTIC_GEAR[tab]||[]).map(x=>({value:"EXOTIC:"+x,label:"★ "+x,kind:"Exotic"})));
+ if(tab==="Chest")return gear.concat(CHEST_TALENTS.map(x=>({value:"TALENT:chestT:"+x,label:x,kind:x.startsWith("Perfect ")?"Named talent":"Chest talent"})));
+ if(tab==="Backpack")return gear.concat(BACK_TALENTS.map(x=>({value:"TALENT:backT:"+x,label:x,kind:x.startsWith("Perfect ")?"Named talent":"Backpack talent"})));
+ return gear}
+const BB_FILTERS=["All","Gear Set","Brand","High-End","Named","Exotic","Prototype"];
+function bbFilterMatch(o){
+ if(bbFilter==="All")return true;
+ if(bbFilter==="Gear Set")return o.kind==="Gear Set";
+ if(bbFilter==="Brand")return o.kind==="Brand";
+ if(bbFilter==="High-End")return o.kind==="Brand"||o.kind==="Named"||o.kind==="High-End";
+ if(bbFilter==="Named")return o.kind==="Named"||o.kind==="Named talent";
+ if(bbFilter==="Exotic")return o.kind==="Exotic";
+ if(bbFilter==="Prototype")return o.kind!=="Exotic"&&!o.kind.endsWith("talent");
+ return true}
+window.bbPickFilter=function(f){bbFilter=f;
+ if(f==="Prototype"){const el=$("#bb-proto");if(el&&el.value!=="1"){el.value="1";renderProtoChips();builderCalc()}}
+ renderSlotFilters();renderSlotResults()};
+function renderSlotFilters(){
+ const box=$("#bb-filters");if(!box)return;const all=bbOptions(bbSlot);
+ box.innerHTML=BB_FILTERS.map(f=>{const n=f==="All"?all.length:all.filter(o=>{const keep=bbFilter;bbFilter=f;const m=bbFilterMatch(o);bbFilter=keep;return m}).length;
+   return `<button type="button" class="chip" aria-pressed="${f===bbFilter}" ${n?"":"disabled style=\"opacity:.4\""} onclick="bbPickFilter('${f}')">${f} · ${n}</button>`}).join("")}
+function bbCurrent(tab){const el=$("#bb-"+bbKey(tab));return el?el.value:""}
+function bbLabel(tab){const v=bbCurrent(tab);const o=bbOptions(tab).find(x=>x.value===v);return o?o.label.replace(/^★ /,""):v.replace(/^EXOTIC:/,"")}
+function renderSlotTabs(){
+ const wrap=$("#bb-tabs");if(!wrap)return;
+ wrap.innerHTML=BB_TABS.map(tab=>`<button type="button" class="slottab" role="tab" aria-selected="${tab===bbSlot}" onclick="bbPickSlot('${tab}')"><b>${tab}</b><span>${esc(bbLabel(tab)||"—")}</span></button>`).join("");
+ const sel=$("#bb-selected");
+ if(sel)sel.innerHTML=BB_TABS.map(tab=>`<button type="button" class="chip" aria-pressed="${tab===bbSlot}" onclick="bbPickSlot('${tab}')"><b>${tab}</b>${esc(bbLabel(tab)||"—")}</button>`).join("")}
+window.bbPickSlot=function(tab){bbSlot=tab;bbFilter="All";renderSlotTabs();renderSlotPanel();
+ const q=$("#bb-q");if(q)q.focus({preventScroll:true})};
+function renderSlotPanel(){
+ const panel=$("#bb-panel");if(!panel)return;const tab=bbSlot;
+ const extra=tab==="Chest"?" Chest talents are in the same search — type Obliterate, Glass…":
+   tab==="Backpack"?" Backpack talents are in the same search — type Vigilance, Companion…":
+   tab==="Weapons"?" Specialization chips are under the search.":"";
+ panel.innerHTML=`<h3>${tab}</h3><p class="slothelp">Type to search ${tab.toLowerCase()} choices, then tap one chip. Your pick shows in the ${tab} tab above — tap another slot tab to keep building.${extra}</p>
+ <input id="bb-q" class="picksearch" type="search" placeholder="Search ${tab} — type a name…" autocomplete="off" aria-label="Search ${tab} choices" oninput="renderSlotResults()">
+ <div class="tierpick" id="bb-filters" aria-label="Filter by rarity, brand or set" style="margin:0 0 12px"></div>
+ <div class="pickresults" id="bb-results" aria-label="${tab} choices"></div><p class="pickmore" id="bb-more"></p>
+ ${tab==="Weapons"?`<p class="meta" style="margin:14px 0 0">Specialization:</p><div class="tierpick" id="bb-specs"></div>`:""}`;
+ renderSlotFilters();renderSlotResults();if(tab==="Weapons")renderSpecChips()}
+function bbMatches(){
+ const qEl=$("#bb-q"),q=(qEl?qEl.value:"").trim().toLowerCase();
+ const all=bbOptions(bbSlot).filter(bbFilterMatch);
+ if(!q)return all;
+ return all.filter(o=>(o.label+" "+o.kind).toLowerCase().includes(q))
+   .sort((a,b)=>(a.label.toLowerCase().startsWith(q)?0:1)-(b.label.toLowerCase().startsWith(q)?0:1)||a.label.localeCompare(b.label))}
+window.renderSlotResults=function(){
+ const box=$("#bb-results");if(!box)return;const tab=bbSlot;
+ const matches=bbMatches(),shown=matches.slice(0,24);
+ box.innerHTML=shown.map(o=>{
+   const cur=o.value.startsWith("TALENT:")?($("#bb-"+o.value.split(":")[1])||{}).value===o.value.split(":").slice(2).join(":"):bbCurrent(tab)===o.value;
+   return `<button type="button" class="chip" aria-pressed="${cur}" data-value="${esc(o.value)}">${cur?"✓ ":""}${esc(o.label)} <span class="meta">· ${esc(o.kind)}</span></button>`}).join("")
+   ||'<span class="meta">Nothing matches — check the spelling, or clear the search to see choices.</span>';
+ box.querySelectorAll("button[data-value]").forEach(btn=>btn.addEventListener("click",()=>bbChoose(btn.dataset.value)));
+ const more=$("#bb-more");
+ if(more)more.textContent=matches.length>shown.length?`Showing ${shown.length} of ${matches.length} — keep typing to narrow it down.`:`${matches.length} choice${matches.length===1?"":"s"}.`}
+function bbChoose(value){
+ if(value.startsWith("TALENT:")){const parts=value.split(":");const el=$("#bb-"+parts[1]);if(el)el.value=parts.slice(2).join(":")}
+ else{const el=$("#bb-"+bbKey(bbSlot));if(el)el.value=value}
+ renderSlotResults();builderCalc()}
+function renderSpecChips(){
+ const box=$("#bb-specs");if(!box)return;const cur=($("#bb-spec")||{}).value;
+ box.innerHTML=SPECS.map(x=>`<button type="button" class="chip" aria-pressed="${x===cur}" data-spec="${esc(x)}">${x===cur?"✓ ":""}${esc(x)}</button>`).join("");
+ box.querySelectorAll("button[data-spec]").forEach(btn=>btn.addEventListener("click",()=>{$("#bb-spec").value=btn.dataset.spec;renderSpecChips();builderCalc()}))}
+function renderProtoChips(){
+ const box=$("#bb-protos");if(!box)return;const cur=($("#bb-proto")||{}).value;
+ box.innerHTML=[["0","Standard"],["1","Prototype (1.5×)"]].map(([v,l])=>`<button type="button" class="chip" aria-pressed="${v===cur}" data-proto="${v}">${v===cur?"✓ ":""}${l}</button>`).join("");
+ box.querySelectorAll("button[data-proto]").forEach(btn=>btn.addEventListener("click",()=>{$("#bb-proto").value=btn.dataset.proto;renderProtoChips();builderCalc()}))}
 function builderHTML(){
- const gearOpts=slot=>SETS.map(x=>`<option>${esc(x)}</option>`).join("")+(EXOTIC_GEAR[slot]||[]).map(x=>`<option value="EXOTIC:${esc(x)}">★ Exotic: ${esc(x)}</option>`).join("");
- return `<h2>Tools — Stat Estimator</h2><p class="count">Estimate core/minor stats with real Division 2 caps: CHC 60% · HazPro 100% · PfE 80% · one exotic gear max, exotics only in their real slot · Prototype = 1.5× non-exotic rolls. Set/brand bonuses are named, not calculated.</p>
- <div class="panel"><div class="formgrid">
- ${SLOTS.map(s=>`<label>${s}<select id="bb-${s}" onchange="builderCalc()">${gearOpts(s)}</select></label>`).join("")}
- <label>Chest talent<select id="bb-chestT" onchange="builderCalc()">${CHEST_TALENTS.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label>
- <label>Backpack talent<select id="bb-backT" onchange="builderCalc()">${BACK_TALENTS.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label>
- <label>Primary weapon<select id="bb-weapon" onchange="builderCalc()">${WEAPONS.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label>
- <label>Specialization<select id="bb-spec" onchange="builderCalc()">${SPECS.map(x=>`<option>${esc(x)}</option>`).join("")}</select></label>
+ const hidden=(id,val)=>`<input type="hidden" id="bb-${id}" value="${esc(val)}">`;
+ return `<h2>Tools — Stat Estimator</h2><p class="count">Pick by slot: tap Mask, Chest, Holster, Backpack, Gloves, Kneepads or Weapons, type to search that slot, tap a chip. Real Division 2 caps: CHC 60% · HazPro 100% · PfE 80% · one exotic gear max, exotics only in their real slot · Prototype = 1.5× non-exotic rolls. Set/brand bonuses are named, not calculated.</p>
+ <div class="panel">
+ ${SLOTS.map(s2=>hidden(s2,SETS[0])).join("")}${hidden("chestT",CHEST_TALENTS[0])}${hidden("backT",BACK_TALENTS[0])}${hidden("weapon",WEAPONS[0])}${hidden("spec",SPECS[0])}${hidden("proto","0")}
+ <div class="slottabs" id="bb-tabs" role="tablist" aria-label="Gear slots and weapons"></div>
+ <div class="slotpanel" id="bb-panel"></div>
+ <p class="meta" style="margin:0">Your picks so far — tap a chip to change that slot:</p>
+ <div class="selectedrow" id="bb-selected" aria-label="Selected pieces"></div>
+ <div class="formgrid">
  <label>Red cores (0-6)<input id="bb-red" type="number" min="0" max="6" value="6" oninput="builderCalc()"></label>
  <label>Blue cores (0-6)<input id="bb-blue" type="number" min="0" max="6" value="0" oninput="builderCalc()"></label>
  <label>Yellow cores (0-6)<input id="bb-yellow" type="number" min="0" max="6" value="0" oninput="builderCalc()"></label>
@@ -624,17 +755,18 @@ function builderHTML(){
  <label>CHD minors (12% each)<input id="bb-chd" type="number" min="0" max="12" value="5" oninput="builderCalc()"></label>
  <label>HazPro minors (10% each)<input id="bb-haz" type="number" min="0" max="12" value="0" oninput="builderCalc()"></label>
  <label>PfE mods (13% each, max 6)<input id="bb-pfe" type="number" min="0" max="6" value="0" oninput="builderCalc()"></label>
- <label>Version<select id="bb-proto" onchange="builderCalc()"><option value="0">Standard</option><option value="1">Prototype (1.5×)</option></select></label>
  </div>
+ <p class="meta" style="margin:14px 0 0">Version:</p><div class="tierpick" id="bb-protos"></div>
  <button class="btn" onclick="builderShare()">Copy share link</button>
  <div id="bb-out" style="margin-top:14px"></div></div>`}
-function renderBuilder(){$("#builder-wrap").innerHTML=builderHTML();const saved=store("d2-custom",null);if(saved){SLOTS.forEach(s=>{if(saved[s])$("#bb-"+s).value=saved[s]});["chestT","backT","weapon","spec","red","blue","yellow","chc","chd","haz","pfe","proto"].forEach(k=>{if(saved[k]!==undefined)$("#bb-"+k).value=saved[k]})}builderCalc()}
+function renderBuilder(){$("#builder-wrap").innerHTML=builderHTML();const saved=store("d2-custom",null);if(saved){SLOTS.forEach(s=>{if(saved[s])$("#bb-"+s).value=saved[s]});["chestT","backT","weapon","spec","red","blue","yellow","chc","chd","haz","pfe","proto"].forEach(k=>{if(saved[k]!==undefined)$("#bb-"+k).value=saved[k]})}renderSlotTabs();renderSlotPanel();renderProtoChips();builderCalc()}
 function builderState(){const o={};SLOTS.forEach(s=>o[s]=$("#bb-"+s).value);
  ["chestT","backT","weapon","spec","red","blue","yellow","chc","chd","haz","pfe","proto"].forEach(k=>o[k]=$("#bb-"+k).value);return o}
 window.builderCalc=function(){
+ renderSlotTabs();
  const o=builderState();try{localStorage.setItem("d2-custom",JSON.stringify(o));queueSync()}catch(e){} const proto=o.proto==="1",mult=proto?1.5:1;
  const pieces=SLOTS.map(s=>o[s]),exotics=pieces.filter(x=>x.startsWith("EXOTIC:"));
- const counts={};pieces.forEach(x=>{if(!x.startsWith("EXOTIC:"))counts[x]=(counts[x]||0)+1});
+ const counts={};pieces.forEach(x=>{if(x.startsWith("EXOTIC:"))return;const name=x.startsWith("NAMED:")?x.slice(6).split("|")[0]:x;counts[name]=(counts[name]||0)+1});
  const setLines=Object.entries(counts).filter(([,n])=>n>=2).map(([name,n])=>`${name} ${n}pc${n>=4?" — 4pc talent active":""}`);
  let red=+o.red||0,blue=+o.blue||0,yellow=+o.yellow||0;
  const warnings=[];
@@ -680,7 +812,7 @@ window.builderShare=function(){const url=location.origin+location.pathname+"#cus
  history.replaceState(null,"","#custom="+b64e(builderState()));
  navigator.clipboard&&navigator.clipboard.writeText(url);alert("Custom build link copied.")};
 function loadBuilderState(o){renderBuilder();SLOTS.forEach(s=>{if(o[s])$("#bb-"+s).value=o[s]});
- ["chestT","backT","weapon","spec","red","blue","yellow","chc","chd","haz","pfe","proto"].forEach(k=>{if(o[k]!==undefined)$("#bb-"+k).value=o[k]});builderCalc()}
+ ["chestT","backT","weapon","spec","red","blue","yellow","chc","chd","haz","pfe","proto"].forEach(k=>{if(o[k]!==undefined)$("#bb-"+k).value=o[k]});renderSlotTabs();renderSlotPanel();renderProtoChips();builderCalc()}
 const rendered=new Set(["meta"]);
 function ensureTab(name){
  if(rendered.has(name))return;rendered.add(name);
