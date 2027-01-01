@@ -1954,14 +1954,16 @@ function rvExoticMeta(name){return EXOTIC_META[norm(name).replace(/ /g,"")]||nul
 function rvExoticStatEntry(text){
  const t=String(text||"").trim();if(!t)return null;
  const isMod=/\(mod\)/i.test(t);
- const name=reviewStatName(t.replace(/\([^)]*\)/g,""));
+ let name=reviewStatName(t.replace(/\([^)]*\)/g,""));
+ name=name.replace(/\bdmg\b/g,"damage").replace(/\btarget\b/g,"targets");
+ if(name==="handling")name="weapon handling";
  if(!name)return null;
  const m=t.replace(/,/g,"").match(/[+-]?[\d.]+/);
  return {name,text:plainStatText(t),val:m?parseFloat(m[0]):null,isMod};
 }
 function rvExoticTargets(name,slot,goesBuild,builds,storedTargets){
  const out=[],seen=new Set();
- const add=v=>{const e=rvExoticStatEntry(v);if(!e)return;
+ const add=v=>{const e=rvExoticStatEntry(v);if(!e||!rvIsKnownStat(e.name))return;
   const k=e.name+(e.isMod?"|mod":"");if(seen.has(k))return;seen.add(k);out.push(String(v).trim())};
  (storedTargets||[]).forEach(add);
  const isWeapon=/^(Primary|Secondary|Sidearm|Weapon|Weapons)$/i.test(slot||"");
@@ -2013,9 +2015,26 @@ function rvExoticTargets(name,slot,goesBuild,builds,storedTargets){
 }
 function rvExoticCheck(name,slot,rarity,actualTexts,goesBuild,builds,storedTargets){
  if(!/exotic/i.test(rarity||""))return null;
- const targets=rvExoticTargets(name,slot,goesBuild,builds,storedTargets);
+ let targets=rvExoticTargets(name,slot,goesBuild,builds,storedTargets);
  if(!targets.length)return null;
- const actual=(actualTexts||[]).map(rvExoticStatEntry).filter(Boolean);
+ const actual=(actualTexts||[]).flatMap(v=>rvSplitStats(v)).map(rvExoticStatEntry).filter(Boolean);
+ /* Same order top to bottom: "Exact stats it should have" follows the
+    order the stats are currently listed on the piece (core, minors,
+    mod as shown), so each target line sits opposite its current roll.
+    A target with no matching current stat (missing third attribute,
+    mod not shown) keeps its place after the matched ones. Duplicate
+    stat names (minor + mod) are matched in order, mod to mod. */
+ if(actual.length){
+  const tE=targets.map(rvExoticStatEntry),used=new Set(),pos=new Map();
+  actual.forEach((a,ai)=>{
+   let ti=tE.findIndex((t,j)=>t&&!used.has(j)&&t.name===a.name&&t.isMod===a.isMod);
+   if(ti<0)ti=tE.findIndex((t,j)=>t&&!used.has(j)&&t.name===a.name);
+   if(ti>=0){used.add(ti);pos.set(ti,ai)}
+  });
+  targets=targets.map((v,j)=>[v,j])
+   .sort((x,y)=>((pos.has(x[1])?pos.get(x[1]):1000+x[1])-(pos.has(y[1])?pos.get(y[1]):1000+y[1])))
+   .map(x=>x[0]);
+ }
  const tEntries=targets.map(rvExoticStatEntry).filter(Boolean);
  const lows=[];
  tEntries.forEach(t=>{
