@@ -1056,7 +1056,75 @@ function reviewHTML(text,es){
   `</section>`;
  }).join("")+`</div>`;
 }
-function reviewSubmissions(){return store("d2-inventory-reviews",[])}
+/* ---- Inventory-review dedupe ----
+   Same submission can arrive several ways (local save, profile sync,
+   queue migration) and copies must merge into ONE, never multiply.
+   Identity: same id, OR same Drive link submitted within 5 minutes
+   (re-migrated copies keep the original submittedAt, so they land
+   seconds apart; a genuine re-submit of the same link later is new).
+   Status rank protects finished work: complete > in review >
+   needs info > pending analysis. A lower-rank copy NEVER overwrites
+   a higher-rank one, so a completed review cannot be clobbered back
+   to pending / needs info by a stale duplicate. */
+const REVIEW_WINDOW_MS=5*60*1000;
+function reviewStatusRank(st){return {"complete":4,"in review":3,"needs info":2,"pending analysis":1}[st]||0}
+function normDriveLink(u){
+ u=String(u||"").trim().toLowerCase();
+ const m=u.match(/\/(?:file\/d|folders|d)\/([a-z0-9_-]{10,})/);
+ if(m)return "drive:"+m[1];
+ return u.replace(/[?#].*$/,"").replace(/\/$/,"");
+}
+function reviewTime(x){const t=Date.parse(x&&(x.submittedAt||x.created_at)||"");return isNaN(t)?0:t}
+function sameReview(a,b){
+ if(!a||!b)return false;
+ const ida=a.id||a.client_id,idb=b.id||b.client_id;
+ if(ida&&idb&&ida===idb)return true;
+ const da=normDriveLink(a.driveLink||a.drive_link),db=normDriveLink(b.driveLink||b.drive_link);
+ if(!da||da!==db)return false;
+ const ta=reviewTime(a),tb=reviewTime(b);
+ return !!(ta&&tb&&Math.abs(ta-tb)<=REVIEW_WINDOW_MS);
+}
+function betterReview(a,b){
+ /* Pick the copy to keep when two copies of one submission merge. */
+ const ra=reviewStatusRank(a.status),rb=reviewStatusRank(b.status);
+ if(ra!==rb)return ra>rb?a:b;
+ const la=String(a.result||"").length,lb=String(b.result||"").length;
+ if(la!==lb)return la>lb?a:b;
+ const fa=(a.files||[]).length,fb=(b.files||[]).length;
+ if(fa!==fb)return fa>fb?a:b;
+ return reviewTime(a)<=reviewTime(b)?a:b;
+}
+function mergeReviewPair(a,b){
+ const keep=betterReview(a,b),other=keep===a?b:a;
+ const out={...other,...keep};
+ /* Fill blanks from the other copy; never lose a result. */
+ if(!out.result&&other.result)out.result=other.result;
+ if(!(out.files||[]).length&&(other.files||[]).length)out.files=other.files;
+ if(!out.driveLink&&other.driveLink)out.driveLink=other.driveLink;
+ if(!out.notes&&other.notes)out.notes=other.notes;
+ if(!(out.categories||[]).length&&(other.categories||[]).length)out.categories=other.categories;
+ if(!(out.ownedItems||[]).length&&(other.ownedItems||[]).length)out.ownedItems=other.ownedItems;
+ if(!(out.ownedKeys||[]).length&&(other.ownedKeys||[]).length)out.ownedKeys=other.ownedKeys;
+ /* Earliest submittedAt is the original submission time. */
+ const ta=reviewTime(a),tb=reviewTime(b);
+ if(ta&&tb&&ta!==tb)out.submittedAt=new Date(Math.min(ta,tb)).toISOString();
+ return out;
+}
+function dedupeReviews(list){
+ const out=[];
+ (list||[]).filter(Boolean).forEach(x=>{
+  const i=out.findIndex(y=>sameReview(y,x));
+  if(i<0)out.push(x);else out[i]=mergeReviewPair(out[i],x);
+ });
+ return out.sort((a,b)=>reviewTime(b)-reviewTime(a));
+}
+function capReviews(list){
+ /* Newest 5, but a completed review is never dropped by the cap. */
+ const sorted=dedupeReviews(list),kept=sorted.slice(0,5);
+ sorted.slice(5).forEach(x=>{if(x.status==="complete"&&kept.length<10)kept.push(x)});
+ return kept;
+}
+function reviewSubmissions(){return dedupeReviews(store("d2-inventory-reviews",[]))}
 function fmtBytes(n){return n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
 function uploadPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
@@ -1121,7 +1189,12 @@ window.submitReview=function(){
  if(total>3500000&&!drive){reviewMsg="Screenshots too large to store in profile — add a Drive link.";renderInventory();return}
  if(total>3500000)files=files.map(({dataUrl,...rest})=>rest);
  const sub={id:Date.now().toString(36),status:"pending analysis",submittedAt:new Date().toISOString(),categories:cats,notes,driveLink:drive,files,ownedKeys:[...ownedSet],ownedItems:INVENTORY_ITEMS.filter(x=>ownedSet.has(x.key)).map(x=>x.group+": "+x.label)};
- const subs=reviewSubmissions();subs.unshift(sub);localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs.slice(0,5)));
+ const existing=reviewSubmissions().find(x=>sameReview(x,sub));
+ if(existing){reviewFiles=[];reviewMsg=existing.status==="complete"
+   ?"Already submitted ✓ That Drive link was already reviewed — see your completed review below. Nothing was overwritten."
+   :"Already submitted ✓ That Drive link is already in the queue as "+existing.status+" — no duplicate was created.";
+  renderInventory();return}
+ const subs=reviewSubmissions();subs.unshift(sub);localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));
  reviewFiles=[];reviewMsg=authUser?"Submitted ✓ Saved to your profile, pending analysis. Don't delete/recalibrate yet.":"Submitted ✓ Saved on this device, pending analysis. Log in to sync it to your profile.";
  queueSync();renderInventory();
  if(authUser)pushReviewRow(sub).then(ok=>{if(!ok){reviewMsg="Submitted ✓ Saved to your profile, pending analysis. (Admin queue table not set up yet — see Admin tab setup.)";if(rendered.has("inventory"))renderInventory()}});
@@ -1230,7 +1303,7 @@ function writeLocal(d){
  if(d.custom)localStorage.setItem("d2-custom",JSON.stringify(d.custom));
  Object.entries(d.farm||{}).forEach(([slug,items])=>localStorage.setItem("d2-farm-"+slug,JSON.stringify(items||[])));
  localStorage.setItem("d2-inventory",JSON.stringify(d.inventory||[]));
- localStorage.setItem("d2-inventory-reviews",JSON.stringify(d.reviews||[]));
+ localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(d.reviews||[])));
  if(d.theme)localStorage.setItem("d2-theme",d.theme);if(d.lang)localStorage.setItem("d2-lang",d.lang);
 }
 function mergeData(local,remote){
@@ -1243,7 +1316,7 @@ function mergeData(local,remote){
   compare:union(remote.compare,local.compare).slice(0,3),
   
   inventory:union(remote.inventory,local.inventory),
-  reviews:[...new Map([...(remote.reviews||[]),...(local.reviews||[])].map(x=>[x.id||x.submittedAt,x])).values()].sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt))).slice(0,5),
+  reviews:capReviews([...(remote.reviews||[]),...(local.reviews||[])]),
   theme:localStorage.getItem("d2-theme")?local.theme:(remote.theme||local.theme||"dark"),lang:localStorage.getItem("d2-lang")?local.lang:(remote.lang||local.lang||"en"),
   updatedAt:new Date().toISOString()};
 }
@@ -1459,15 +1532,64 @@ create policy "reviews delete own or admin"
   to authenticated
   using (user_id = auth.uid() or public.is_admin());
 
+-- Grants: RLS policies alone are not enough; the authenticated role
+-- also needs table privileges or every queue query fails permission
+-- denied. (These two lines were missing from the first version.)
+grant select, insert, update, delete on public.inventory_reviews to authenticated;
+grant execute on function public.is_admin() to authenticated;
+
+-- A completed review can never be overwritten back to pending /
+-- needs info / in review, and its result text can never be blanked.
+-- Duplicate copies re-migrating from a player's profile once did
+-- exactly that; this trigger makes the database refuse the downgrade
+-- no matter which client sends it. Editing a complete review while
+-- it stays complete is still allowed.
+create or replace function public.protect_complete_review()
+returns trigger
+language plpgsql
+as $$
+begin
+  if old.status = 'complete' and new.status <> 'complete' then
+    new.status := old.status;
+    new.result := old.result;
+    new.observed_items := old.observed_items;
+    new.reviewed_by := old.reviewed_by;
+    new.reviewed_at := old.reviewed_at;
+  elsif old.status = 'complete' and coalesce(new.result, '') = '' and coalesce(old.result, '') <> '' then
+    new.result := old.result;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists inventory_reviews_protect_complete on public.inventory_reviews;
+create trigger inventory_reviews_protect_complete
+  before update on public.inventory_reviews
+  for each row execute function public.protect_complete_review();
+
 -- Note: existing submissions saved inside user_data.data.reviews are NOT
 -- copied by SQL (RLS keeps each profile private). The site migrates a
 -- user's own saved submissions into this table automatically the next
 -- time that user logs in, so Daniel's pending submission appears in the
 -- admin dashboard after he logs in once with the updated site.
 `;
-async function pushReviewRow(sub){
+async function pushReviewRow(sub,knownRows){
  if(!sb||!authUser)return false;
  try{
+  /* Idempotent migration: if a row for this submission already
+     exists (same client_id, or same Drive link within the window),
+     do not insert another copy. Re-running migration on every
+     login must be a no-op. */
+  let rows=knownRows;
+  if(!rows){
+   const {data,error}=await sb.from("inventory_reviews")
+    .select("id,client_id,status,result,drive_link,created_at")
+    .eq("user_id",authUser.id).order("created_at",{ascending:false}).limit(50);
+   if(error)return false;
+   rows=data||[];
+  }
+  const dup=rows.find(r=>sameReview(
+   {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at},sub));
+  if(dup)return true;
   const {error}=await sb.from("inventory_reviews").upsert({
    client_id:sub.id,user_id:authUser.id,user_email:authUser.email,
    categories:sub.categories||[],notes:sub.notes||"",drive_link:sub.driveLink||"",
@@ -1476,20 +1598,68 @@ async function pushReviewRow(sub){
   return !error;
  }catch(e){return false}
 }
-/* Migrate own profile submissions into the admin queue + pull status/result back. */
+/* Migrate own profile submissions into the admin queue + pull status/result back.
+   Idempotent: existing rows are fetched first, duplicates are merged
+   (best status wins) and extra copies deleted, and a completed local
+   review is never overwritten by a pending / needs-info row. */
 async function syncReviewRows(){
  if(!sb||!authUser)return;
  try{
-  for(const sub of reviewSubmissions())await pushReviewRow(sub);
-  const {data,error}=await sb.from("inventory_reviews")
-   .select("client_id,status,result,reviewed_at,created_at").eq("user_id",authUser.id)
-   .order("created_at",{ascending:false}).limit(20);
-  if(error||!data)return;
+  const fetchRows=async()=>{
+   const {data,error}=await sb.from("inventory_reviews")
+    .select("id,client_id,status,result,reviewed_at,created_at,drive_link")
+    .eq("user_id",authUser.id).order("created_at",{ascending:false}).limit(50);
+   return error?null:(data||[]);
+  };
+  let rows=await fetchRows();
+  if(!rows)return;
+  for(const sub of reviewSubmissions()){
+   if(await pushReviewRow(sub,rows))continue;
+  }
+  rows=await fetchRows();
+  if(!rows)return;
+  /* Merge duplicate queue rows for this user: keep the best-status
+     copy, delete the rest (own rows, allowed by RLS). */
+  const groups=[];
+  rows.forEach(r=>{
+   const g=groups.find(g=>sameReview(
+    {id:g[0].client_id,driveLink:g[0].drive_link,submittedAt:g[0].created_at},
+    {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}));
+   if(g)g.push(r);else groups.push([r]);
+  });
+  let removedDup=false;
+  for(const g of groups){
+   if(g.length<2)continue;
+   const ranked=[...g].sort((a,b)=>
+    reviewStatusRank(b.status)-reviewStatusRank(a.status)||
+    String(b.result||"").length-String(a.result||"").length);
+   for(const extra of ranked.slice(1)){
+    const {error}=await sb.from("inventory_reviews").delete().eq("id",extra.id);
+    if(!error)removedDup=true;
+   }
+  }
+  if(removedDup){rows=await fetchRows();if(!rows)return}
+  /* Pull status/result back — but only forward. A local complete
+     review beats a pending / needs-info row; if this user is the
+     admin, push the completed result back up to heal the row. */
   const subs=reviewSubmissions();let changed=false;
-  data.forEach(r=>{const x=subs.find(y=>y.id===r.client_id);
-   if(x&&(x.status!==r.status||(x.result||"")!==(r.result||""))){x.status=r.status;x.result=r.result||"";changed=true}});
-  if(changed){localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));queueSync();
-   if(rendered.has("inventory"))renderInventory()}
+  for(const r of rows){
+   const x=subs.find(y=>sameReview(y,
+    {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}));
+   if(!x)continue;
+   if(reviewStatusRank(r.status)>reviewStatusRank(x.status)||
+      (r.status===x.status&&(r.result||"")&&(r.result||"")!==(x.result||""))){
+    x.status=r.status;x.result=r.result||x.result||"";changed=true;
+   }else if(reviewStatusRank(x.status)>reviewStatusRank(r.status)&&isAdmin()){
+    await sb.from("inventory_reviews").update({
+     status:x.status,result:x.result||"",updated_at:new Date().toISOString()}).eq("id",r.id);
+   }
+  }
+  const merged=capReviews(subs);
+  if(changed||merged.length!==subs.length){
+   localStorage.setItem("d2-inventory-reviews",JSON.stringify(merged));queueSync();
+   if(rendered.has("inventory"))renderInventory();
+  }
  }catch(e){}
 }
 let adminRows=[],adminSel=null,adminFilter="all",adminMsg="",adminLoaded=false;
@@ -1512,8 +1682,34 @@ async function renderAdmin(){
  if(!sb){$("#admin-list").innerHTML=`<p class="warn">Login library did not load — check connection.</p>`;return}
  const {data,error}=await sb.from("inventory_reviews").select("*").order("created_at",{ascending:false}).limit(100);
  if(error){$("#admin-list").innerHTML=`<p class="warn">Could not load the queue: ${esc(error.message)}<br>Most likely the one-time SQL below has not been run yet in Supabase.</p>`;return}
- adminRows=data||[];adminLoaded=true;drawAdminList();
+ adminRows=await dedupeAdminRows(data||[]);adminLoaded=true;drawAdminList();
  if(adminSel&&adminRows.some(r=>r.id===adminSel))drawAdminDetail();
+}
+async function dedupeAdminRows(rows){
+ /* Same user + same Drive link within the window = one submission.
+    Keep the best-status copy in the queue and delete the extra
+    copies so they cannot be re-reviewed over a completed result. */
+ const groups=[];
+ (rows||[]).forEach(r=>{
+  const g=groups.find(g=>g[0].user_id===r.user_id&&sameReview(
+   {id:g[0].client_id,driveLink:g[0].drive_link,submittedAt:g[0].created_at},
+   {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}));
+  if(g)g.push(r);else groups.push([r]);
+ });
+ const kept=[];let removed=0;
+ for(const g of groups){
+  const ranked=[...g].sort((a,b)=>
+   reviewStatusRank(b.status)-reviewStatusRank(a.status)||
+   String(b.result||"").length-String(a.result||"").length||
+   reviewTime(a)-reviewTime(b));
+  kept.push(ranked[0]);
+  for(const extra of ranked.slice(1)){
+   try{const {error}=await sb.from("inventory_reviews").delete().eq("id",extra.id);
+    if(!error)removed++}catch(e){}
+  }
+ }
+ if(removed)adminMsg="Merged "+removed+" duplicate submission(s) — same player + Drive link. Best-status copy kept.";
+ return kept.sort((a,b)=>reviewTime(b)-reviewTime(a));
 }
 function drawAdminList(){
  const el=$("#admin-list");if(!el)return;
@@ -1681,8 +1877,14 @@ window.adminDraft=function(){
 window.adminPreview=function(){const el=$("#admin-preview"),ta=$("#admin-result");if(el&&ta)el.innerHTML=ta.value.trim()?reviewHTML(ta.value,false):'<p class="count">Generate the draft to preview it here.</p>'};
 window.adminSave=async function(){
  const r=adminRow();if(!r||!sb)return;
- const status=$("#admin-status").value,result=$("#admin-result").value,observed=$("#admin-observed").value;
- const msg=$("#admin-save-msg");msg.textContent="Saving…";
+ let status=$("#admin-status").value,result=$("#admin-result").value,observed=$("#admin-observed").value;
+ const msg=$("#admin-save-msg");
+ if(r.status==="complete"&&status!=="complete"){
+  msg.textContent="This review is already complete — it cannot be moved back to "+status+". Edit the result and keep status complete, or delete the submission.";
+  $("#admin-status").value="complete";return}
+ if(r.status==="complete"&&!result.trim()&&(r.result||"").trim()){
+  msg.textContent="Result is empty — refusing to blank a completed review.";return}
+ msg.textContent="Saving…";
  const {error}=await sb.from("inventory_reviews").update({
   status,result,observed_items:observed,reviewed_by:authUser.email,
   reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",r.id);

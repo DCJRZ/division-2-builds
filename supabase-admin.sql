@@ -80,6 +80,40 @@ create policy "reviews delete own or admin"
   to authenticated
   using (user_id = auth.uid() or public.is_admin());
 
+-- Grants: RLS policies alone are not enough; the authenticated role
+-- also needs table privileges or every queue query fails permission
+-- denied. (These two lines were missing from the first version.)
+grant select, insert, update, delete on public.inventory_reviews to authenticated;
+grant execute on function public.is_admin() to authenticated;
+
+-- A completed review can never be overwritten back to pending /
+-- needs info / in review, and its result text can never be blanked.
+-- Duplicate copies re-migrating from a player's profile once did
+-- exactly that; this trigger makes the database refuse the downgrade
+-- no matter which client sends it. Editing a complete review while
+-- it stays complete is still allowed.
+create or replace function public.protect_complete_review()
+returns trigger
+language plpgsql
+as $$
+begin
+  if old.status = 'complete' and new.status <> 'complete' then
+    new.status := old.status;
+    new.result := old.result;
+    new.observed_items := old.observed_items;
+    new.reviewed_by := old.reviewed_by;
+    new.reviewed_at := old.reviewed_at;
+  elsif old.status = 'complete' and coalesce(new.result, '') = '' and coalesce(old.result, '') <> '' then
+    new.result := old.result;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists inventory_reviews_protect_complete on public.inventory_reviews;
+create trigger inventory_reviews_protect_complete
+  before update on public.inventory_reviews
+  for each row execute function public.protect_complete_review();
+
 -- Note: existing submissions saved inside user_data.data.reviews are NOT
 -- copied by SQL (RLS keeps each profile private). The site migrates a
 -- user's own saved submissions into this table automatically the next
