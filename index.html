@@ -147,15 +147,26 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .reviewsection.summary{background:linear-gradient(160deg,rgba(255,122,26,.16),var(--panel) 68%)}
 .reviewsection h4{font-size:23px;line-height:1.25;margin:0 0 8px}
 .reviewwhy{color:var(--muted);line-height:1.65;margin:0 0 18px;max-width:780px}
-.reviewcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px}
-.reviewcard{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:6px 16px 6px 16px;padding:18px 18px 18px 64px;min-width:0;overflow-wrap:anywhere}
-.reviewnum{position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:900}
-.reviewtitle{font-size:19px;font-weight:850;line-height:1.35;margin:3px 0 12px}
-.reviewlines{display:grid;gap:8px}
-.reviewline{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;line-height:1.5}
-.reviewline b{color:var(--accent2)}
+.reviewcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:18px}
+.reviewcard{--rarity:#f5c542;position:relative;background:linear-gradient(165deg,#111a2e,#0b1220 72%);color:#f2f5fb;border:1px solid #2a3752;border-left:4px solid var(--rarity);border-radius:18px;padding:22px;min-width:0;overflow-wrap:anywhere;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+.reviewcard.rarity-prototype{--rarity:#37e0c8}.reviewcard.rarity-exotic{--rarity:#ff5a3c}.reviewcard.rarity-named{--rarity:#c792ff}.reviewcard.rarity-gear-set{--rarity:#43d17c}.reviewcard.rarity-high-end{--rarity:#f5c542}
+.reviewnum{position:absolute;right:16px;top:16px;min-width:34px;height:34px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:rgba(255,122,26,.16);border:1px solid rgba(255,122,26,.55);color:#ffb37a;font-weight:900;font-size:14px}
+.reviewhead{display:flex;gap:18px;align-items:flex-start;padding-right:42px}
+.reviewicon{flex:0 0 auto;width:72px;height:72px;border:2px solid var(--rarity);border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.16),transparent 55%),#0d1628;color:#fff;font-weight:950;font-size:27px;letter-spacing:-.04em;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.reviewicon small{display:block;font-size:9px;letter-spacing:.14em;color:#9fb0cc;text-align:center;margin-top:2px}
+.reviewslot{color:#93a5c4;font-size:14px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;margin:4px 0 6px}
+.reviewtitle{font-size:27px;font-weight:900;line-height:1.18;margin:0;color:#fff}
+.reviewbadges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.reviewbadge{border:1px solid var(--rarity);color:var(--rarity);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+.reviewbadge.plain{border-color:#3a4a6b;color:#c4d0e6}
+.reviewstats{display:grid;gap:12px;margin:20px 0 0 90px}
+.reviewstat{border:1.5px solid #46587c;border-radius:13px;padding:13px 18px;font-size:19px;line-height:1.35;color:#eef3fc;background:rgba(255,255,255,.025);width:fit-content;max-width:100%}
+.reviewstat small{display:block;color:#93a5c4;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.reviewlines{display:grid;gap:9px;margin-top:18px}
+.reviewline{background:rgba(255,255,255,.045);border:1px solid #2a3752;border-radius:11px;padding:10px 13px;line-height:1.55;color:#dbe5f5}
+.reviewline b{color:#ffb37a}
 .reviewnote{line-height:1.7;color:var(--text);margin:0 0 12px}
-@media(max-width:700px){.reviewsection{padding:18px 14px}.reviewcard{padding:16px 14px 16px 58px}.reviewnum{left:12px;top:14px}.reviewcards{grid-template-columns:1fr}}
+@media(max-width:700px){.reviewsection{padding:18px 14px}.reviewcards{grid-template-columns:1fr}.reviewcard{padding:19px 16px}.reviewhead{gap:14px}.reviewicon{width:60px;height:60px;font-size:23px;border-radius:14px}.reviewtitle{font-size:23px}.reviewstats{margin-left:0}.reviewstat{font-size:17px;width:auto}}
 .resultbox{white-space:pre-wrap;background:rgba(255,122,26,.08);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:14px 16px;line-height:1.6;margin:10px 0}
 .chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chiprow span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:14px}textarea,input[type=url]{width:100%;box-sizing:border-box}
 /* Sectioned build detail: cards + chips instead of dense lists */
@@ -169,8 +180,16 @@ details.expand .body{white-space:normal;margin-top:16px;line-height:1.6}
 .detailcard .eyebrow{color:var(--accent2);font-size:12px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;margin-bottom:7px}
 .detailcard .cardtitle{font-size:20px;font-weight:850;line-height:1.3;overflow-wrap:anywhere}
 .detailcard .cardnote{color:var(--muted);margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
-.statchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.statchip{display:inline-flex;flex-direction:column;gap:1px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 11px;line-height:1.3;max-width:100%}
+.statchips{display:grid;gap:10px;margin-top:14px;justify-items:start}
+.statchip{display:inline-flex;flex-direction:column;gap:1px;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:11px 16px;line-height:1.35;max-width:100%;font-size:16px}
+.piecehead{display:flex;gap:16px;align-items:flex-start}
+.pieceicon{flex:0 0 auto;width:64px;height:64px;border:2px solid var(--rarity,#f5c542);border-radius:15px;display:grid;place-items:center;background:#0d1628;color:#fff;font-weight:950;font-size:24px;letter-spacing:-.04em;text-transform:uppercase}
+.pieceslot{color:var(--muted);font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;margin:3px 0 5px}
+.piecename{font-size:23px;font-weight:900;line-height:1.2}
+.raritybadge{display:inline-block;margin-top:10px;border:1px solid var(--rarity,#f5c542);color:var(--rarity,#f5c542);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+.slotcard.rarity-prototype,.detailcard.rarity-prototype{--rarity:#37e0c8}.slotcard.rarity-exotic,.detailcard.rarity-exotic{--rarity:#ff5a3c}.slotcard.rarity-named,.detailcard.rarity-named{--rarity:#c792ff}.slotcard.rarity-gear-set,.detailcard.rarity-gear-set{--rarity:#43d17c}.slotcard.rarity-high-end,.detailcard.rarity-high-end{--rarity:#f5c542}
+.slotcard .statchips,.detailcard .statchips{margin-left:80px}
+@media(max-width:700px){.pieceicon{width:54px;height:54px;font-size:20px}.piecename{font-size:20px}.slotcard .statchips,.detailcard .statchips{margin-left:0}.statchip{width:100%;box-sizing:border-box}}
 .statchip b{font-size:15px;overflow-wrap:anywhere}
 .statchip small{color:var(--muted);font-size:12px}
 .slotcard .statchips{margin-top:12px}
@@ -466,11 +485,12 @@ function augmentHTML(slot,augMap,itemLine){let raw=augMap?augMap[slot]:"";if(/^e
  return `<div class="augmentline"><strong>Augment:</strong> ${esc(raw)}</div>`}
 function weaponHTML(text,augMap){const cards=String(text||"").split("\n").filter(x=>x.trim()).map(line=>{
  const wm=line.match(/^(Primary|Secondary|Sidearm):\s*(.+)$/);
- if(wm){const parts=splitTop(wm[2],",");const name=parts.shift()||wm[2];const label=wm[1]==="Primary"?"Primary weapon — main gun":wm[1]==="Secondary"?"Secondary weapon — backup gun":"Sidearm — pistol";return detailCard(label,name,"",statChips(parts.join(", "))+(augMap?augmentHTML(wm[1],augMap,line):""))}
+ if(wm){const parts=splitTop(wm[2],",");let name=(parts.shift()||wm[2]).trim();const paren=name.match(/^(.+?)\s*\((.*)$/);if(paren){name=paren[1].trim();if(paren[2])parts.unshift(paren[2].replace(/\)\s*$/,""))}for(let i=parts.length-1;i>=0;i--)if(/^(exotic|named|prototype)$/i.test(parts[i].trim()))parts.splice(i,1);const label=wm[1]==="Primary"?"Primary weapon — main gun":wm[1]==="Secondary"?"Secondary weapon — backup gun":"Sidearm — pistol";const h=pieceHeadHTML(label,name,augMap&&!/exotic/i.test(line)?"Prototype":reviewRarity(name,line,wm[1]));return `<article class="detailcard rarity-${h.rarity.toLowerCase().replace(/\s+/g,"-")}">${h.html}${statChips(parts.join(", "))}${augMap?augmentHTML(wm[1],augMap,line):""}</article>`}
  const sm=line.match(/^Skills:\s*(.+)$/);if(sm){const skills=splitTop(sm[1],"+");return detailCard("Skills — equip these two","Your two skills","Use these with the build. Alternatives are shown in the notes.",`<div class="statchips">${skills.map(x=>`<span class="statchip"><b>${esc(x)}</b></span>`).join("")}</div>`,true)}
  const pm=line.match(/^Specialization:\s*(.+)$/);if(pm){const m=pm[1].match(/^(.+?)\s*\((.*)\)\s*$/);return detailCard("Specialization — class to select",m?m[1].trim():pm[1],m?m[2].trim():"", "",true)}
  return detailCard("Also equip",line,"","",true)});return `<div class="detailgrid">${cards.join("")}</div>`}
-function slotLayout(gear,augMap){const slots=slotParts(gear);const brand=String(gear||"").split("\n").find(x=>/^Brand:/.test(x));return `<div class="slotgrid">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—",attrs:""};return `<div class="slotcard"><h4>${sn}</h4><div class="item">${esc(x.item)}</div>${statChips(x.attrs)}${augMap?augmentHTML(sn,augMap,x.item+" "+x.attrs):""}</div>`}).join("")}${brand?`<div class="slotcard"><h4>Set / brand bonuses</h4><div class="item">Why these pieces work together</div><p>${esc(brand.replace(/^Brand:\s*/,""))}</p></div>`:""}</div>`}
+function pieceHeadHTML(slot,item,rarityOverride){const name=String(item||"—").replace(/\s*\((?:exotic|named|prototype)\)\s*$/i,"").trim();const rarity=rarityOverride||reviewRarity(name,item,slot);const brand=reviewBrand(name,"");return {name,rarity,brand,html:`<div class="piecehead"><div class="pieceicon" title="${esc(brand)} symbol" aria-label="${esc(brand)} symbol">${esc(reviewIconText(brand,name))}</div><div><div class="pieceslot">${esc(slot)}</div><div class="piecename">${esc(name)}</div><span class="raritybadge">${esc(rarity)}</span>${brand&&norm(brand)!==norm(name)?` <span class="raritybadge" style="--rarity:#93a5c4">${esc(brand)}</span>`:""}</div></div>`}}
+function slotLayout(gear,augMap){const slots=slotParts(gear);const brand=String(gear||"").split("\n").find(x=>/^(Brand|Set\/brand):/.test(x));return `<div class="slotgrid">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—",attrs:""};const h=pieceHeadHTML(sn,x.item,augMap&&!/\(exotic\)/i.test(x.item)?"Prototype":null);return `<div class="slotcard rarity-${h.rarity.toLowerCase().replace(/\s+/g,"-")}">${h.html}${statChips(x.attrs)}${augMap?augmentHTML(sn,augMap,x.item+" "+x.attrs):""}</div>`}).join("")}${brand?`<div class="slotcard"><h4>Set / brand bonuses</h4><div class="item">Why these pieces work together</div><p>${esc(brand.replace(/^(Brand|Set\/brand):\s*/,""))}</p></div>`:""}</div>`}
 function farmItems(b){const slots=slotParts(b.gear);const items=SLOTNAMES.map(sn=>`${sn}: ${(slots[sn]||{}).item||"—"}`);String(b.weapons||"").split("\n").forEach(l=>{if(/^(Primary|Secondary|Sidearm):/.test(l))items.push(l.split("(")[0].trim())});return items}
 function farmHTML(b){const key="d2-farm-"+b.slug,done=new Set(store(key,[])),items=farmItems(b),pct=items.length?Math.round(done.size/items.length*100):0;
  return `<p class="count">Farm progress on this device: ${done.size}/${items.length} pieces (${pct}%)</p><div class="progress"><i style="width:${pct}%"></i></div>${items.map((x,i)=>`<label class="checkrow"><input type="checkbox" ${done.has(i)?"checked":""} onchange="toggleFarm(${i},this.checked)"><span>${esc(x)}</span></label>`).join("")}`}
@@ -768,7 +788,7 @@ function parseReview(text){
   const start=line.match(/^(?:[-•]\s+|#(\d+)\s*[.)-]?\s+|(\d+)[.)]\s+)(.+)$/);
   if(start){pushEntry();entry={title:reviewCleanTitle(start[3]),lines:[]};continue}
   // Indented / labelled detail lines belong to the current card; other prose is a section note.
-  if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Used|Why|Roll|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier)\b/i.test(line))){
+  if(entry&&(/^\s{2,}\S/.test(original)||/^(Slot|Rarity|Brand|Set|Used|Why|Roll|Rolls|Attribute|Attributes|Stat|Stats|Target|Missing|For|Copy|Action|Note|Tier|Category|Mode|Build|Piece|Weapon|Talent|Mod|Core|Armor|Damage|Healing|Skill|Status|Hazard|Protection|Critical|Headshot|Repair|Incoming|Explosive|Weapon Damage|Skill Damage|Skill Haste|Skill Tier|[+-]\d)/i.test(line))){
    entry.lines.push(line.replace(/^[-•]\s*/,""));
   }else if(entry&&entry.lines.length){entry.lines.push(line)}
   else cur.notes.push(line);
@@ -782,9 +802,116 @@ function parseReview(text){
  }
  return sections;
 }
+const REVIEW_SETS=["Striker's Battlegear","Striker","Heartbreaker","Hunter's Fury","Eclipse Protocol","Foundry Bulwark","Aces & Eights","Aces and Eights","Negotiator's Dilemma","Negotiator","Ongoing Directive","Hard Wired","Future Initiative","Umbra Initiative","True Patriot","Tip of the Spear","System Corruption","Rigger","Refactor","Measured Assembly","Tipping Scales","Core Strength","Apex Protocol","Apex","Field General","Concentrated Company","Spontaneous Combustion","Heartstopper","Birdie","Equalizer","Overdogs","Backbone","Rushdown","Iron Will","Hotshot","Deadeye","D3-FNC","Predator's Mark","Reclaimer","Sentry's Call","Path of the Nomad","AlphaBridge","Banshee's Shadow","Final Measure","Lone Star","Tactician's Authority","FireCrest"];
+const REVIEW_NAMED=["Lexington","Harmony","TDI \"Kard\" Custom","Kard Custom","Quickstep","Turmoil","Artemis","Klavdiya","Pridwen","Chainkiller","Force Multiplier","Strategic Alignment","Picaro's Holster","Fox's Prayer","Contractors Gloves","Firm Handshake","Deathgrips","Claws Out","The Sacrifice","The Gift","The Setup","Everyday Carrier","Anarchist's Cookbook","Matador","Tardigrade Armor System"];
+const REVIEW_BRANDS=["Unit Alloy","Unit Alloys","Providence Defense","Ceska Vyroba","Grupo Sombra","Walker, Harris & Co.","Walker Harris","Fenris Group","Fenris","Hana-U Corporation","Hana-U","China Light Industries","China Light","Wyvern Wear","Richter & Kaiser","Airaldi Holdings","Airaldi","Sokolov Concern","Badger Tuff","Douglas & Harding","Overlord Armaments","Murakami Industries","Gila Guard","Belstone Armory","Empress International","Empress","Brazos de Arcabuz","Palisades Steelworks","Lengmo","Electrique","Improvised","Cavalier","Yaahl Gear","Yaahl","5.11 Tactical","Araldi","Aguilar","D&H"];
+let _reviewNameIndex=null;
+function reviewNameIndex(){
+ if(_reviewNameIndex)return _reviewNameIndex;
+ const exotic=new Set(),named=new Set();
+ DATA.builds.forEach(b=>{
+  String(b.exotic||"").split("\n").forEach(x=>{const n=norm(x.split("(")[0]);if(n&&!/^none/.test(n))exotic.add(n)});
+  [b.gear,b.proto&&b.proto.gear].forEach(g=>String(g||"").split("\n").forEach(line=>{
+   const m=line.match(/^(?:Mask|Chest|Holster|Backpack|Gloves|Kneepads):\s*(.+?)(?:\s+—\s+|$)/);if(!m)return;
+   const item=m[1].trim();
+   if(/\(exotic\)/i.test(item))exotic.add(norm(item.replace(/\(exotic\)/i,"")));
+   const par=item.match(/^(.+?)\s*\((.+)\)$/);
+   if(par&&!/exotic/i.test(par[2]))named.add(norm(par[1]));
+  }));
+  [b.weapons,b.proto&&b.proto.weapons].forEach(w=>String(w||"").split("\n").forEach(line=>{
+   const m=line.match(/^(?:Primary|Secondary|Sidearm):\s*([^,(]+)(?:\(([^)]*)\))?/);
+   if(m&&/exotic/i.test(m[2]||""))exotic.add(norm(m[1]));
+   else if(m&&/perfect/i.test(m[2]||""))named.add(norm(m[1]));
+  }));
+ });
+ _reviewNameIndex={exotic,named};return _reviewNameIndex;
+}
+function reviewRarity(name,text,slot){
+ const all=(name+" "+(text||"")).toLowerCase(),n=norm(name),idx=reviewNameIndex();
+ if(/\bprototype\b|\bproto\b/.test(all)&&!/no prototype|not prototype/.test(all))return"Prototype";
+ if(/\bexotic\b/.test(all)||idx.exotic.has(n)||[...idx.exotic].some(x=>x.length>3&&(n===x||n.startsWith(x+" "))))return"Exotic";
+ if(REVIEW_SETS.some(s=>{const sn=norm(s);return n===sn||n.startsWith(sn+" ")}))return"Gear Set";
+ if(/\bnamed\b/.test(all)||REVIEW_NAMED.some(x=>norm(x)===n)||idx.named.has(n)||[...idx.named].some(x=>x.length>3&&n===x))return"Named";
+ if(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapon|Weapons)$/i.test(slot||""))return"High-End";
+ return"";
+}
+function reviewBrand(name,text){
+ const line=String(text||"").match(/^(?:Brand\/Set|Brand|Set|Gear set):\s*(.+)$/im);
+ if(line)return line[1].trim();
+ const par=String(name||"").match(/\(([^)]+)\)\s*$/);
+ if(par&&!/exotic|named|prototype/i.test(par[1]))return par[1].trim();
+ const alias={"striker":"Striker's Battlegear","negotiator":"Negotiator's Dilemma","apex":"Apex Protocol","aces and eights":"Aces & Eights"}[norm(name)];if(alias)return alias;
+ const set=REVIEW_SETS.find(s=>{const sn=norm(s),n=norm(name);return n===sn||n.startsWith(sn+" ")});
+ if(set)return set;
+ const brand=REVIEW_BRANDS.find(s=>{const sn=norm(s),n=norm(name);return n===sn||n.startsWith(sn+" ")});
+ if(brand)return brand;
+ return String(name||"").replace(/\s+(Mask|Chest|Holster|Backpack|Gloves|Kneepads)$/i,"").trim();
+}
+function reviewIconText(brand,name){
+ const src=String(brand||name||"?").replace(/['’]s\b/g,"").replace(/&/g," ");
+ const words=src.split(/[^A-Za-z0-9]+/).filter(w=>w&&!/^(the|of|and|co|company|corporation|industries|group|gear)$/i.test(w));
+ if(!words.length)return"?";
+ if(words.length===1)return words[0].slice(0,2).toUpperCase();
+ return words.slice(0,3).map(w=>w[0]).join("").toUpperCase();
+}
 function reviewLineHTML(line){
  const m=String(line).match(/^([^:]{2,34}):\s*(.+)$/);
  return `<div class="reviewline">${m?`<b>${esc(m[1])}:</b> ${esc(m[2])}`:esc(line)}</div>`;
+}
+function reviewStatChips(stats){
+ if(!stats.length)return"";
+ return `<div class="reviewstats">${stats.map(s=>{
+  const plain=(typeof STAT_PLAIN!=="undefined")?STAT_PLAIN.find(([re])=>re.test(s.text)):[];
+  const label=s.label||(plain?plain[1]:"");
+  return `<div class="reviewstat">${label&&norm(label)!==norm(s.text)?`<small>${esc(label)}</small>`:""}${esc(s.text)}</div>`;
+ }).join("")}</div>`;
+}
+function reviewCardHTML(e,i,sec){
+ let title=String(e.title||"").trim();
+ const lines=[...(e.lines||[])];
+ let slot="",name="",rarity="",brand="",copy="",tier="";
+ const take=re=>{const j=lines.findIndex(l=>re.test(l));return j<0?"":lines.splice(j,1)[0]};
+ const slotLine=take(/^Slot:\s*/i);if(slotLine)slot=slotLine.replace(/^Slot:\s*/i,"").trim();
+ const pieceLine=take(/^Piece:\s*/i);if(pieceLine)name=pieceLine.replace(/^Piece:\s*/i,"").trim();
+ const rarityLine=take(/^Rarity:\s*/i);if(rarityLine)rarity=rarityLine.replace(/^Rarity:\s*/i,"").trim();
+ const brandLine=take(/^(?:Brand\/Set|Brand|Set|Gear set):\s*/i);if(brandLine)brand=brandLine.replace(/^(?:Brand\/Set|Brand|Set|Gear set):\s*/i,"").trim();
+ const copyLine=take(/^Copy:\s*/i);if(copyLine)copy=copyLine.replace(/^Copy:\s*/i,"").trim();
+ const tierLine=take(/^Tier:\s*/i);if(tierLine)tier=tierLine.replace(/^Tier:\s*/i,"").trim();
+ const titleSlot=title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+ if(titleSlot){if(!slot)slot=titleSlot[1];if(!name)name=titleSlot[2].trim()}
+ const suffixSlot=title.match(/^(.+?)\s+—\s+(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm)$/i);
+ if(suffixSlot&&!name){name=title;slot=slot||suffixSlot[2]}
+ if(!name)name=title;
+ name=name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,"").trim();
+ if(/^weapons?$/i.test(slot))slot="Weapon";
+ if(!slot)slot=sec.kind==="summary"?"Summary":(sec.kind==="makeable"||sec.kind==="almost")?"Build":"Gear";
+ if(!rarity)rarity=reviewRarity(name,title+" "+lines.join(" "),slot);
+ if(!brand&&!/^(Summary|Build)$/.test(slot))brand=reviewBrand(name,lines.join("\n"));
+ const stats=[],rest=[];
+ lines.forEach(line=>{
+  const m=line.match(/^(Target stat|Target|Stat|Stats|Roll|Rolls|Attribute|Attributes|Core|Mod|Missing|Talent):\s*(.+)$/i);
+  if(m){
+   const label=/^missing$/i.test(m[1])?"Missing piece":/^target/i.test(m[1])?"Target stat":/^talent$/i.test(m[1])?"Talent":"";
+   splitTop(m[2],",").flatMap(x=>splitTop(x,";")).map(x=>x.trim()).filter(Boolean)
+    .forEach(text=>stats.push({label,text}));
+   return;
+  }
+  if(/^[+-]\s*\d/.test(line)||/^[+-]?\d[\d,.]*\s*%/.test(line)){
+   splitTop(line,",").map(x=>x.trim()).filter(Boolean).forEach(text=>stats.push({label:"",text}));
+   return;
+  }
+  rest.push(line);
+ });
+ const rarityClass=rarity?rarity.toLowerCase().replace(/\s+/g,"-"):"high-end";
+ const verdict={keep:"Keep",delete:"Delete candidate",farm:"Farm next",modify:"Modify",makeable:"Ready now",almost:"Almost ready"}[sec.kind]||"";
+ const badges=[rarity,brand&&norm(brand)!==norm(name)?brand:"",copy?"Copy "+copy:"",tier?tier.replace(/\s*tier$/i,"")+" tier":"",verdict]
+  .filter(Boolean).filter((v,j,a)=>a.indexOf(v)===j);
+ return `<article class="reviewcard rarity-${esc(rarityClass)}"><span class="reviewnum">#${i+1}</span>
+ <div class="reviewhead"><div class="reviewicon" title="${esc(brand||name)} symbol" aria-label="${esc(brand||name)} symbol">${esc(slot==="Summary"?"✓":reviewIconText(brand,name))}</div>
+ <div><div class="reviewslot">${esc(slot)}</div><div class="reviewtitle">${esc(name)}</div>
+ ${badges.length?`<div class="reviewbadges">${badges.map((b,j)=>`<span class="reviewbadge${j?" plain":""}">${esc(b)}</span>`).join("")}</div>`:""}</div></div>
+ ${reviewStatChips(stats)}
+ ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}</article>`;
 }
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
@@ -793,7 +920,7 @@ function reviewHTML(text,es){
   const why=REVIEW_WHY[sec.kind]||"One card at a time. Each number is one build or one gear piece, including duplicates.";
   return `<section class="reviewsection ${sec.kind==="summary"?"summary":""}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
   sec.notes.map(n=>`<p class="reviewnote">${esc(n)}</p>`).join("")+
-  (sec.entries.length?`<div class="reviewcards">${sec.entries.map((e,i)=>`<article class="reviewcard"><span class="reviewnum">${i+1}</span><div class="reviewtitle">${esc(e.title)}</div>${e.lines.length?`<div class="reviewlines">${e.lines.map(reviewLineHTML).join("")}</div>`:""}</article>`).join("")}</div>`:"")+
+  (sec.entries.length?`<div class="reviewcards">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:"")+
   `</section>`;
  }).join("")+`</div>`;
 }
@@ -1278,34 +1405,69 @@ function drawAdminDetail(){
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
- <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>List duplicates on separate lines</b> (one line per copy, with its roll) so each copy gets its own numbered card. The draft matches these against all 94 builds and their exact target stats.</p>
- <textarea id="admin-observed" rows="8" placeholder="Mask: Coyote's Mask&#10;Chest: Striker&#10;Primary: Lexington">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>List duplicates on separate lines</b> (one line per copy) so each copy gets its own numbered card. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 94 builds and their exact target stats.</p>
+ <textarea id="admin-observed" rows="8" placeholder="Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
  <span class="meta">Draft only — check rolls in their screenshots before posting. Nothing is sent until you save.</span>
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Summary first, then digestible sections. Every gear piece — including each duplicate copy — is its own spaced, numbered card with attributes and stats on separate lines, in plain language.</p>
+ <p class="count">Summary first, then digestible sections. Every gear piece and weapon — including each duplicate copy — is its own spaced, numbered card: slot label, brand/set symbol icon, piece name, Prototype / High-End / Exotic / Named / Gear Set badge, and each stat chip on its own line, in plain language.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
  <button class="btn2" onclick="adminDelete()">Delete submission</button>
  <p class="authmsg" id="admin-save-msg"></p></div>`;
 }
+function parseObservedLine(line){
+ const parts=String(line||"").split("|").map(x=>x.trim()).filter(Boolean);
+ const head=parts.shift()||"";
+ const slotM=head.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+ const slot=slotM?(/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slotM[1])?slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase():slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase()):"";
+ const name=(slotM?slotM[2]:head).trim();
+ let rarity="",stats=[];
+ parts.forEach(p=>{
+  if(/^(prototype|proto|high-end|high end|exotic|named|gear set)$/i.test(p))rarity=p.replace(/^proto$/i,"Prototype").replace(/^high end$/i,"High-End");
+  else stats.push(...splitTop(p,",").flatMap(x=>splitTop(x,";")).map(x=>x.trim()).filter(Boolean));
+ });
+ return {line,slot,name,rarity,stats};
+}
+function reviewTargetStats(group,label){
+ for(const b of DATA.builds){
+  if(group!=="Weapons"){
+   const x=slotParts(b.gear)[group];
+   if(x&&x.attrs&&(norm(invCleanGear(x.item))===norm(label)||norm(invCleanGear(x.item)).startsWith(norm(label))||norm(label).startsWith(norm(invCleanGear(x.item)))))
+    return splitTop(x.attrs,",").map(v=>v.trim()).filter(Boolean);
+  }else{
+   const line=String(b.weapons||"").split("\n").find(l=>{if(!/^(Primary|Secondary|Sidearm):/.test(l))return false;const wn=norm(l.replace(/^(Primary|Secondary|Sidearm):\s*/,"").split("(")[0].split(",")[0]);return wn===norm(label)||wn.startsWith(norm(label))});
+   if(line){const rest=line.replace(/^(Primary|Secondary|Sidearm):\s*/,"");const paren=rest.match(/\((.*)\)\s*$/);const inner=paren?paren[1]:rest.split(",").slice(1).join(",");return splitTop(inner,",").map(v=>v.trim()).filter(v=>v&&!/^(exotic|named|prototype)$/i.test(v))}
+  }
+ }
+ return [];
+}
+function reviewPieceLines(group,label,obs){
+ const slot=obs&&obs.slot?obs.slot:(group==="Weapons"?"Weapon":group);
+ const rarity=(obs&&obs.rarity)||reviewRarity(label,"",slot);
+ const brand=reviewBrand(label,"");
+ const actual=obs&&obs.stats&&obs.stats.length?obs.stats:[];
+ const target=actual.length?[]:reviewTargetStats(group,label);
+ return ["Slot: "+slot,"Piece: "+label,"Rarity: "+rarity,"Brand/Set: "+brand,
+  ...actual.map(v=>"Stat: "+v),
+  ...target.map(v=>"Target stat: "+v)];
+}
 function matchObserved(text){
  const lines=String(text||"").split("\n").map(x=>x.trim()).filter(Boolean);
  const keys=new Set(),matched=[],unmatched=[],counts=new Map();
  lines.forEach(line=>{
-  const slotM=line.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*/i);
-  const bare=line.replace(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*/i,"");
-  const slot=slotM?(/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slotM[1])?"Weapons":slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase()):null;
-  const pool=slot?INVENTORY_ITEMS.filter(x=>x.group===slot):INVENTORY_ITEMS;
-  const n=norm(bare);
+  const obs=parseObservedLine(line);
+  const poolGroup=/^(Primary|Secondary|Sidearm|Weapon)$/i.test(obs.slot)?"Weapons":obs.slot;
+  const pool=poolGroup?INVENTORY_ITEMS.filter(x=>x.group===poolGroup):INVENTORY_ITEMS;
+  const n=norm(obs.name);
   let hits=pool.filter(x=>norm(x.label)===n);
   if(!hits.length)hits=pool.filter(x=>n.length>=4&&(norm(x.label).includes(n)||n.includes(norm(x.label))));
-  if(hits.length){hits.forEach(h=>{keys.add(h.key);counts.set(h.key,(counts.get(h.key)||0)+1)});matched.push({line,items:hits})}
-  else unmatched.push(line);
+  if(hits.length){hits.forEach(h=>{keys.add(h.key);counts.set(h.key,(counts.get(h.key)||0)+1)});matched.push({line,items:hits,obs})}
+  else unmatched.push(obs);
  });
  return {keys,matched,unmatched,counts};
 }
@@ -1321,7 +1483,8 @@ window.adminDraft=function(){
  const near=scored.filter(x=>x.missing.length>=1&&x.missing.length<=4).slice(0,10);
  const keepBase=INVENTORY_ITEMS.filter(x=>keys.has(x.key)).sort((a,b)=>b.count-a.count).slice(0,30);
  // Duplicates: one entry per observed copy, numbered in the display.
- const keep=[];keepBase.forEach(x=>{const n=Math.max(1,counts.get(x.key)||1);for(let i=0;i<n;i++)keep.push({...x,copy:i+1,copies:n})});
+ const obsByKey=new Map();matched.forEach(m=>m.items.forEach(h=>{if(!obsByKey.has(h.key))obsByKey.set(h.key,[]);obsByKey.get(h.key).push(m.obs)}));
+ const keep=[];keepBase.forEach(x=>{const n=Math.max(1,counts.get(x.key)||1);for(let i=0;i<n;i++)keep.push({...x,copy:i+1,copies:n,obs:(obsByKey.get(x.key)||[])[i]||null})});
  const farmMap=new Map();near.forEach(x=>x.missing.forEach(m=>{if(!farmMap.has(m.key))farmMap.set(m.key,{...m,forBuilds:[]});farmMap.get(m.key).forBuilds.push(x.b.name)}));
  const farm=[...farmMap.values()];
  const lines=[];
@@ -1351,7 +1514,7 @@ window.adminDraft=function(){
   near.map(x=>({title:x.b.name,lines:["Tier: "+x.b.tier+" tier","Progress: "+x.owned+" of "+x.total+" pieces listed",...x.missing.map(m=>"Missing: "+m.group+" — "+m.label),"Why: fewer missing pieces usually means less farming time."]})));
  section("KEEP",
   "Plain language: keep these pieces because builds in the library use them. Duplicates are separate numbered cards — compare rolls and keep the best copy first.",
-  keep.map(x=>({title:x.group+": "+x.label,lines:["Slot: "+x.group,"Piece: "+x.label,...(x.copies>1?["Copy: "+x.copy+" of "+x.copies+" — compare this roll with the other copies."]:[]),"Used in: "+x.count+" of 94 builds","Why: deleting it could remove a piece a build needs."]})));
+  keep.map(x=>({title:(x.obs&&x.obs.slot?x.obs.slot:x.group)+": "+x.label,lines:[...reviewPieceLines(x.group,x.label,x.obs),...(x.copies>1?["Copy: "+x.copy+" of "+x.copies+" — compare this roll with the other copies."]:[]),"Used in: "+x.count+" of 94 builds","Why: deleting it could remove a piece a build needs."]})));
  // MODIFY: group target stats by build, then by slot; attributes on separate lines.
  const modifyEntries=[];
  scored.slice(0,5).forEach(x=>{
@@ -1360,17 +1523,20 @@ window.adminDraft=function(){
    const m=line.match(/^([^:]+):\s*(.+)$/);const slot=m?m[1].trim():"Target";const val=m?m[2].trim():line;
    if(!bySlot.has(slot))bySlot.set(slot,[]);bySlot.get(slot).push(val);
   });
-  bySlot.forEach((vals,slot)=>modifyEntries.push({title:x.b.name+" — "+slot,lines:["Build: "+x.b.name,"Slot: "+slot,...vals.map(v=>"Target stat: "+v),"Why: matching these stats helps the build reach its intended damage, armor, healing, or skill strength."]}));
+  bySlot.forEach((vals,slot)=>{
+   const piece=invCleanGear((slotParts(x.b.gear)[slot]||{}).item||slot);
+   modifyEntries.push({title:slot+": "+piece,lines:["Build: "+x.b.name,"Slot: "+slot,"Piece: "+piece,"Rarity: "+reviewRarity(piece,"",slot),"Brand/Set: "+reviewBrand(piece,""),...vals.map(v=>"Target stat: "+v),"Why: matching these stats helps the build reach its intended damage, armor, healing, or skill strength."]});
+  });
  });
  section("MODIFY / RECALIBRATE — exact target stats",
   "Plain language: change one piece at a time toward the target stats on its card. Do not recalibrate a piece until you check its current roll in game.",
   modifyEntries);
  section("FARM NEXT",
   "Plain language: farm these missing pieces in order. Earlier cards help the closest builds first.",
-  farm.map(m=>({title:m.group+": "+m.label,lines:["Slot: "+m.group,"Piece: "+m.label,"For: "+m.forBuilds.slice(0,3).join(", "),"Why: this piece is missing from a close build above."]})));
+  farm.map(m=>({title:m.group+": "+m.label,lines:[...reviewPieceLines(m.group,m.label,null),"For: "+m.forBuilds.slice(0,3).join(", "),"Why: this piece is missing from a close build above."]})));
  section("DELETE / DECONSTRUCT candidates",
   "Plain language: these are candidates only. Check each roll in game, keep your best copy, then delete weaker duplicates or pieces no build uses.",
-  unmatched.map(x=>({title:x,lines:["Piece: "+x,"Used in: 0 of 94 builds","Why: no library build needs it, so it is a candidate if the roll is not a keeper for another build you run."]})));
+  unmatched.map(x=>({title:(x.slot?x.slot+": ":"")+x.name,lines:["Slot: "+(x.slot||"Gear"),"Piece: "+x.name,"Rarity: "+(x.rarity||reviewRarity(x.name,"",x.slot||"Gear")),"Brand/Set: "+reviewBrand(x.name,""),...x.stats.map(v=>"Stat: "+v),"Used in: 0 of 94 builds","Why: no library build needs it, so it is a candidate if the roll is not a keeper for another build you run."]})));
  lines.push("SHD / MODS");
  lines.push("Plain language: your SHD Watch and mods add extra stats on top of gear.");
  lines.push("- SHD Watch and mods");
