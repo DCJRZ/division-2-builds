@@ -1313,10 +1313,9 @@ function dedupeReviews(list){
  return out.sort((a,b)=>reviewTime(b)-reviewTime(a));
 }
 function capReviews(list){
- /* Newest 5, but a completed review is never dropped by the cap. */
- const sorted=dedupeReviews(list),kept=sorted.slice(0,5);
- sorted.slice(5).forEach(x=>{if(x.status==="complete"&&kept.length<10)kept.push(x)});
- return kept;
+ /* No cap: show ALL submissions. (Name kept for existing call sites;
+    this only dedupes/sorts — it never drops a submission.) */
+ return dedupeReviews(list);
 }
 function reviewSubmissions(){return dedupeReviews(store("d2-inventory-reviews",[]))}
 function fmtBytes(n){return n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
@@ -1835,7 +1834,7 @@ async function pushReviewRow(sub,knownRows){
   if(!rows){
    const {data,error}=await sb.from("inventory_reviews")
     .select("id,client_id,status,result,drive_link,created_at")
-    .eq("user_id",authUser.id).order("created_at",{ascending:false}).limit(50);
+    .eq("user_id",authUser.id).order("created_at",{ascending:false});
    if(error)return false;
    rows=data||[];
   }
@@ -1859,8 +1858,8 @@ async function syncReviewRows(){
  try{
   const fetchRows=async()=>{
    const {data,error}=await sb.from("inventory_reviews")
-    .select("id,client_id,status,result,reviewed_at,created_at,drive_link")
-    .eq("user_id",authUser.id).order("created_at",{ascending:false}).limit(50);
+    .select("id,client_id,status,result,reviewed_at,created_at,drive_link,categories,notes,files,owned_keys,owned_items")
+    .eq("user_id",authUser.id).order("created_at",{ascending:false});
    return error?null:(data||[]);
   };
   let rows=await fetchRows();
@@ -1898,7 +1897,15 @@ async function syncReviewRows(){
   for(const r of rows){
    const x=subs.find(y=>sameReview(y,
     {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}));
-   if(!x)continue;
+   if(!x){
+    /* Queue row missing locally (e.g. dropped by the old 5-cap):
+       restore it so the submissions list shows ALL of them. */
+    subs.push({id:r.client_id,status:r.status,result:r.result||"",
+     submittedAt:r.created_at,categories:r.categories||[],notes:r.notes||"",
+     driveLink:r.drive_link||"",files:r.files||[],
+     ownedKeys:r.owned_keys||[],ownedItems:r.owned_items||[]});
+    changed=true;continue;
+   }
    if(reviewStatusRank(r.status)>reviewStatusRank(x.status)||
       (r.status===x.status&&(r.result||"")&&(r.result||"")!==(x.result||""))){
     x.status=r.status;x.result=r.result||x.result||"";changed=true;
@@ -1932,7 +1939,7 @@ async function renderAdmin(){
  <pre class="adminsql">${esc(ADMIN_SQL)}</pre></details>`;
  if(adminLoaded){drawAdminList();if(adminSel)drawAdminDetail();return}
  if(!sb){$("#admin-list").innerHTML=`<p class="warn">Login library did not load — check connection.</p>`;return}
- const {data,error}=await sb.from("inventory_reviews").select("*").order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("inventory_reviews").select("*").order("created_at",{ascending:false});
  if(error){$("#admin-list").innerHTML=`<p class="warn">Could not load the queue: ${esc(error.message)}<br>Most likely the one-time SQL below has not been run yet in Supabase.</p>`;return}
  adminRows=await dedupeAdminRows(data||[]);adminLoaded=true;drawAdminList();
  if(adminSel&&adminRows.some(r=>r.id===adminSel))drawAdminDetail();
