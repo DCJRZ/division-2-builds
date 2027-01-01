@@ -327,14 +327,6 @@ html[data-theme=light] .apresult{background:linear-gradient(150deg,#fff7ec,var(-
 .rv-hero .rv-kicker{color:var(--accent2);font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
 .rv-hero h4{margin:4px 0 2px;font-size:22px;line-height:1.2}
 .rv-hero p{color:var(--muted);margin:0;max-width:680px;line-height:1.55}
-.rv-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
-.rv-count{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
-.rv-count b{font-size:30px;line-height:1;display:block;font-variant-numeric:tabular-nums}
-.rv-count span{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.rv-count.keep b,.rv-count.keep span{color:#3ecf7a}.rv-count.modify b,.rv-count.modify span{color:#ffd21f}.rv-count.delete b,.rv-count.delete span{color:#ff6b61}
-.rv-count span{display:inline-block;border-radius:999px;padding:2px 9px;margin-top:5px}
-.rv-count.keep span{background:rgba(62,207,122,.16)}.rv-count.modify span{background:rgba(255,210,31,.16)}.rv-count.delete span{background:rgba(255,107,97,.16)}
-.rv-count.keep{box-shadow:inset 0 2px 0 #3ecf7a}.rv-count.modify{box-shadow:inset 0 2px 0 #e8c832}.rv-count.delete{box-shadow:inset 0 2px 0 #ff6b61}
 .rv-ready{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .rv-ready button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .rv-ready button:hover{border-color:var(--accent);color:var(--accent2)}
@@ -375,9 +367,9 @@ html[data-theme=light] .rv-icon{background:#2a2118}
 .rv-pill.modify{color:#ffd21f;border-color:rgba(255,210,31,.7);background:rgba(255,210,31,.18)}
 .rv-pill.delete{color:#ff6b61;border-color:rgba(255,107,97,.7);background:rgba(255,107,97,.18)}
 /* Light theme: darker shades of the same green / yellow / red so verdict text stays readable */
-html[data-theme=light] .rv-count.keep b,html[data-theme=light] .rv-count.keep span,html[data-theme=light] .rv-pill.keep{color:#177245}
-html[data-theme=light] .rv-count.modify b,html[data-theme=light] .rv-count.modify span,html[data-theme=light] .rv-pill.modify{color:#8a6d00}
-html[data-theme=light] .rv-count.delete b,html[data-theme=light] .rv-count.delete span,html[data-theme=light] .rv-pill.delete{color:#c92a2a}
+html[data-theme=light] .rv-pill.keep{color:#177245}
+html[data-theme=light] .rv-pill.modify{color:#8a6d00}
+html[data-theme=light] .rv-pill.delete{color:#c92a2a}
 .rv-pill.farm{color:var(--accent2);border-color:rgba(255,122,26,.55);background:rgba(255,122,26,.08)}
 .rv-chev{flex:0 0 auto;color:var(--muted);transition:transform .18s}
 details[open]>.rv-chev,details[open]>summary .rv-chev{transform:rotate(90deg)}
@@ -434,7 +426,6 @@ details.rv-checklist>summary{cursor:pointer;font-size:19px;font-weight:850;paddi
 .apresult{box-shadow:none;background:var(--panel2)}
 .aptrack i{box-shadow:none;background:var(--accent)}
 @media(max-width:700px){
- .rv-counts{grid-template-columns:repeat(3,1fr);gap:8px}.rv-count{padding:10px}.rv-count b{font-size:24px}
  .rv-steps{grid-template-columns:1fr}
  .rv-detail{padding-left:14px}
  .rv-score .rv-bar{width:52px}
@@ -449,22 +440,11 @@ details.rv-checklist>summary{cursor:pointer;font-size:19px;font-weight:850;paddi
    One simple list in video order. Each row answers one question:
    keep it, modify it, or trash it? Stats only appear on tap. */
 .reviewwrap{gap:10px;margin:10px 0}
-.rv-legend{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0}
-.rv-legend b.keep{color:#3ecf7a}.rv-legend b.modify{color:#ffd21f}.rv-legend b.delete{color:#ff6b61}
-html[data-theme=light] .rv-legend b.keep{color:#177245}
-html[data-theme=light] .rv-legend b.modify{color:#8a6d00}
-html[data-theme=light] .rv-legend b.delete{color:#c92a2a}
-.rv-counts{margin-top:2px}
-button.rv-count{font:inherit;text-align:left;cursor:pointer;color:var(--text)}
-button.rv-count[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
-.rv-count small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:4px}
-.rv-allbtn{justify-self:start;background:none;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:inherit;font-size:13.5px;font-weight:750;padding:6px 14px;cursor:pointer}
-.rv-allbtn[aria-pressed=true]{color:var(--text);border-color:var(--text)}
 .rv-list{gap:0;margin-top:2px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
 .rv-row{border:0;border-bottom:1px solid var(--line);border-left:5px solid var(--line);border-radius:0;background:var(--panel)}
 .rv-row:last-child{border-bottom:0}
 .rv-row[hidden]{display:none}
-.rv-row>summary{gap:10px;padding:12px 14px;min-height:56px}
+.rv-row>summary{gap:10px;padding:12px 14px;min-height:64px}
 .rv-num{min-width:30px;font-size:13px}
 .rv-main .rv-name{font-size:16px}
 .rv-main .rv-meta{font-size:13.5px}
@@ -482,16 +462,13 @@ html[data-theme=light] .rv-action b.delete{color:#c92a2a}
 html[data-theme=light] .rv-plainstats li.change-to{color:#8a6d00}
 @media(max-width:700px){
  .rv-detail{padding-left:14px}
- .rv-count small{display:none}
  .rv-row>summary{padding:11px 12px}
 }
 
 /* ===== Review look: item-card / stash-cleaner style, Division 2 only =====
-   Dark navy item cards, big grade tile, stat roll bars, best-copy mark,
-   keep / modify / trash columns on top. Still one condensed list in
+   Dark navy item cards, big grade tile, stat roll bars, best-copy mark.
+   No summary block on top. One condensed list in
    exact video order, plain words, verdict first. */
-.rv-count{background:linear-gradient(165deg,#16213a,#0d1628 72%);border-color:#2a3752;color:#f2f5fb}
-.rv-count small{color:#93a5c4}
 .rv-list{gap:8px;border:0;border-radius:0;overflow:visible;background:none}
 .rv-row{background:linear-gradient(165deg,#16213a,#0d1628 72%);border:1px solid #2a3752;border-left:5px solid var(--line);border-radius:12px;color:#f2f5fb}
 .rv-row.verdict-keep{border-left-color:#3ecf7a}.rv-row.verdict-modify{border-left-color:#e8c832}.rv-row.verdict-delete{border-left-color:#ff6b61}
@@ -514,13 +491,11 @@ html[data-theme=light] .rv-plainstats li.change-to{color:#8a6d00}
 /* Verdict icon on every numbered piece line: green check = keep,
    yellow circle = modify, red x = trash. First thing on the line so
    the whole list can be scanned at a glance. */
-.rv-vicon{flex:0 0 auto;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font-size:17px;font-weight:950;line-height:1}
-.rv-vicon.keep{color:#3ecf7a;background:rgba(62,207,122,.16);border:1px solid rgba(62,207,122,.65)}
-.rv-vicon.modify{color:#ffd21f;background:rgba(255,210,31,.14);border:1px solid rgba(255,210,31,.6);font-size:15px}
-.rv-vicon.delete{color:#ff6b61;background:rgba(255,107,97,.16);border:1px solid rgba(255,107,97,.65)}
-.rv-legend .rv-vicon{display:inline-grid;width:20px;height:20px;font-size:12.5px;vertical-align:-4px;margin-right:3px}
-.rv-legend .rv-vicon.modify{font-size:10.5px}
-@media(max-width:700px){.rv-vicon{width:25px;height:25px;font-size:15px}.rv-vicon.modify{font-size:13px}.rv-num{min-width:24px}.rv-row>summary{gap:8px}}
+.rv-vicon{flex:0 0 auto;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:26px;font-weight:950;line-height:1}
+.rv-vicon.keep{color:#3ecf7a;background:rgba(62,207,122,.18);border:2px solid rgba(62,207,122,.8)}
+.rv-vicon.modify{color:#ffd21f;background:rgba(255,210,31,.16);border:2px solid rgba(255,210,31,.75);font-size:22px}
+.rv-vicon.delete{color:#ff6b61;background:rgba(255,107,97,.18);border:2px solid rgba(255,107,97,.8)}
+@media(max-width:700px){.rv-vicon{width:38px;height:38px;font-size:23px}.rv-vicon.modify{font-size:20px}.rv-num{min-width:24px}.rv-row>summary{gap:8px}}
 </style>
 </head>
 <body>
@@ -1844,11 +1819,6 @@ function reviewPlainStats(stats,slot){
   const pct=(!l)?apStatRollPct(x.text,slot):null;
   return `<li class="${l==="Change to"?"change-to":""}">${l?`<span>${esc(l)}</span>`:""}${esc(rvStripVerdictIcons(plainStatText(x.text)))}${pct!==null?`<span class="rv-rollpct">${pct}% of max</span><span class="rv-track"><i style="width:${pct}%"></i></span>`:""}</li>`}).join("")}</ul>`;
 }
-window.rvFilter=function(btn,kind){
- const wrap=btn.closest(".reviewwrap");if(!wrap)return;
- wrap.querySelectorAll("[data-rv-filter]").forEach(b=>b.setAttribute("aria-pressed",b===btn?"true":"false"));
- wrap.querySelectorAll(".rv-row").forEach(r=>{r.hidden=kind!=="all"&&r.dataset.verdict!==kind});
-};
 function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Trash",farm:"Farm"}[v]||v;
  return `<span class="rv-pill ${v}">${lab}</span>`}
 /* Verdict icon at the start of every numbered piece line:
@@ -1861,21 +1831,15 @@ function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
  const piecesSec=sections.find(x=>x.kind==="pieces");
  const infos=piecesSec?piecesSec.entries.map(cleanerPieceInfo):[];
- const count=v=>infos.filter(x=>x.verdict===v).length;
  if(!infos.length){
   // No verdicts yet (e.g. needs info): show only the plain message.
   const notes=sections.flatMap(sec=>[...sec.notes,...sec.entries.flatMap(e=>[e.title,...(e.lines||[])])])
    .filter(n=>n&&!/^INVENTORY REVIEW/i.test(n));
   return `<div class="reviewwrap"><div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div></div>`;
  }
+ /* No summary block: straight to the verdict list so clearing the
+    stash starts at piece #1. Exactly one verdict icon per item. */
  return `<div class="reviewwrap">
-  <p class="rv-legend">Your pieces, in the same order as your video. <b class="keep">Keep</b> = use it as is. <b class="modify">Modify</b> = change 1 stat. <b class="delete">Trash</b> = get rid of it. The letter is the roll grade (S+ best, F worst). Tap a piece to see its stats.</p>
-  <div class="rv-counts">
-   <button type="button" class="rv-count keep" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'keep')"><b>${count("keep")}</b><span>Keep</span><small>Tap to see only these</small></button>
-   <button type="button" class="rv-count modify" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'modify')"><b>${count("modify")}</b><span>Modify</span><small>Tap to see only these</small></button>
-   <button type="button" class="rv-count delete" data-rv-filter aria-pressed="false" onclick="rvFilter(this,'delete')"><b>${count("delete")}</b><span>Trash</span><small>Tap to see only these</small></button>
-  </div>
-  <button type="button" class="rv-allbtn" data-rv-filter aria-pressed="true" onclick="rvFilter(this,'all')">Show all pieces</button>
   <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec,best.has(i))).join("")})()}</div>
  </div>`;
 }
@@ -2926,7 +2890,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list: Keep (green) / Modify (yellow) / Trash (red) counts that filter the list, then every piece in exact video order, numbered, duplicates where they appeared, best copy starred. Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build.</p>
+ <p class="count">Item-card list only — no summary block: every piece in exact video order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -3105,16 +3069,12 @@ window.adminDraft=function(){
    if(modifyPick){e.verdict="modify";e.goes=modifyPick.b.name;e.targetVals=modifyPick.tv;usedTargets.add(modifyPick.tk)}
   });
  });
- const counts=v=>entries.filter(e=>e.verdict===v).length;
  const lines=[];
  const section=(title,why,ents,numbered=true)=>{
   lines.push(title);if(why)lines.push(why);
   if(ents.length)ents.forEach((e,i)=>{lines.push((numbered?"#"+(i+1)+" ":"- ")+e.title);(e.lines||[]).forEach(l=>lines.push("  "+l));lines.push("")});
   else{lines.push("- None");lines.push("")}
  };
- lines.push("SUMMARY");
- lines.push("- Keep: "+counts("keep")+" · Modify: "+counts("modify")+" · Trash: "+counts("delete"));
- lines.push("");
  section("PIECES IN VIDEO ORDER","",
   entries.map(e=>{
    const builds=e.builds||[],primary=e.primary||null;
