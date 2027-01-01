@@ -139,7 +139,8 @@ nav.tabs{background:var(--nav)}#compare-tray,.stickyactions{background:var(--tra
 .subrow:hover{border-color:var(--accent)}
 .subrow input[type=checkbox]{width:24px;height:24px;flex:0 0 auto;margin-top:2px}
 .subrow .submain{min-width:0;flex:1}
-.subrow .subwhen{font-weight:900;font-size:17px}
+.subrow .subtitle{font-weight:900;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.subrow .subwhen{font-weight:700}
 .subrow .submeta{color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
 .subactions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .subactions .btn2{margin:0}
@@ -1319,6 +1320,14 @@ function capReviews(list){
 }
 function reviewSubmissions(){return dedupeReviews(store("d2-inventory-reviews",[]))}
 function fmtBytes(n){return n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
+function submissionTitle(x,es){
+ /* The note/description the player wrote IS the submission title,
+    so the list shows what each submission is. Fallback: categories. */
+ const note=String((x&&x.notes)||"").trim();
+ if(note)return note;
+ const cats=((x&&x.categories)||[]).join(", ");
+ return cats?cats+(es?" — envío":" submission"):(es?"Envío de inventario":"Inventory submission");
+}
 function submissionsPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
  if(!subs.length)return "";
@@ -1328,9 +1337,10 @@ function submissionsPanel(){
    :when.toLocaleDateString(es?"es":"en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})
     +" · "+when.toLocaleTimeString(es?"es":"en-US",{hour:"numeric",minute:"2-digit"});
   const icon=x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳";
-  return `<label class="subrow"><input type="checkbox" class="sub-check" value="${i}" onchange="subSelectionChanged()" aria-label="${es?"Seleccionar envío":"Select submission"} ${esc(whenTxt)}">
-  <span class="submain"><span class="subwhen">${icon} ${esc(whenTxt)}</span><br>
-  <span class="submeta">${esc(x.status||"pending")} · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span></span>
+  const title=submissionTitle(x,es);
+  return `<label class="subrow"><input type="checkbox" class="sub-check" value="${i}" onchange="subSelectionChanged()" aria-label="${es?"Seleccionar envío":"Select submission"}: ${esc(title)}">
+  <span class="submain"><span class="subtitle">${icon} ${esc(title)}</span><br>
+  <span class="submeta"><span class="subwhen">${esc(whenTxt)}</span> · ${esc(x.status||"pending")} · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span></span>
   <button type="button" class="btn2" onclick="event.preventDefault();document.querySelector('#submission-${i}')?.scrollIntoView({behavior:'smooth',block:'start'})">${es?"Ver":"View"}</button></label>`;
  }).join("");
  return `<div class="panel" id="submissions-top"><h2>${es?"Tus envíos":"Your submissions"} (${subs.length})</h2>
@@ -1390,12 +1400,12 @@ function uploadPanel(){
  <span class="meta">${es?"En Drive: Compartir → Cualquiera con el enlace. Sin eso no se puede abrir.":"In Drive: Share → Anyone with the link. Without that, it cannot be opened."}</span></p>
  <p><b>${es?"3. ¿Qué incluye?":"3. What's included?"}</b><br>
  ${["Inventory","Stash","Mods","SHD level"].map(c=>`<label style="margin-right:14px"><input type="checkbox" class="review-cat" value="${c}"> ${c}</label>`).join("")}</p>
- <p><label>${es?"Notas (opcional)":"Notes (optional)"}<textarea id="review-notes" rows="2" maxlength="500" placeholder="${es?"Ej.: quiero builds de Striker y healer":"e.g. I want Striker and healer builds"}"></textarea></label></p>
+ <p><label><b>${es?"Título / descripción del envío":"Submission title / description"}</b> <span class="meta">${es?"— esto se muestra como el título en tu lista de envíos, para saber qué es cada uno":"— this is shown as the title in your submissions list, so you know what each one is"}</span><textarea id="review-notes" rows="2" maxlength="500" placeholder="${es?"Ej.: Video de holsters del alijo — qué guardar/borrar":"e.g. Holsters stash video — keep/delete check"}"></textarea></label></p>
  <p><label><input type="checkbox" id="review-consent"> ${es?"Acepto guardar esto en mi perfil solo para la revisión. Puedo borrarlo cuando quiera.":"I agree to store this in my profile only for the review. I can delete it anytime."}</label></p>
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}${x.notes?" · "+esc(x.notes):""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -1959,8 +1969,9 @@ function drawAdminList(){
  const counts=s=>adminRows.filter(r=>r.status===s).length;
  el.innerHTML=`<p class="count">${adminRows.length} submission(s) · ${counts("pending analysis")} pending · ${counts("in review")} in review · ${counts("needs info")} needs info · ${counts("complete")} complete</p>`+
  (rows.length?rows.map(r=>`<button class="adminsub ${r.id===adminSel?"sel":""}" onclick="adminOpen('${r.id}')">
-  <b>${r.status==="complete"?"✅":r.status==="needs info"?"❓":"⏳"} ${esc(r.status)}</b> · ${esc(r.user_email||r.user_id)} · ${esc(new Date(r.created_at).toLocaleString())}<br>
-  <span class="meta">${esc((r.categories||[]).join(", "))} · ${(r.files||[]).length} file(s)${r.drive_link?" · Drive link ✓":""} · ${(r.owned_items||[]).length} checklist pieces${r.notes?" · "+esc(r.notes):""}</span></button>`).join("")
+  <b style="font-size:17px;overflow-wrap:anywhere">${r.status==="complete"?"✅":r.status==="needs info"?"❓":"⏳"} ${esc(submissionTitle(r,false))}</b><br>
+  <span class="meta"><b>${esc(r.status)}</b> · ${esc(r.user_email||r.user_id)} · ${esc(new Date(r.created_at).toLocaleString())}<br>
+  ${esc((r.categories||[]).join(", "))} · ${(r.files||[]).length} file(s)${r.drive_link?" · Drive link ✓":""} · ${(r.owned_items||[]).length} checklist pieces</span></button>`).join("")
  :`<p class="count">No submissions with this status yet. New submissions appear here as soon as a logged-in player submits (existing profile submissions migrate in on their next login).</p>`);
 }
 window.adminOpen=function(id){adminSel=id;drawAdminList();drawAdminDetail();
@@ -1969,8 +1980,8 @@ function adminRow(){return adminRows.find(r=>r.id===adminSel)}
 function drawAdminDetail(){
  const el=$("#admin-detail"),r=adminRow();if(!el||!r)return;
  const shots=(r.files||[]).filter(f=>f.dataUrl);
- el.innerHTML=`<div class="panel"><h2>Review — ${esc(r.user_email||"player")}</h2>
- <p class="count">Submitted ${esc(new Date(r.created_at).toLocaleString())} · ${esc((r.categories||[]).join(", "))}${r.notes?" · Notes: "+esc(r.notes):""}</p>
+ el.innerHTML=`<div class="panel"><h2 style="overflow-wrap:anywhere">Review — ${esc(submissionTitle(r,false))}</h2>
+ <p class="count">${esc(r.user_email||"player")} · Submitted ${esc(new Date(r.created_at).toLocaleString())} · ${esc((r.categories||[]).join(", "))}</p>
  ${r.drive_link?`<p><a href="${esc(r.drive_link)}" target="_blank" rel="noopener"><b>Open their Google Drive video / screenshots ↗</b></a></p>`:""}
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
