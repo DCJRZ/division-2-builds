@@ -316,6 +316,128 @@ html[data-theme=light] .apresult{background:linear-gradient(150deg,#fff7ec,var(-
 .stars{color:#ffb066;text-shadow:0 0 8px rgba(255,122,26,.45)}
 .cleanstar{background:rgba(255,122,26,.16);border:1px solid rgba(255,122,26,.55);border-radius:999px;padding:3px 10px}
 #appraiser-wrap .chip[aria-pressed=true]{border-color:var(--accent);background:linear-gradient(160deg,rgba(255,122,26,.24),var(--panel2));box-shadow:0 0 0 1px rgba(255,122,26,.4)}
+
+/* ===== Premium review system (v2) — quiet, dense, app-like =====
+   One flow: verdicts -> clean-out list -> video order -> farm -> build.
+   Restrained Division 2 orange on graphite; verdict colour is an accent,
+   not a glowing border. Depth lives behind one tap (expandable rows). */
+.reviewwrap{gap:14px;margin:14px 0;font-size:15px}
+.reviewwrap>h3{font-size:20px;letter-spacing:.01em;margin:6px 0 0}
+.rv-hero{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px}
+.rv-hero .rv-kicker{color:var(--accent2);font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.rv-hero h4{margin:4px 0 2px;font-size:22px;line-height:1.2}
+.rv-hero p{color:var(--muted);margin:0;max-width:680px;line-height:1.55}
+.rv-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.rv-count{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.rv-count b{font-size:30px;line-height:1;display:block;font-variant-numeric:tabular-nums}
+.rv-count span{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.rv-count.keep b{color:#3ecf7a}.rv-count.modify b{color:#e8c832}.rv-count.delete b{color:#ff6b61}
+.rv-count.keep{box-shadow:inset 0 2px 0 #3ecf7a}.rv-count.modify{box-shadow:inset 0 2px 0 #e8c832}.rv-count.delete{box-shadow:inset 0 2px 0 #ff6b61}
+.rv-ready{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rv-ready button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.rv-ready button:hover{border-color:var(--accent);color:var(--accent2)}
+.rv-ready .rv-ready-lab{align-self:center;color:var(--muted);font-size:13px;font-weight:700}
+.reviewsection{background:var(--panel);border:1px solid var(--line);border-top:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:none}
+.reviewsection::before{display:none}
+.reviewsection h4{font-size:18px;letter-spacing:.01em;text-transform:none;margin:0}
+.rv-sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rv-sec-head .rv-sub{color:var(--muted);font-size:13.5px}
+.reviewwhy{font-size:14px;margin:6px 0 14px}
+.rv-filter{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.rv-filter button{background:none;border:0;color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+.rv-filter button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.rv-list{display:grid;gap:8px;margin-top:14px}
+.rv-group{border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
+.rv-group-head{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.rv-group-head .rv-name{font-weight:850;font-size:16.5px;line-height:1.25}
+.rv-group-head .rv-meta{color:var(--muted);font-size:13px}
+.rv-grade{flex:0 0 auto;width:46px;height:46px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--line);background:var(--panel);font-weight:950;font-size:19px;color:var(--accent2)}
+.rv-grade.g-s{color:#ffd21f;border-color:rgba(255,210,31,.55)}.rv-grade.g-a{color:#3ecf7a;border-color:rgba(62,207,122,.5)}
+.rv-grade.g-b{color:#7cc7ff}.rv-grade.g-c{color:#ffb066}.rv-grade.g-d,.rv-grade.g-f{color:#ff6b61}
+.rv-icon{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--rarity,var(--line));background:#0d1628;color:#fff;font-weight:900;font-size:15px;text-transform:uppercase}
+html[data-theme=light] .rv-icon{background:#2a2118}
+.rv-copy{border-top:1px solid var(--line)}.rv-copy:first-of-type{border-top:0}
+.rv-copy>summary,.rv-row>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px}
+.rv-copy>summary::-webkit-details-marker,.rv-row>summary::-webkit-details-marker{display:none}
+.rv-copy>summary:hover,.rv-row>summary:hover{background:rgba(255,122,26,.05)}
+.rv-num{flex:0 0 auto;color:var(--muted);font-weight:850;font-variant-numeric:tabular-nums;min-width:34px}
+.rv-main{flex:1;min-width:0}
+.rv-main .rv-name{font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.rv-main .rv-meta{color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.rv-score{flex:0 0 auto;text-align:right}
+.rv-score b{font-size:17px;font-variant-numeric:tabular-nums}
+.rv-score .rv-bar{width:74px;height:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-top:4px}
+.rv-score .rv-bar i{display:block;height:100%;background:var(--accent)}
+.rv-pill{flex:0 0 auto;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;border:1px solid}
+.rv-pill.keep{color:#3ecf7a;border-color:rgba(62,207,122,.55);background:rgba(62,207,122,.08)}
+.rv-pill.modify{color:#e8c832;border-color:rgba(232,200,50,.55);background:rgba(232,200,50,.08)}
+.rv-pill.delete{color:#ff6b61;border-color:rgba(255,107,97,.55);background:rgba(255,107,97,.08)}
+.rv-pill.farm{color:var(--accent2);border-color:rgba(255,122,26,.55);background:rgba(255,122,26,.08)}
+.rv-chev{flex:0 0 auto;color:var(--muted);transition:transform .18s}
+details[open]>.rv-chev,details[open]>summary .rv-chev{transform:rotate(90deg)}
+.rv-detail{padding:4px 14px 16px 70px}
+.rv-detail .rv-buildline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.rv-detail .rv-buildline b{font-size:15.5px}
+.rv-openbuild{background:var(--accent);color:#14100c;border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:850;cursor:pointer}
+.rv-statrows{display:grid;gap:7px;max-width:640px}
+.rv-statrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.rv-statrow .rv-stat{font-weight:700}
+.rv-statrow .rv-stat small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.rv-statrow .rv-roll{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv-statrow .rv-track{grid-column:1/-1;height:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.rv-statrow .rv-track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.rv-modes{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:13.5px;margin:10px 0}
+.rv-modes .stars{color:var(--accent2);letter-spacing:1px;text-shadow:none}
+.rv-best{color:var(--accent2);font-weight:850}
+.rv-row{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
+.rv-row.verdict-keep{border-left-color:#3ecf7a}.rv-row.verdict-modify{border-left-color:#e8c832}
+.rv-row.verdict-delete{border-left-color:#ff6b61}.rv-row.verdict-farm{border-left-color:var(--accent)}
+.rv-notes{color:var(--muted);font-size:14px;line-height:1.6}
+.rv-notes p{margin:6px 0}
+.rv-farmbuild{border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
+.rv-farmbuild>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:13px 14px}
+.rv-farmbuild>summary::-webkit-details-marker{display:none}
+.farmpiece{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px}
+.farmpiecename{color:var(--text);font-size:17px}
+.reviewstats{margin:12px 0 0;display:grid;gap:7px;justify-items:stretch}
+.reviewstat{width:auto;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 12px;font-size:15px}
+.reviewstat small{color:var(--muted)}
+.reviewlines{margin-top:12px}.reviewline{background:var(--panel);border-color:var(--line);color:var(--text)}
+.reviewcard{box-shadow:none;border-width:1px}
+.reviewcard.verdict-keep,.reviewcard.verdict-modify,.reviewcard.verdict-delete,.reviewcard.verdict-farm{border-width:1px;box-shadow:none}
+/* Inventory flow */
+.rv-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.rv-step{border:1px solid var(--line);border-radius:14px;padding:13px 15px;background:var(--panel)}
+.rv-step b{display:block;font-size:15px}.rv-step span{color:var(--muted);font-size:13.5px;line-height:1.45}
+.rv-step .rv-stepn{color:var(--accent2);font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.subrow{border-radius:14px;background:var(--panel)}
+.subtitle{font-size:17px}
+.statuspill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.statuspill.complete{color:#3ecf7a;border-color:rgba(62,207,122,.55)}
+.statuspill.needs{color:#e8c832;border-color:rgba(232,200,50,.55)}
+.uploadbox{border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+details.rv-how{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:var(--panel2)}
+details.rv-how summary{cursor:pointer;font-weight:850}
+details.rv-how ul{color:var(--muted);line-height:1.65;margin:10px 0;padding-left:20px}
+details.rv-checklist{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:6px 18px 18px;margin:14px 0}
+details.rv-checklist>summary{cursor:pointer;font-size:19px;font-weight:850;padding:14px 0 4px}
+/* Appraiser, same quiet language */
+#appraiser-wrap .panel{box-shadow:none;background:var(--panel)}
+#appraiser-wrap .panel::before{display:none}
+.apgrade{box-shadow:none;text-shadow:none;background:var(--panel2)}
+.apresult{box-shadow:none;background:var(--panel2)}
+.aptrack i{box-shadow:none;background:var(--accent)}
+@media(max-width:700px){
+ .rv-counts{grid-template-columns:repeat(3,1fr);gap:8px}.rv-count{padding:10px}.rv-count b{font-size:24px}
+ .rv-steps{grid-template-columns:1fr}
+ .rv-detail{padding-left:14px}
+ .rv-score .rv-bar{width:52px}
+ .rv-copy>summary,.rv-row>summary{gap:9px;padding:11px 12px}
+ .rv-icon{width:38px;height:38px;font-size:13px}.rv-grade{width:40px;height:40px;font-size:16px}
+ .rv-pill{padding:3px 8px}
+ .reviewsection{padding:15px 13px}
+}
+
 </style>
 </head>
 <body>
@@ -1477,14 +1599,44 @@ function reviewCardHTML(e,i,sec){
    const fbrand=reviewBrand(fname,"");
    return `<div class="farmpiece rarity-${esc(frarity.toLowerCase().replace(/\s+/g,"-"))}"><div class="farmpiecehead"><div class="farmpieceicon" title="${esc(fbrand)} symbol" aria-label="${esc(fbrand)} symbol">${esc(reviewIconText(fbrand,fname))}</div><div><div class="reviewslot">${esc(fslot)} — missing</div><div class="farmpiecename">${esc(fname)}</div><div class="reviewbadges"><span class="reviewbadge">${esc(frarity)}</span>${fbrand&&norm(fbrand)!==norm(fname)?`<span class="reviewbadge plain">${esc(fbrand)}</span>`:""}</div></div></div>${reviewStatChips(fp.chips)}</div>`;
   }).join("")}</div>`:"";
- return `<article class="reviewcard rarity-${esc(rarityClass)}${verdictKind?" verdict-"+verdictKind:""}">${sec.kind==="pieces"?`<span class="reviewnum">#${i+1}</span>`:""}
- <div class="reviewhead"><div class="reviewicon" title="${esc(brand||name)} symbol" aria-label="${esc(brand||name)} symbol">${esc(slot==="Summary"?"✓":sec.kind==="farmlist"?"⛏":reviewIconText(brand,name))}</div>
- <div><div class="reviewslot">${esc(sec.kind==="farmlist"?"Build — farm list":slot)}</div><div class="reviewtitle">${esc(name)}</div>
- ${badges.length?`<div class="reviewbadges">${badges.map((b,j)=>`<span class="reviewbadge${b===verdict&&verdictKind?" verdict-"+verdictKind:j?" plain":""}">${esc(b)}</span>`).join("")}</div>`:""}</div></div>
- ${buildBox}
- ${reviewStatChips(stats)}
- ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
- ${farmHTML}</article>`;
+  if(sec.kind==="pieces"){
+   const info=cleanerPieceInfo(e,i);
+   const goesBuild=DATA.builds.find(b=>norm(b.name)===norm((goesLine||"").replace(/^(?:Goes to build|Build|For):\s*/i,"").trim()))||info.builds[0];
+   return `<details class="rv-row verdict-${verdictKind||"keep"}">
+   <summary><span class="rv-num">#${i+1}</span>
+   <span class="rv-icon rarity-${esc(rarityClass)}" title="${esc(brand||name)} symbol">${esc(reviewIconText(brand,name))}</span>
+   <span class="rv-main"><span class="rv-name">${esc(name)}</span>
+   <span class="rv-meta" style="display:block">${esc(slot)} · ${esc(rarity)}${brand&&norm(brand)!==norm(name)?" · "+esc(brand):""}${copy?" · Copy "+esc(copy):""}${verdictKind==="delete"?" · no build needs this copy":goesBuild?" · for "+esc(goesBuild.name):""}</span></span>
+   <span class="rv-grade ${rvGradeClass(info.grade)}" title="Roll grade ${esc(info.grade)} · ${info.score}%">${esc(info.grade)}</span>
+   ${verdictKind?rvPill(verdictKind):""}<span class="rv-chev" aria-hidden="true">›</span></summary>
+   <div class="rv-detail">
+   <div class="rv-modes"><span>Score <b>${info.score}%</b></span>
+   <span>PvE <span class="stars">${apStars(info.pve)}</span> ${info.pve}%</span>
+   <span>PvP <span class="stars">${apStars(info.pvp)}</span> ${info.pvp}%</span>
+   <span>Used in ${info.builds.length} of ${DATA.builds.length} builds</span></div>
+   ${buildBox}
+   ${goesBuild&&verdictKind!=="delete"?`<div class="rv-buildline"><button type="button" class="rv-openbuild" onclick="openBuild('${goesBuild.slug}')">Open ${esc(goesBuild.name)}</button></div>`:""}
+   ${reviewStatChips(stats)}
+   ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
+   </div></details>`;
+  }
+  if(sec.kind==="farmlist"){
+   return `<details class="rv-farmbuild">
+   <summary><span class="rv-main"><span class="rv-name">${esc(name)}</span>
+   <span class="rv-meta" style="display:block">${esc(tier?tier.replace(/\s*tier$/i,"")+" tier":"Build")} · tap for missing pieces, target stats, talents and Prototype augments</span></span>
+   ${rvPill("farm")}<span class="rv-chev" aria-hidden="true">›</span></summary>
+   <div class="rv-detail">${reviewStatChips(stats)}
+   ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
+   ${farmHTML}</div></details>`;
+  }
+  return `<article class="reviewcard rarity-${esc(rarityClass)}${verdictKind?" verdict-"+verdictKind:""}">
+  <div class="reviewhead"><div class="reviewicon" title="${esc(brand||name)} symbol" aria-label="${esc(brand||name)} symbol">${esc(slot==="Summary"?"✓":reviewIconText(brand,name))}</div>
+  <div><div class="reviewslot">${esc(slot)}</div><div class="reviewtitle">${esc(name)}</div>
+  ${badges.length?`<div class="reviewbadges">${badges.map((b,j)=>`<span class="reviewbadge${b===verdict&&verdictKind?" verdict-"+verdictKind:j?" plain":""}">${esc(b)}</span>`).join("")}</div>`:""}</div></div>
+  ${buildBox}
+  ${reviewStatChips(stats)}
+  ${rest.length?`<div class="reviewlines">${rest.map(reviewLineHTML).join("")}</div>`:""}
+  ${farmHTML}</article>`;
 }
 /* ---- Stash Cleaner (in every review) ----
    Keep / Modify / Remove columns, duplicates grouped together here ONLY —
@@ -1493,18 +1645,46 @@ function reviewCardHTML(e,i,sec){
    bars (% of builds equipping it that want that stat), stat roll bars
    (% of max), and PvE / PvP star ratings from the builds that use it.
    Division 2 facts only: our 95 builds, their target stats, real roll maxes. */
-const AP_MAXES=[[/weapon damage/i,15],[/critical hit chance|\bchc\b/i,6],[/critical hit damage|\bchd\b/i,12],
- [/headshot/i,10],[/hazard/i,10],[/protection from elites|\bpfe\b/i,13],[/skill damage/i,10],
- [/skill haste/i,12],[/repair/i,20],[/status/i,10],[/handling/i,8],[/armor regen/i,4925],
- [/incoming repairs/i,20],[/explosive resistance/i,10],[/out of cover|dttooc/i,10],
- [/damage to armor/i,10],[/damage to health/i,10],[/armor on kill/i,10],[/health/i,18935]];
-function apStatRollPct(text){
+/* Roll % of max — maxes from game-data/attributes.csv (range_max -> proto_max).
+   Gear: WD core 15->22.5, Armor 170k->255k, CHC 6->9, CHD 12->18, HSD 10->15,
+   Handling 8->12, HazPro/ExplosiveRes/SkillDmg/Status 10->15, Repair 20->30,
+   Skill Haste 12->15 (1.25x, the one non-1.5x), Armor Regen 4925->7388,
+   Health 18935->28403. Mods (no proto): PfE 13, CHC 6, CHD 12, HSD 10.
+   Weapons: type core 15->22.5, CHC core 21->31.5 / minor 9.5->14.5,
+   CHD core 34->51 / minor 10->15, HSD core 111->166.5 / minor 10->15,
+   DTA core 12->18 / minor 6->9, DTTOOC core 12->18 / minor 10->15,
+   Health Damage core 21->31.5 / minor 10->14.5.
+   A roll above the normal max is a Prototype (or named locked) roll, so it
+   is scored against the Prototype max — never silently capped at 100%. */
+const AP_MAXES=[[/weapon damage/i,15,22.5],[/critical hit chance|\bchc\b/i,6,9],
+ [/critical hit damage|\bchd\b/i,12,18],[/headshot/i,10,15],[/hazard/i,10,15],
+ [/protection from elites|\bpfe\b/i,13,13],[/skill damage/i,10,15],
+ [/skill haste/i,12,15],[/incoming repairs/i,20,20],[/repair/i,20,30],
+ [/status/i,10,15],[/handling/i,8,12],[/armor regen/i,4925,7388],
+ [/explosive resistance/i,10,15],[/out of cover|dttooc/i,10,15],
+ [/damage to armor/i,6,9],[/damage to health|health damage/i,10,14.5],
+ [/armor on kill/i,10,15]];
+const AP_WEAPON_MAXES=[[/critical hit chance|\bchc\b/i,9.5,14.5,21,31.5],
+ [/critical hit damage|\bchd\b/i,10,15,34,51],[/headshot/i,10,15,111,166.5],
+ [/damage to armor/i,6,9,12,18],[/out of cover|dttooc/i,10,15,12,18],
+ [/damage to health|health damage/i,10,14.5,21,31.5]];
+function apStatRollPct(text,slot){
  const t=String(text||"");
+ const isWeapon=/primary|secondary|sidearm|weapon/i.test(slot||"");
  const armor=t.match(/([\d,]+)\s*Armor/i);
- if(armor&&!/regen|on kill/i.test(t))return Math.min(100,Math.round(parseInt(armor[1].replace(/,/g,""))/170000*100));
+ if(armor&&!/regen|on kill/i.test(t)){
+  const v=parseInt(armor[1].replace(/,/g,""));
+  return Math.min(100,Math.round(v/(v>170000?255000:170000)*100))}
  if(/skill tier/i.test(t))return 100;
+ const healthFlat=t.match(/([\d,]+)\s*Health(?! Damage)/i);
+ if(healthFlat){const v=parseInt(healthFlat[1].replace(/,/g,""));
+  return Math.min(100,Math.round(v/(v>18935?28403:18935)*100))}
  const m=t.match(/([\d.]+)\s*%/);if(!m)return null;
- for(const[re,max]of AP_MAXES)if(re.test(t))return Math.min(100,Math.round(parseFloat(m[1])/max*100));
+ const v=parseFloat(m[1]);
+ if(isWeapon)for(const[re,minor,minorProto,core,coreProto]of AP_WEAPON_MAXES)
+  if(re.test(t))return Math.min(100,Math.round(v/(v>core?coreProto:v>minorProto?core:v>minor?minorProto:minor)*100));
+ for(const[re,max,proto]of AP_MAXES)
+  if(re.test(t))return Math.min(100,Math.round(v/(v>max?proto:max)*100));
  return null}
 function apStars(score){const n=Math.max(0,Math.min(5,Math.round(score/20)));
  return "★".repeat(n)+"☆".repeat(5-n)}
@@ -1529,7 +1709,7 @@ function cleanerPieceInfo(e,i){
   (/Verdict:\s*keep/i.test(lines.join("\n"))?"keep":/Verdict:\s*(modify|recalibrat)/i.test(lines.join("\n"))?"modify":"delete");
  const scoreFor=subset=>{
   const demand=subset.length?8+27*Math.sqrt(Math.min(1,subset.length/20)):0;
-  const rolls=stats.map(apStatRollPct).filter(x=>x!==null);
+  const rolls=stats.map(x=>apStatRollPct(x,slot)).filter(x=>x!==null);
   const quality=rolls.length?35*(rolls.reduce((a,b)=>a+b,0)/rolls.length)/100:17.5;
   let fit=10;
   if(stats.length&&subset.length){
@@ -1554,64 +1734,120 @@ function cleanerPieceInfo(e,i){
    return{stat:s,attr,pct:Math.round(hits/builds.length*100)}});
  return{num:i+1,slot,name,stats,talent,rarity,builds,verdict,score,grade:apGrade(score),
   pve:scoreFor(pveBuilds),pvp:scoreFor(pvpBuilds),pveBuilds,pvpBuilds,popularity,
-  rolls:stats.map(apStatRollPct)}}
+  rolls:stats.map(x=>apStatRollPct(x,slot))}}
+function rvGradeClass(g){return "g-"+String(g||"F")[0].toLowerCase()}
+function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Remove",farm:"Farm"}[v]||v;
+ return `<span class="rv-pill ${v}">${lab}</span>`}
+window.rvFilter=function(btn,kind){
+ const wrap=btn.closest(".reviewsection");if(!wrap)return;
+ wrap.querySelectorAll(".rv-filter button").forEach(b=>b.setAttribute("aria-pressed",b===btn?"true":"false"));
+ wrap.querySelectorAll(".rv-copy").forEach(c=>{c.style.display=(kind==="all"||c.dataset.verdict===kind)?"":"none"});
+ wrap.querySelectorAll(".rv-group").forEach(g=>{
+  const any=[...g.querySelectorAll(".rv-copy")].some(c=>c.style.display!=="none");
+  g.style.display=any?"":"none"});
+};
 function cleanerHTML(pieces){
  if(!pieces.length)return"";
  const infos=pieces.map(cleanerPieceInfo);
  const groups=new Map();
  infos.forEach(x=>{const k=norm(x.slot+"|"+x.name);
   if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
- const cols={keep:[],modify:[],delete:[]};
- groups.forEach(copies=>{
-  const best=copies.slice().sort((a,b)=>b.score-a.score)[0];
-  const col=copies.some(c=>c.verdict==="keep")?"keep":copies.some(c=>c.verdict==="modify")?"modify":"delete";
-  cols[col].push({copies,best})});
- const groupCard=g=>{
-  const bestPve=g.copies.slice().sort((a,b)=>b.pve-a.pve)[0];
-  const bestPvp=g.copies.slice().sort((a,b)=>b.pvp-a.pvp)[0];
-  const head=g.best;
-  return `<div class="cleangroup">
-   <div class="cleangrouphead"><span class="apminigrade">${head.grade}</span>
-   <div><b>${esc(head.name)}</b><p class="meta">${esc(head.slot)} · ${esc(head.rarity)} · in ${head.builds.length} of ${DATA.builds.length} builds${g.copies.length>1?` · ${g.copies.length} copies grouped`:""}</p></div></div>
-   ${g.copies.map(c=>`<div class="cleancopy verdict-${c.verdict}">
-     <div class="cleancopytop"><b>#${c.num}</b><span class="apminigrade">${c.grade}</span>
-     <b>${c.score}%</b><span class="apverdict apv-${c.verdict==="delete"?"trash":c.verdict}">${c.verdict==="delete"?"REMOVE":c.verdict.toUpperCase()}</span>
-     ${g.copies.length>1&&c===bestPve&&c.pveBuilds.length?'<span class="cleanstar">★ Best PvE copy</span>':""}
-     ${g.copies.length>1&&c===bestPvp&&c.pvpBuilds.length?'<span class="cleanstar">★ Best PvP copy</span>':""}</div>
-     <p class="meta">PvE <span class="stars" aria-label="PvE ${Math.round(c.pve/20)} of 5 stars">${apStars(c.pve)}</span> ${c.pve}%
-     · PvP <span class="stars" aria-label="PvP ${Math.round(c.pvp/20)} of 5 stars">${apStars(c.pvp)}</span> ${c.pvp}%
-     ${c.pveBuilds.length?`· Best PvE build: ${esc(c.pveBuilds[0].name)}`:""}${c.pvpBuilds.length?`· Best PvP build: ${esc(c.pvpBuilds[0].name)}`:""}</p>
-     ${c.popularity.map((p,j)=>`<div class="cleanbar"><span>${esc(p.stat)}</span>
-       <div class="aptrack" title="Stat roll bar"><i style="width:${c.rolls[j]===null?0:c.rolls[j]}%"></i></div>
-       <small>${c.rolls[j]===null?"roll ?":c.rolls[j]+"% of max"} · wanted by ${p.pct}% of builds using it</small></div>`).join("")}
-     ${c.talent?`<p class="meta">Talent: ${esc(c.talent)}</p>`:""}
-    </div>`).join("")}
-  </div>`};
- const colHTML=(kind,label,why)=>`<div class="cleancol cleancol-${kind}">
-   <h5>${label} (${cols[kind].reduce((a,g)=>a+g.copies.length,0)})</h5><p class="meta">${why}</p>
-   ${cols[kind].sort((a,b)=>b.best.score-a.best.score).map(groupCard).join("")||'<p class="meta">Nothing here.</p>'}</div>`;
- return `<section class="reviewsection cleaner"><h4>Stash cleaner — keep / modify / remove</h4>
- <p class="reviewwhy">The fast clean-out view: duplicates are grouped together here so you can compare copies side by side,
- each with a score %, grade, PvE/PvP stars, stat roll bars (% of max) and popularity bars (% of builds using the piece that want that stat).
- The best PvE and best PvP copy of each duplicate group are starred — keep those, remove the rest unless a card below says modify.
- Below this section, your numbered pieces stay in exact video order, duplicates where they appeared.</p>
- <div class="cleancols">
- ${colHTML("keep","🟢 Keep","Best copies and pieces builds need.")}
- ${colHTML("modify","🟡 Modify","One recalibration makes it usable — build named on its card below.")}
- ${colHTML("delete","🔴 Remove","Worst duplicates and pieces no build needs. Check the roll in game first.")}
- </div></section>`}
+ const order={keep:0,modify:1,delete:2};
+ const groupList=[...groups.values()].map(copies=>({
+   copies:copies.slice().sort((a,b)=>order[a.verdict]-order[b.verdict]||b.score-a.score),
+   best:copies.slice().sort((a,b)=>b.score-a.score)[0],
+   verdict:copies.some(c=>c.verdict==="keep")?"keep":copies.some(c=>c.verdict==="modify")?"modify":"delete"
+  })).sort((a,b)=>order[a.verdict]-order[b.verdict]||b.best.score-a.best.score);
+ const count=v=>infos.filter(x=>x.verdict===v).length;
+ const copyHTML=(c,copies)=>{
+  const bestPve=copies.slice().sort((a,b)=>b.pve-a.pve)[0];
+  const bestPvp=copies.slice().sort((a,b)=>b.pvp-a.pvp)[0];
+  const build=c.builds[0];
+  return `<details class="rv-copy" data-verdict="${c.verdict}">
+   <summary><span class="rv-num">#${c.num}</span>
+   <span class="rv-grade ${rvGradeClass(c.grade)}" title="Roll grade">${esc(c.grade)}</span>
+   <span class="rv-main"><span class="rv-name">${esc(c.name)}</span>
+   <span class="rv-meta" style="display:block">${esc(c.slot)} · ${esc(c.rarity)}${copies.length>1?" · copy of "+copies.length:""}${build?" · for "+esc(build.name):" · no build needs it"}</span></span>
+   <span class="rv-score"><b>${c.score}%</b><span class="rv-bar" style="display:block"><i style="width:${c.score}%"></i></span></span>
+   ${rvPill(c.verdict)}<span class="rv-chev" aria-hidden="true">›</span></summary>
+   <div class="rv-detail">
+   <div class="rv-modes"><span>PvE <span class="stars">${apStars(c.pve)}</span> ${c.pve}%${copies.length>1&&c===bestPve&&c.pveBuilds.length?' <span class="rv-best">★ best PvE copy</span>':""}</span>
+   <span>PvP <span class="stars">${apStars(c.pvp)}</span> ${c.pvp}%${copies.length>1&&c===bestPvp&&c.pvpBuilds.length?' <span class="rv-best">★ best PvP copy</span>':""}</span>
+   <span>Used in ${c.builds.length} of ${DATA.builds.length} builds</span></div>
+   ${build?`<div class="rv-buildline"><span class="rv-meta">${c.verdict==="modify"?"Modify for":"Goes to"}</span><b>${esc(build.name)}</b><button type="button" class="rv-openbuild" onclick="openBuild('${build.slug}')">Open build</button></div>`:""}
+   ${c.popularity.length?`<div class="rv-statrows">${c.popularity.map((p,j)=>`<div class="rv-statrow">
+     <span class="rv-stat">${esc(p.stat)}<small>wanted by ${p.pct}% of builds using this piece</small></span>
+     <span class="rv-roll">${c.rolls[j]===null?"roll not read":c.rolls[j]+"% of max"}</span>
+     <span class="rv-track"><i style="width:${c.rolls[j]===null?0:c.rolls[j]}%"></i></span></div>`).join("")}</div>`
+    :'<p class="rv-notes">No readable stats on this copy — check it in game before you act.</p>'}
+   ${c.talent?`<p class="rv-notes">Talent: <b>${esc(c.talent)}</b></p>`:""}
+   </div></details>`};
+ return `<section class="reviewsection cleaner">
+  <div class="rv-sec-head"><div><h4>Clean-out list</h4>
+  <span class="rv-sub">Duplicates grouped. Tap a copy for its stats, grade and build.</span></div>
+  <div class="rv-filter" role="group" aria-label="Filter by verdict">
+   <button type="button" aria-pressed="true" onclick="rvFilter(this,'all')">All ${infos.length}</button>
+   <button type="button" aria-pressed="false" onclick="rvFilter(this,'keep')">Keep ${count("keep")}</button>
+   <button type="button" aria-pressed="false" onclick="rvFilter(this,'modify')">Modify ${count("modify")}</button>
+   <button type="button" aria-pressed="false" onclick="rvFilter(this,'delete')">Remove ${count("delete")}</button>
+  </div></div>
+  <div class="rv-list">${groupList.map(g=>`<div class="rv-group">
+   <div class="rv-group-head"><span class="rv-icon rarity-${esc(String(g.best.rarity).toLowerCase().replace(/\s+/g,"-"))}">${esc(reviewIconText(reviewBrand(g.best.name,""),g.best.name))}</span>
+   <span class="rv-main"><span class="rv-name">${esc(g.best.name)}</span>
+   <span class="rv-meta" style="display:block">${esc(g.best.slot)} · ${esc(g.best.rarity)} · in ${g.best.builds.length} of ${DATA.builds.length} builds${g.copies.length>1?" · "+g.copies.length+" copies — keep the starred best, remove the rest":""}</span></span>
+   ${rvPill(g.verdict)}</div>
+   ${g.copies.map(c=>copyHTML(c,g.copies)).join("")}
+  </div>`).join("")}</div></section>`}
 
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
- return `<div class="reviewwrap"><h3>${es?"Tu revisión — guardar / borrar / modificar / farmear":"Your review — keep / delete / modify / farm"}</h3>`+
- sections.map(sec=>{
-  const cleaner=sec.kind==="pieces"?cleanerHTML(sec.entries):"";
-  const why=REVIEW_WHY[sec.kind]||"One card at a time. Each number is one build or one gear piece, including duplicates.";
-  return cleaner+`<section class="reviewsection ${sec.kind}"><h4>${esc(sec.title)}</h4><p class="reviewwhy">${esc(why)}</p>`+
-  sec.notes.map(n=>`<p class="reviewnote">${esc(n)}</p>`).join("")+
-  (sec.entries.length?`<div class="reviewcards">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:"")+
-  `</section>`;
- }).join("")+`</div>`;
+ const piecesSec=sections.find(x=>x.kind==="pieces");
+ const infos=piecesSec?piecesSec.entries.map(cleanerPieceInfo):[];
+ const count=v=>infos.filter(x=>x.verdict===v).length;
+ const summarySec=sections.find(x=>x.kind==="summary");
+ const readyBuilds=[];
+ if(summarySec)summarySec.entries.forEach(e=>{
+  const m=String(e.title||"").match(/^(?:Ready now|Almost ready):\s*(.+)$/i);
+  if(m){const b=DATA.builds.find(x=>norm(x.name)===norm(m[1].trim()));
+   if(b&&!readyBuilds.some(x=>x.slug===b.slug))readyBuilds.push(b)}});
+ const hero=infos.length?`<div class="rv-hero">
+  <span class="rv-kicker">${es?"Resultado":"Your result"}</span>
+  <h4>${es?"Limpia tu alijo, luego arma tu build":"Clean the stash, then build"}</h4>
+  <p>${es?"Primero la lista de limpieza con duplicados agrupados. Después, cada pieza en el orden exacto de tu video. Al final, qué farmear."
+        :"Start with the clean-out list — duplicates grouped, best copy starred. Then every piece in exact video order. Farm list last."}</p>
+  <div class="rv-counts">
+   <div class="rv-count keep"><b>${count("keep")}</b><span>Keep</span></div>
+   <div class="rv-count modify"><b>${count("modify")}</b><span>Modify</span></div>
+   <div class="rv-count delete"><b>${count("delete")}</b><span>Remove</span></div>
+  </div>
+  ${readyBuilds.length?`<div class="rv-ready"><span class="rv-ready-lab">${es?"Builds listas o casi:":"Ready / almost ready:"}</span>${readyBuilds.map(b=>`<button type="button" onclick="openBuild('${b.slug}')">${esc(b.name)} ›</button>`).join("")}</div>`:""}
+ </div>`:"";
+ const body=sections.map(sec=>{
+  if(sec.kind==="summary"){
+   const notes=sec.notes.filter(n=>!/^INVENTORY REVIEW/i.test(n));
+   const entries=sec.entries.filter(e=>!/^(?:Ready now|Almost ready):/i.test(e.title||""));
+   if(!notes.length&&!entries.length)return"";
+   return `<section class="reviewsection summary"><div class="rv-sec-head"><h4>${es?"Resumen":"Summary"}</h4></div>
+   ${notes.length?`<div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
+   ${entries.length?`<div class="rv-list">${entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:""}</section>`;
+  }
+  if(sec.kind==="pieces"){
+   return cleanerHTML(sec.entries)+
+   `<section class="reviewsection pieces"><div class="rv-sec-head"><div><h4>${es?"Tus piezas — orden del video":"Your pieces — video order"}</h4>
+   <span class="rv-sub">#1, #2, #3… exactly as they appeared. Duplicates stay where they showed up. Tap any row for every stat.</span></div></div>
+   <div class="rv-list">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div></section>`;
+  }
+  if(sec.kind==="farmlist"){
+   return `<section class="reviewsection farmlist"><div class="rv-sec-head"><div><h4>${es?"Farmear después":"Farm next"}</h4>
+   <span class="rv-sub">Missing pieces with exact target stats, talents and Prototype augments. Tap a build to open its farm list.</span></div></div>
+   ${sec.notes.length?`<div class="rv-notes">${sec.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
+   <div class="rv-list">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div></section>`;
+  }
+  return `<section class="reviewsection ${sec.kind}"><div class="rv-sec-head"><h4>${esc(sec.title)}</h4></div>
+  ${sec.notes.length?`<div class="rv-notes">${sec.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
+  ${sec.entries.length?`<div class="rv-list">${sec.entries.map((e,i)=>reviewCardHTML(e,i,sec)).join("")}</div>`:""}</section>`;
+ }).join("");
+ return `<div class="reviewwrap">${hero}${body}</div>`;
 }
 /* ---- Inventory-review dedupe ----
    Same submission can arrive several ways (local save, profile sync,
@@ -1698,11 +1934,11 @@ function submissionsPanel(){
   const whenTxt=isNaN(when)?(es?"Fecha desconocida":"Date unknown")
    :when.toLocaleDateString(es?"es":"en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"})
     +" · "+when.toLocaleTimeString(es?"es":"en-US",{hour:"numeric",minute:"2-digit"});
-  const icon=x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳";
+  const icon="";
   const title=submissionTitle(x,es);
   return `<label class="subrow"><input type="checkbox" class="sub-check" value="${i}" onchange="subSelectionChanged()" aria-label="${es?"Seleccionar envío":"Select submission"}: ${esc(title)}">
-  <span class="submain"><span class="subtitle">${icon} ${esc(title)}</span><br>
-  <span class="submeta"><span class="subwhen">${esc(whenTxt)}</span> · ${esc(x.status||"pending")} · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span></span>
+  <span class="submain"><span class="subtitle">${esc(title)}</span><br>
+  <span class="submeta"><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> <span class="subwhen">${esc(whenTxt)}</span> · ${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span></span>
   <button type="button" class="btn2" onclick="event.preventDefault();document.querySelector('#submission-${i}')?.scrollIntoView({behavior:'smooth',block:'start'})">${es?"Ver":"View"}</button></label>`;
  }).join("");
  return `<div class="panel" id="submissions-top"><h2>${es?"Tus envíos":"Your submissions"} (${subs.length})</h2>
@@ -1741,27 +1977,26 @@ window.deleteSelectedReviews=function(){
 };
 function uploadPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
- return `<div class="panel" id="inventory-upload"><h2>${es?"Revisión de inventario — sube capturas o video":"Inventory review — upload screenshots or video"}</h2>
+ return `<div class="panel" id="inventory-upload"><h2>${es?"1 · Revisa tu equipo":"1 · Review your gear"}</h2>
  <p class="count">${es?"Envía tu inventario, alijo, mods y nivel SHD. Queda guardado en tu perfil como <b>pendiente de análisis</b> — no es instantáneo. Recibirás qué guardar, borrar, modificar y farmear cuando se revise.":"Send your inventory, stash, mods and SHD level. It is saved to your profile as <b>pending analysis</b> — not instant. You will get keep / delete / modify / farm advice once it is reviewed."}</p>
- <div class="uploadgrid"><div><h3>✅ ${es?"Haz esto":"Do this"}</h3><ul>
- <li>${es?"Capturas claras a pantalla completa, o video lento 1080p/1440p":"Clear full-screen screenshots, or slow 1080p/1440p video"}</li>
- <li>${es?"Pausa 1–2 segundos en cada pieza para ver atributos y talento":"Pause 1–2 seconds on each piece so attributes + talent are readable"}</li>
- <li>${es?"Incluye: inventario, alijo, mods y pantalla SHD":"Include: inventory, stash, mods, and your SHD screen"}</li>
- <li>${es?"Video grande: súbelo a Google Drive y pega el enlace":"Big video: put it on Google Drive and paste the link"}</li>
- <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). NO lo dejes en «Restringido» — si está restringido, la revisión no puede abrir tu video.":"In Drive: Share → General access → “Anyone with the link” (Viewer). Do NOT leave it on “Restricted” — if it's restricted, the review cannot open your video."}</b></li></ul></div>
- <div><h3>🚫 ${es?"No hagas esto":"Don't do this"}</h3><ul>
- <li>${es?"No grabes de lejos, borroso o pasando rápido":"Don't record from far away, blurry, or scrolling fast"}</li>
- <li>${es?"No borres ni recalibrés nada hasta recibir la revisión":"Don't delete or recalibrate anything until your review comes back"}</li>
- <li>${es?"No incluyas contraseñas, correo ni datos personales en pantalla":"Don't show passwords, email, or personal info on screen"}</li>
- <li>${es?"No esperes resultado al instante — queda pendiente":"Don't expect an instant result — it stays pending"}</li>
- <li><b>${es?"No envíes un enlace de Drive «Restringido» — nadie más puede abrirlo y tu revisión quedará esperando.":"Don't send a “Restricted” Drive link — nobody else can open it and your review will sit waiting."}</b></li></ul></div></div>
+  <details class="rv-how"><summary>${es?"Cómo grabar para una buena revisión":"How to record for a clean review"}</summary>
+  <div class="uploadgrid"><div><h3>${es?"Haz esto":"Do this"}</h3><ul>
+  <li>${es?"Capturas claras a pantalla completa, o video lento 1080p/1440p":"Clear full-screen screenshots, or slow 1080p/1440p video"}</li>
+  <li>${es?"Pausa 1–2 segundos en cada pieza para ver atributos y talento":"Pause 1–2 seconds on each piece so attributes + talent are readable"}</li>
+  <li>${es?"Incluye: inventario, alijo, mods y pantalla SHD":"Include: inventory, stash, mods, and your SHD screen"}</li>
+  <li><b>${es?"En Drive: Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). NO lo dejes en «Restringido».":"In Drive: Share → General access → “Anyone with the link” (Viewer). Do NOT leave it on “Restricted”."}</b></li></ul></div>
+  <div><h3>${es?"No hagas esto":"Don't do this"}</h3><ul>
+  <li>${es?"No grabes de lejos, borroso o pasando rápido":"Don't record from far away, blurry, or scrolling fast"}</li>
+  <li>${es?"No borres ni recalibrés nada hasta recibir la revisión":"Don't delete or recalibrate anything until your review comes back"}</li>
+  <li>${es?"No incluyas contraseñas, correo ni datos personales en pantalla":"Don't show passwords, email, or personal info on screen"}</li>
+  <li>${es?"No esperes resultado al instante — queda pendiente":"Don't expect an instant result — it stays pending"}</li></ul></div></div></details>
  <div class="uploadbox"><label><b>${es?"1. Elige capturas o video":"1. Choose screenshots or video"}</b><br>
  <input type="file" id="review-files" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" onchange="pickReviewFiles(this.files)">
  <span class="meta">${es?"Máx. 30 capturas (10 MB c/u, se reducen para guardar) o 1 video (500 MB, va por Drive).":"Max 30 screenshots (10 MB each, resized for storage) or 1 video (500 MB, sent via Drive link)."}</span></label>
- <div class="filelist" id="review-filelist">${reviewFiles.length?reviewFiles.map(f=>`📎 ${esc(f.name)} (${fmtBytes(f.size)})`).join("<br>"):""}</div>
+ <div class="filelist" id="review-filelist">${reviewFiles.length?reviewFiles.map(f=>`${esc(f.name)} (${fmtBytes(f.size)})`).join("<br>"):""}</div>
  <p><label><b>${es?"2. Enlace de Google Drive (video, o capturas grandes)":"2. Google Drive link (for video, or large screenshots)"}</b>
  <input type="url" id="review-drive" placeholder="https://drive.google.com/..." inputmode="url"></label>
- <span class="warn"><b>⚠️ ${es?"IMPORTANTE: en Drive, Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). Si queda en «Restringido», la revisión NO puede abrir tu video y no se podrá revisar.":"IMPORTANT: in Drive, Share → General access → “Anyone with the link” (Viewer). If it stays on “Restricted”, the review CANNOT open your video and it cannot be reviewed."}</b></span></p>
+ <span class="warn"><b>${es?"IMPORTANTE: en Drive, Compartir → Acceso general → «Cualquier persona con el enlace» (Lector). Si queda en «Restringido», la revisión NO puede abrir tu video y no se podrá revisar.":"IMPORTANT: in Drive, Share → General access → “Anyone with the link” (Viewer). If it stays on “Restricted”, the review CANNOT open your video and it cannot be reviewed."}</b></span></p>
  <p><b>${es?"3. ¿Qué incluye?":"3. What's included?"}</b><br>
  ${["Inventory","Stash","Mods","SHD level"].map(c=>`<label style="margin-right:14px"><input type="checkbox" class="review-cat" value="${c}"> ${c}</label>`).join("")}</p>
  <p><label><b>${es?"Título / descripción del envío":"Submission title / description"}</b> <span class="meta">${es?"— esto se muestra como el título en tu lista de envíos, para saber qué es cada uno":"— this is shown as the title in your submissions list, so you know what each one is"}</span><textarea id="review-notes" rows="2" maxlength="500" placeholder="${es?"Ej.: Video de holsters del alijo — qué guardar/borrar":"e.g. Holsters stash video — keep/delete check"}"></textarea></label></p>
@@ -1769,7 +2004,7 @@ function uploadPanel(){
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspending">${x.status==="complete"?"✅":x.status==="needs info"?"❓":"⏳"} ${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${x.driveLink?" · Drive link ✓":""}</span>${x.result?reviewHTML(x.result,es):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -1820,10 +2055,20 @@ function renderInventory(){
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
  const near=DATA.builds.map(b=>({b,st:inventoryStatus(b)})).filter(x=>x.st.missing.length>=1&&x.st.missing.length<=2)
   .sort((a,b)=>a.st.missing.length-b.st.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank).slice(0,12);
- $("#view-inventory").innerHTML=`<h2>${LANG==="es"?"Inventario — qué puedes hacer ahora":"Inventory — what can you make now?"}</h2>
- <p class="count">${LANG==="es"?"Marca el equipo y las armas que tienes. Una build es realizable cuando tienes las 6 piezas y las armas equipadas. Se guarda en este dispositivo y se sincroniza con tu perfil. Los nombres quedan en inglés, como en el juego.":"Tick the gear and weapons you own. A build is makeable when you own all 6 gear pieces plus its equipped weapons. Saved on this device and synced to your profile when logged in."}</p>
+ $("#view-inventory").innerHTML=`<h2>${LANG==="es"?"Inventario":"Inventory"}</h2>
+ <div class="rv-steps">
+  <div class="rv-step"><span class="rv-stepn">Step 1</span><b>${LANG==="es"?"Revisa tu equipo":"Review your gear"}</b><span>${LANG==="es"?"Sube capturas o video. Recibes guardar / modificar / borrar, con grado por pieza.":"Upload screenshots or video. Get keep / modify / remove, graded piece by piece."}</span></div>
+  <div class="rv-step"><span class="rv-stepn">Step 2</span><b>${LANG==="es"?"Limpia tu alijo":"Clean the stash"}</b><span>${LANG==="es"?"Duplicados agrupados, mejor copia marcada. Borra el resto sin adivinar.":"Duplicates grouped, best copy starred. Remove the rest without guessing."}</span></div>
+  <div class="rv-step"><span class="rv-stepn">Step 3</span><b>${LANG==="es"?"Arma tu build":"Build"}</b><span>${LANG==="es"?"Qué puedes equipar ahora y qué farmear después.":"What you can equip now, and what to farm next."}</span></div>
+ </div>
  ${submissionsPanel()}
  ${uploadPanel()}
+ <h2>${LANG==="es"?"3 · Puedes hacer ahora":"3 · Build now"} (${makeable.length})</h2>
+ <div class="grid">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(card).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna — marca tus piezas en la lista de abajo.":"None yet — tick your pieces in the checklist below."}</p>`}</div>
+ <h2>${LANG==="es"?"Casi — te faltan 1-2 piezas":"Almost there — missing 1–2 pieces"}</h2>
+ ${near.map(({b,st})=>`<div class="mission"><button class="linkbtn" onclick="openBuild('${b.slug}')">${esc(b.name)}</button> ${badges(b)}<p class="meta">${st.owned}/${st.total} ${t("owned")} · ${LANG==="es"?"Falta":"Missing"}: ${esc(st.missing.map(x=>x.group+": "+x.label).join(" · "))}</p></div>`).join("")||'<p class="count">—</p>'}
+ <details class="rv-checklist" ${ownedSet.size?"":"open"}><summary>${LANG==="es"?"Lista de piezas que tienes":"Owned-pieces checklist"} (${ownedSet.size} / ${INVENTORY_ITEMS.length})</summary>
+ <p class="count">${LANG==="es"?"Marca el equipo y las armas que tienes. Una build es realizable con las 6 piezas y las armas equipadas.":"Tick the gear and weapons you own. A build is makeable with all 6 gear pieces plus its equipped weapons."}</p>
  <div class="panel"><div class="statgrid">
  <div class="stat"><span class="meta">${LANG==="es"?"Piezas en inventario":"Pieces owned"}</span><b>${ownedSet.size} / ${INVENTORY_ITEMS.length}</b></div>
  <div class="stat"><span class="meta">${LANG==="es"?"Builds realizables":"Makeable builds"}</span><b>${makeable.length} / ${DATA.builds.length}</b></div>
@@ -1831,11 +2076,7 @@ function renderInventory(){
  <div class="controls" style="margin-top:16px"><input type="search" id="inv-q" placeholder="${LANG==="es"?"Buscar pieza o arma…":"Search a piece or weapon…"}" value="${esc(invQuery)}" oninput="invQuery=this.value;renderInventoryList()">
  <select id="inv-filter" onchange="invFilter=this.value;renderInventoryList()"><option value="all" ${invFilter==="all"?"selected":""}>${LANG==="es"?"Todo":"All"}</option><option value="owned" ${invFilter==="owned"?"selected":""}>${LANG==="es"?"En inventario":"Owned"}</option><option value="missing" ${invFilter==="missing"?"selected":""}>${LANG==="es"?"Faltan":"Missing"}</option></select>
  <button class="btn2" onclick="clearInventory()">${LANG==="es"?"Borrar inventario":"Clear inventory"}</button></div></div>
- <div id="inv-results"></div>
- <h2>${LANG==="es"?"Puedes hacer ahora":"Makeable now"} (${makeable.length})</h2>
- <div class="grid">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(card).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna — marca tus piezas arriba.":"None yet — tick your pieces above."}</p>`}</div>
- <h2>${LANG==="es"?"Casi — te faltan 1-2 piezas":"Almost there — missing 1–2 pieces"}</h2>
- ${near.map(({b,st})=>`<div class="mission"><button class="linkbtn" onclick="openBuild('${b.slug}')">${esc(b.name)}</button> ${badges(b)}<p class="meta">${st.owned}/${st.total} ${t("owned")} · ${LANG==="es"?"Falta":"Missing"}: ${esc(st.missing.map(x=>x.group+": "+x.label).join(" · "))}</p></div>`).join("")||'<p class="count">—</p>'}`;
+ <div id="inv-results"></div></details>`;
  renderInventoryList()}
 function renderInventoryList(){const el=$("#inv-results");if(!el)return;const q=norm(invQuery);
  const groups=[...SLOTNAMES,"Weapons"];
@@ -2341,7 +2582,7 @@ function drawAdminList(){
  const counts=s=>adminRows.filter(r=>r.status===s).length;
  el.innerHTML=`<p class="count">${adminRows.length} submission(s) · ${counts("pending analysis")} pending · ${counts("in review")} in review · ${counts("needs info")} needs info · ${counts("complete")} complete</p>`+
  (rows.length?rows.map(r=>`<button class="adminsub ${r.id===adminSel?"sel":""}" onclick="adminOpen('${r.id}')">
-  <b style="font-size:17px;overflow-wrap:anywhere">${r.status==="complete"?"✅":r.status==="needs info"?"❓":"⏳"} ${esc(submissionTitle(r,false))}</b><br>
+  <b style="font-size:17px;overflow-wrap:anywhere">${esc(submissionTitle(r,false))}</b><br>
   <span class="meta"><b>${esc(r.status)}</b> · ${esc(r.user_email||r.user_id)} · ${esc(new Date(r.created_at).toLocaleString())}<br>
   ${esc((r.categories||[]).join(", "))} · ${(r.files||[]).length} file(s)${r.drive_link?" · Drive link ✓":""} · ${(r.owned_items||[]).length} checklist pieces</span></button>`).join("")
  :`<p class="count">No submissions with this status yet. New submissions appear here as soon as a logged-in player submits (existing profile submissions migrate in on their next login).</p>`);
