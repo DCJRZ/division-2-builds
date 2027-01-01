@@ -1950,12 +1950,69 @@ function dedupeReviews(list){
  });
  return out.sort((a,b)=>reviewTime(b)-reviewTime(a));
 }
-function capReviews(list){
+function capReviews(list,tombs){
  /* No cap: show ALL submissions. (Name kept for existing call sites;
-    this only dedupes/sorts — it never drops a submission.) */
- return dedupeReviews(list);
+    this only dedupes/sorts — it never drops a submission, except
+    ones the player deleted: tombstones always win, see below.) */
+ return dedupeReviews(list).filter(x=>!isTombstoned(x,tombs));
 }
-function reviewSubmissions(){return dedupeReviews(store("d2-inventory-reviews",[]))}
+/* ---- Deleted-submission tombstones ----
+   Deleting used to remove the local copy + queue row only. On the
+   next refresh/login, loadAndMerge union-merged the still-saved
+   profile copy back in, and syncReviewRows restored any queue row
+   missing locally — so deleted submissions reappeared. A tombstone
+   is the durable record that a delete happened: it is kept on this
+   device AND synced inside the profile (user_data.data.deletedReviews,
+   no DB migration), union-merged like reviews, and checked by every
+   path that can bring a submission back (profile merge, queue
+   restore, queue migration). Identity matches sameReview: exact id,
+   or same Drive link within 5 minutes, so duplicate copies with
+   different ids are covered too. A genuine re-submit of the same
+   link later (outside the window, new id) is NOT blocked. */
+function tombstoneOf(x){
+ return {id:x.id||x.client_id||"",driveLink:x.driveLink||x.drive_link||"",
+  submittedAt:x.submittedAt||x.created_at||"",deletedAt:new Date().toISOString()};
+}
+function deletedReviews(){const t=store("d2-deleted-reviews",[]);return Array.isArray(t)?t:[]}
+function mergeTombstones(a,b){
+ const out=[];
+ [...(a||[]),...(b||[])].filter(Boolean).forEach(t=>{
+  if(!out.some(y=>sameReview(y,t)))out.push(t);
+ });
+ return out;
+}
+function isTombstoned(x,tombs){
+ if(!x)return false;
+ return (tombs||deletedReviews()).some(t=>sameReview(t,x));
+}
+function saveTombstones(tombs){
+ localStorage.setItem("d2-deleted-reviews",JSON.stringify(mergeTombstones(tombs,[])));
+}
+function addTombstones(gone){
+ if(!gone||!gone.length)return deletedReviews();
+ const tombs=mergeTombstones(deletedReviews(),gone.map(tombstoneOf));
+ saveTombstones(tombs);
+ /* Drop any local copies of the deleted submissions too. */
+ localStorage.setItem("d2-inventory-reviews",
+  JSON.stringify(capReviews(store("d2-inventory-reviews",[]),tombs)));
+ return tombs;
+}
+/* Delete every queue row matching a tombstone (duplicates may carry
+   different client_ids), not just the one client_id we knew. */
+async function deleteQueueRowsFor(gone){
+ if(!sb||!authUser||!gone||!gone.length)return;
+ try{
+  const {data,error}=await sb.from("inventory_reviews")
+   .select("id,client_id,drive_link,created_at").eq("user_id",authUser.id);
+  if(error)return;
+  for(const r of (data||[])){
+   const row={id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at};
+   if(gone.some(g=>sameReview(g,row)))
+    await sb.from("inventory_reviews").delete().eq("id",r.id);
+  }
+ }catch(e){}
+}
+function reviewSubmissions(){return capReviews(store("d2-inventory-reviews",[]))}
 function fmtBytes(n){return n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
 function submissionTitle(x,es){
  /* The note/description the player wrote IS the submission title,
@@ -2008,11 +2065,13 @@ window.deleteSelectedReviews=function(){
                  :("Delete "+idx.length+" submission(s)? This also deletes their completed reviews. This cannot be undone.")))return;
  const subs=reviewSubmissions(),gone=[];
  idx.forEach(i=>{const g=subs.splice(i,1)[0];if(g)gone.push(g)});
- localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));
- queueSync();renderInventory();
- if(sb&&authUser&&gone.length){
-  gone.forEach(g=>sb.from("inventory_reviews").delete().eq("user_id",authUser.id).eq("client_id",g.id).then(()=>{},()=>{}));
- }
+ /* Tombstone FIRST, then flush the profile sync immediately (not
+    the 700ms debounce) so a quick refresh cannot resurrect them
+    from the still-saved profile copy. */
+ addTombstones(gone);
+ localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));
+ renderInventory();
+ if(authUser){syncNow();deleteQueueRowsFor(gone)}
 };
 function uploadPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
@@ -2089,13 +2148,17 @@ window.submitReview=function(){
    ?"Already submitted ✓ One of those Drive links was already reviewed — see your completed review below. Nothing was overwritten."
    :"Already submitted ✓ One of those Drive links is already in the queue as "+existing.status+" — no duplicate was created.";
   renderInventory();return}
+ /* Explicitly submitting again overrides an old tombstone for it. */
+ saveTombstones(deletedReviews().filter(t=>!sameReview(t,sub)));
  const subs=reviewSubmissions();subs.unshift(sub);localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));
  reviewFiles=[];reviewMsg=authUser?"Submitted ✓ Saved to your profile, pending analysis. Don't delete/recalibrate yet.":"Submitted ✓ Saved on this device, pending analysis. Log in to sync it to your profile.";
  queueSync();renderInventory();
  if(authUser)pushReviewRow(sub).then(ok=>{if(!ok){reviewMsg="Submitted ✓ Saved to your profile, pending analysis. (Admin queue table not set up yet — see Admin tab setup.)";if(rendered.has("inventory"))renderInventory()}});
 };
-window.deleteReview=function(i){const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];localStorage.setItem("d2-inventory-reviews",JSON.stringify(subs));queueSync();renderInventory();
- if(sb&&authUser&&gone)sb.from("inventory_reviews").delete().eq("user_id",authUser.id).eq("client_id",gone.id).then(()=>{},()=>{})};
+window.deleteReview=function(i){const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];
+ if(gone)addTombstones([gone]);
+ localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));renderInventory();
+ if(authUser&&gone){syncNow();deleteQueueRowsFor([gone])}};
 function renderInventory(){
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
  const near=DATA.builds.map(b=>({b,st:inventoryStatus(b)})).filter(x=>x.st.missing.length>=1&&x.st.missing.length<=2)
@@ -2188,14 +2251,14 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
 const SUPABASE_URL="https://iweqyfuxvxuumwhtlsrf.supabase.co";
 const SUPABASE_KEY="sb_publishable_Yfuk-MgwFbBYSriP6gsjbw_OIymuuXM";
 const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-let authUser=null,syncTimer=null,syncing=false,applyingRemote=false,lastSyncMsg="";
+let authUser=null,syncTimer=null,syncing=false,applyingRemote=false,lastSyncMsg="",profileLoaded=false;
 const authHashParams=new URLSearchParams(location.hash.replace(/^#/, ""));
 let recoveryPending=authHashParams.get("type")==="recovery";
 let recoveryError=authHashParams.get("error_description")||authHashParams.get("error")||"";
 const SITE_URL=location.origin+location.pathname;
 function collectLocal(){
  const farm={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("d2-farm-"))farm[k.slice(8)]=store(k,[])}
- return {version:2,favs:[...favs],farm,tier:myTier,custom:store("d2-custom",null),compare:[...compareSet],inventory:[...ownedSet],reviews:reviewSubmissions(),theme:document.documentElement.dataset.theme||"dark",lang:LANG,updatedAt:new Date().toISOString()};
+ return {version:2,favs:[...favs],farm,tier:myTier,custom:store("d2-custom",null),compare:[...compareSet],inventory:[...ownedSet],reviews:reviewSubmissions(),deletedReviews:deletedReviews(),theme:document.documentElement.dataset.theme||"dark",lang:LANG,updatedAt:new Date().toISOString()};
 }
 function writeLocal(d){
  localStorage.setItem("d2-favs",JSON.stringify(d.favs||[]));
@@ -2205,7 +2268,11 @@ function writeLocal(d){
  if(d.custom)localStorage.setItem("d2-custom",JSON.stringify(d.custom));
  Object.entries(d.farm||{}).forEach(([slug,items])=>localStorage.setItem("d2-farm-"+slug,JSON.stringify(items||[])));
  localStorage.setItem("d2-inventory",JSON.stringify(d.inventory||[]));
- localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(d.reviews||[])));
+ /* Tombstones union with whatever this device already knows, so
+    applying a profile can never un-delete a submission. */
+ const tombs=mergeTombstones(deletedReviews(),d.deletedReviews||[]);
+ saveTombstones(tombs);
+ localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(d.reviews||[],tombs)));
  if(d.theme)localStorage.setItem("d2-theme",d.theme);if(d.lang)localStorage.setItem("d2-lang",d.lang);
 }
 function mergeData(local,remote){
@@ -2213,12 +2280,14 @@ function mergeData(local,remote){
  const farm={};new Set([...Object.keys(local.farm||{}),...Object.keys(remote.farm||{})]).forEach(k=>farm[k]=union((local.farm||{})[k],(remote.farm||{})[k]));
  const tier={};["S","A","B","C","D"].forEach(t=>tier[t]=union((remote.tier||{})[t],(local.tier||{})[t]));
  const seen=new Set();["S","A","B","C","D"].forEach(t=>tier[t]=tier[t].filter(x=>!seen.has(x)&&seen.add(x)));
+ const tombs=mergeTombstones(local.deletedReviews,remote.deletedReviews);
  return {version:2,favs:union(remote.favs,local.favs),farm,tier,
   custom:local.custom||remote.custom||null,
   compare:union(remote.compare,local.compare).slice(0,3),
   
   inventory:union(remote.inventory,local.inventory),
-  reviews:capReviews([...(remote.reviews||[]),...(local.reviews||[])]),
+  reviews:capReviews([...(remote.reviews||[]),...(local.reviews||[])],tombs),
+  deletedReviews:tombs,
   theme:localStorage.getItem("d2-theme")?local.theme:(remote.theme||local.theme||"dark"),lang:localStorage.getItem("d2-lang")?local.lang:(remote.lang||local.lang||"en"),
   updatedAt:new Date().toISOString()};
 }
@@ -2236,6 +2305,10 @@ function applyData(d){
 }
 async function syncNow(){
  if(!sb||!authUser||applyingRemote)return;
+ /* Never overwrite the saved profile from a stale device before
+    the initial merge has run — that is how deleted submissions
+    (and their tombstones) got lost. loadAndMerge syncs after. */
+ if(!profileLoaded)return;
  if(syncing){queueSync();return} syncing=true;setAuthStatus("Syncing your profile…");
  try{
   const data=collectLocal();
@@ -2252,8 +2325,8 @@ async function loadAndMerge(){
   const {data:row,error}=await sb.from("user_data").select("data").eq("user_id",authUser.id).maybeSingle();
   if(error)throw error;
   const merged=mergeData(collectLocal(),row?row.data:null);
-  applyData(merged);await syncNow();await syncReviewRows();
- }catch(e){lastSyncMsg="Could not load profile — guest saves kept on this device.";setAuthStatus(lastSyncMsg);renderAuthBar()}
+  applyData(merged);profileLoaded=true;await syncNow();await syncReviewRows();
+ }catch(e){profileLoaded=true;lastSyncMsg="Could not load profile — guest saves kept on this device.";setAuthStatus(lastSyncMsg);renderAuthBar()}
 }
 function setAuthStatus(msg){const el=$("#auth-status");if(el)el.textContent=msg}
 function renderAuthBar(){
@@ -2343,6 +2416,7 @@ async function initAuth(){
  sb.auth.onAuthStateChange((event,session)=>{
   const next=session?session.user:null;
   const changed=(next&&next.id)!==(authUser&&authUser.id);
+  if(changed)profileLoaded=false;
   authUser=next;renderAuthBar();
   if(authUser&&changed)loadAndMerge();
   if(event==="PASSWORD_RECOVERY"){recoveryPending=true;openAuth()}
@@ -2475,7 +2549,7 @@ create trigger inventory_reviews_protect_complete
 -- admin dashboard after he logs in once with the updated site.
 `;
 async function pushReviewRow(sub,knownRows){
- if(!sb||!authUser)return false;
+ if(!sb||!authUser||isTombstoned(sub))return false;
  try{
   /* Idempotent migration: if a row for this submission already
      exists (same client_id, or same Drive link within the window),
@@ -2515,6 +2589,16 @@ async function syncReviewRows(){
   };
   let rows=await fetchRows();
   if(!rows)return;
+  /* Deleted submissions: remove their queue rows and never restore
+     them below. This is what stops the refresh resurrection. */
+  const tombs=deletedReviews();
+  if(tombs.length){
+   const dead=rows.filter(r=>isTombstoned(
+    {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at},tombs));
+   for(const r of dead)
+    await sb.from("inventory_reviews").delete().eq("id",r.id);
+   if(dead.length){rows=await fetchRows();if(!rows)return}
+  }
   for(const sub of reviewSubmissions()){
    if(await pushReviewRow(sub,rows))continue;
   }
@@ -2549,6 +2633,7 @@ async function syncReviewRows(){
    const x=subs.find(y=>sameReview(y,
     {id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}));
    if(!x){
+    if(isTombstoned({id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}))continue;
     /* Queue row missing locally (e.g. dropped by the old 5-cap):
        restore it so the submissions list shows ALL of them. */
     subs.push({id:r.client_id,status:r.status,result:r.result||"",
@@ -2915,6 +3000,14 @@ window.adminDelete=async function(){
  if(!confirm("Delete this submission?"))return;
  const {error}=await sb.from("inventory_reviews").delete().eq("id",r.id);
  if(error){adminMsg="Delete failed: "+error.message;renderAdmin();return}
+ /* Deleting your OWN submission from Admin must tombstone it too,
+    or your profile copy re-migrates it on next login. (Another
+    player's profile cannot be tombstoned from here.) */
+ if(authUser&&r.user_id===authUser.id){
+  addTombstones([{id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}]);
+  syncNow();deleteQueueRowsFor([{id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}]);
+  if(rendered.has("inventory"))renderInventory();
+ }
  adminRows=adminRows.filter(x=>x.id!==r.id);adminSel=null;adminMsg="Submission deleted.";renderAdmin();
 };
 

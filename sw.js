@@ -1,5 +1,5 @@
 /* Division 2 Builds service worker: app shell cache, network-first for loot */
-const CACHE = "d2-builds-v3";
+const CACHE = "d2-builds-v4";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "og-image.png"];
 
 self.addEventListener("install", (e) => {
