@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dcjrz.github.io/division-2-builds/sitemap.xml
