@@ -383,29 +383,10 @@ details[open]>.rv-chev,details[open]>summary .rv-chev{transform:rotate(90deg)}
 .rv-row.verdict-delete{border-left-color:#ff6b61}.rv-row.verdict-farm{border-left-color:var(--accent)}
 .rv-notes{color:var(--muted);font-size:14px;line-height:1.6}
 .rv-notes p{margin:6px 0}
-.rv-farmbuild{border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
-.rv-farmbuild>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:13px 14px}
-.rv-farmbuild>summary::-webkit-details-marker{display:none}
-/* Farm list: ONE separate card per item to farm, bullet points inside,
-   generous space between cards so items never clump together. */
-.rv-farmlist{margin-top:26px}
-.rv-farmlist>h4{font-size:20px;margin:0 0 4px}
-.rv-farmlist>.rv-farmsub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.5}
-.rv-farmcards{display:grid;gap:18px}
-.rv-farmcard{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;background:var(--panel2);padding:18px}
-.rv-farmcard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
-.rv-farmcard-name{font-size:19px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
-.rv-farmcard-meta{color:var(--muted);font-size:13.5px;margin-top:3px}
-.rv-farmbullets{margin:0;padding-left:22px;line-height:1.6;font-size:15px}
-.rv-farmbullets>li{margin:7px 0}
-.rv-farmbullets ul{margin:5px 0 2px;padding-left:20px}
-.rv-farmbullets ul li{margin:4px 0}
-.rv-farmbullets b{color:var(--text)}
-.rv-farmqty{flex:0 0 auto;font-size:13px;font-weight:950;color:#14100c;background:var(--accent);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.rv-farmsub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.5}
 /* Mod icon: diamond tile so mods read at a glance in the list */
 .rv-modicon{flex:0 0 auto;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid rgba(255,122,26,.65);background:rgba(255,122,26,.12);color:var(--accent2);font-size:22px;line-height:1}
 @media(max-width:700px){.rv-modicon{width:38px;height:38px;font-size:20px}}
-@media(max-width:700px){.rv-farmcard{padding:15px}.rv-farmcards{gap:14px}}
 .farmpiece{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px}
 .farmpiecename{color:var(--text);font-size:17px}
 .reviewstats{margin:12px 0 0;display:grid;gap:7px;justify-items:stretch}
@@ -1611,7 +1592,7 @@ function parseReview(text){
   const c=v=>pieces.filter(e=>e.verdict===v).length;
   summarySec.entries.push({title:"Your review at a glance",lines:[
    pieces.length+" piece(s) in video order · Keep: "+c("keep")+" · Modify: "+c("modify")+" · Trash: "+c("delete"),
-   "Green border = keep · Yellow border = modify for the build on the card · Red border = trash. Farm list is at the end."]});
+   "Green border = keep · Yellow border = modify for the build on the card · Red border = trash."]});
  }
  const out=[];
  if(summarySec.entries.length||summarySec.notes.length)out.push(summarySec);
@@ -2290,7 +2271,7 @@ function reviewCardHTML(e,i,sec,isBest,dispNum){
    }
   }
   const label={keep:"Goes to build",modify:"Modify for build",farm:"Farm for build",delete:"Trash — goes to no build"}[verdictKind];
-  const main=verdictKind==="delete"?(goes&&!/^none/i.test(goes)?goes:"No build needs this copy — trash it"):(goes&&!/^none/i.test(goes)?goes:"See the farm list at the end");
+  const main=verdictKind==="delete"?(goes&&!/^none/i.test(goes)?goes:"No build needs this copy — trash it"):(goes&&!/^none/i.test(goes)?goes:"No build named for this piece");
   buildBox=`<div class="reviewbuild verdict-${verdictKind}"><small>${esc(label)}</small><b>${esc(main)}</b>${also?`<span class="also">Also used in: ${esc(also)}</span>`:""}</div>`;
  }
  const farmHTML=farmPieces.length?`<div class="farmpieces">${farmPieces.map(fp=>{
@@ -2588,7 +2569,7 @@ function rvVerdictIcon(v){
    their own, so multiple copies of the same mod are KEEP, not trash.
    Keep enough copies to socket two builds at once (max 6); only
    copies past that, or mods no build uses, are trash. Missing mods
-   go on the farm list WITH QUANTITY (uses 3, you have 1, farm 2). */
+   show in the build guide still-need list WITH QUANTITY (uses 3, you have 1, farm 2). */
 function isModSlot(slot){return /^(gear )?mods?$/i.test(String(slot||"").trim())}
 function modStatName(x){return reviewStatName(String(x||"").replace(/\bmods?\b/gi,"").replace(/[+-]?[\d.]+\s*%/g,""))}
 function modLabel(stat){return plainStatText(stat).replace(/\b\w/g,c=>c.toUpperCase())+" Mod"}
@@ -2630,24 +2611,10 @@ function missingModDescriptors(b,owned){
  });
  return out;
 }
-function rvMissingModFarmItems(buildNames,infos,existing){
- const owned=ownedModCounts(infos),out=[];
- [...new Set(buildNames.filter(Boolean))].forEach(name=>{
-  const b=DATA.builds.find(x=>norm(x.name)===norm(name));if(!b)return;
-  missingModDescriptors(b,owned).forEach(m=>{
-   if((existing||[]).some(it=>isModSlot(it.slot)&&norm(it.buildName)===norm(b.name)&&modStatName(it.name)===m.stat))return;
-   out.push({buildName:b.name,buildSlug:b.slug,slot:"Mod",name:m.label,rarity:"High-End",
-    rolls:m.roll?[m.roll]:[],protoRolls:[],talent:"",augment:"Mod — no Prototype augment",
-    notes:[],quantity:m.quantity,uses:m.uses,have:m.have});
-  });
- });
- return out;
-}
-/* ---- Farm list ----
-   One SEPARATE card per gear/armor/weapon item to farm — never clumped
-   into one build block. Each card is bullet points: the build it is
-   for, what to farm, the rolls to look for, its talent, and (for
-   Prototype) the augment it should have. */
+/* ---- Missing-piece details ----
+   Parses missing gear/armor/weapon/mod lines into per-item rolls,
+   talent and Prototype augment for the build guide's still-need
+   list. (There is no farm list section in the review.) */
 function rvFarmItemsFromSection(sec){
  const items=[];
  (sec?sec.entries:[]).forEach(e=>{
@@ -2705,44 +2672,6 @@ function rvFarmItemsFromSection(sec){
  });
  return items.filter(it=>it.name);
 }
-function rvFarmListHTML(items){
- if(!items.length)return"";
- const rollList=(label,rolls)=>rolls.length
-  ?`<li><b>${label}:</b><ul>${rolls.map(r=>`<li>${esc(plainStatText(rvStripVerdictIcons(r)))}</li>`).join("")}</ul></li>`:"";
- return `<section class="rv-farmlist"><h4>Farm list</h4>
- <p class="rv-farmsub">One card per item to farm. Each card says which build it is for and exactly what to look for.</p>
- <div class="rv-farmcards">${items.map(it=>`<article class="rv-farmcard">
-  <div class="rv-farmcard-head">${isModSlot(it.slot)?rvModIcon():""}<div style="flex:1;min-width:0"><div class="rv-farmcard-name">${esc(it.name)}</div>
-  <div class="rv-farmcard-meta">${esc(it.slot)}${it.rarity?" · "+esc(it.rarity):""}</div></div>${it.quantity?`<span class="rv-farmqty">Farm ×${it.quantity}</span>`:""}${rvPill("farm")}</div>
-  <ul class="rv-farmbullets">
-   ${it.buildName?`<li><b>For build:</b> ${esc(it.buildName)}</li>`:""}
-   <li><b>Farm:</b> ${esc(it.slot)} — ${esc(it.name)}${it.rarity?" ("+esc(it.rarity)+")":""}</li>
-   ${it.quantity?`<li><b>Quantity:</b> farm ${it.quantity} more — this build uses ${it.uses}, you have ${it.have}</li>`:""}
-   ${rollList("Rolls to look for",it.rolls)}
-   ${it.talent?`<li><b>Talent:</b> ${esc(it.talent)}</li>`:""}
-   ${rollList("Prototype rolls",it.protoRolls)}
-   ${it.augment?`<li><b>Prototype augment:</b> ${esc(it.augment)}</li>`:""}
-   ${it.notes.map(n=>`<li>${esc(rvStripVerdictIcons(n))}</li>`).join("")}
-  </ul>
-  ${it.buildSlug?`<div class="rv-buildline" style="margin-top:12px"><button type="button" class="rv-openbuild" onclick="openBuild('${it.buildSlug}')">See this build</button></div>`:""}
- </article>`).join("")}</div></section>`;
-}
-/* No written farm list (older reviews): work it out from the pieces in
-   the review — closest builds first, their missing pieces become the
-   farm cards. */
-function rvSynthesizeFarmItems(infos){
- const owned=rvOwnedKeysFromInfos(infos);
- if(!owned.size)return[];
- const scored=DATA.builds.map(b=>({b,missing:(b._required||[]).filter(r=>!owned.has(r.key))}))
-  .filter(x=>x.missing.length)
-  .sort((a,c)=>a.missing.length-c.missing.length||tierRank[a.b.tier]-tierRank[c.b.tier]||a.b.rank-c.b.rank);
- const near=scored.filter(x=>x.missing.length<=4).slice(0,5);
- const picks=near.length?near:scored.slice(0,3);
- const ownedMods=ownedModCounts(infos);
- const sec={entries:picks.map(x=>({title:x.b.name,
-  lines:reviewFarmListLines(x.b,[...x.missing,...missingModDescriptors(x.b,ownedMods)])}))};
- return rvFarmItemsFromSection(sec);
-}
 
 /* ---- Build guide: what you can make, saved to your profile ----
    At the END of a completed review, every build is checked against
@@ -2755,9 +2684,9 @@ function rvSynthesizeFarmItems(infos){
    synced in user_data.data.buildGuides) and the kept pieces are
    ticked into the owned checklist, so Inventory "Build now" agrees.
    Admin preview never saves — only the player's own review view. */
-function rvOwnedKeysFromInfos(infos){
+function rvOwnedKeysFromInfos(infos,onlyTrash){
  const owned=new Set();
- (infos||[]).filter(x=>x.verdict!=="delete").forEach(x=>{
+ (infos||[]).filter(x=>onlyTrash?x.verdict==="delete":x.verdict!=="delete").forEach(x=>{
   const group=/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(x.slot||"")?"Weapons":x.slot;
   DATA.builds.forEach(b=>(b._required||[]).forEach(r=>{
    if(r.group===group&&(norm(r.label)===norm(x.name)||norm(r.label).startsWith(norm(x.name))||norm(x.name).startsWith(norm(r.label))))owned.add(r.key);
@@ -2767,7 +2696,11 @@ function rvOwnedKeysFromInfos(infos){
 }
 function rvAnalyzeBuilds(infos){
  const ownedKeys=rvOwnedKeysFromInfos(infos);
- const empty={ready:[],almost:[],guides:[],ownedKeys};
+ /* Trash-only keys: matched a required piece, but every copy in
+    this review was Trash, so "Build now" must not count it as
+    owned just because it was ticked before the review. */
+ const trashKeys=new Set([...rvOwnedKeysFromInfos(infos,true)].filter(k=>!ownedKeys.has(k)));
+ const empty={ready:[],almost:[],guides:[],ownedKeys,trashKeys};
  if(!ownedKeys.size)return empty;
  const mods=ownedModCounts(infos);
  const scored=DATA.builds.map(b=>{
@@ -2788,7 +2721,7 @@ function rvAnalyzeBuilds(infos){
  const almost=scored.filter(x=>x.status==="almost");
  let guides=[...ready.slice(0,10),...almost.slice(0,5)];
  if(!guides.length)guides=scored.filter(x=>x.missing.length<=4).slice(0,3);
- return {ready,almost,guides,ownedKeys};
+ return {ready,almost,guides,ownedKeys,trashKeys};
 }
 function buildGuides(){const g=store("d2-build-guides",[]);return Array.isArray(g)?g:[]}
 function rvGuideSnapshot(g,source){
@@ -2805,7 +2738,7 @@ function rvGuideDismiss(slug,dismissed){
  if(changed)localStorage.setItem("d2-build-guides",JSON.stringify(guides));
 }
 function rvSaveBuildGuides(analysis,source){
- if(!analysis||!analysis.guides.length)return;
+ if(!analysis||(!analysis.guides.length&&!analysis.ownedKeys.size&&!(analysis.trashKeys&&analysis.trashKeys.size)))return;
  const snaps=analysis.guides.map(g=>rvGuideSnapshot(g,source));
  const existing=buildGuides();
  const sig=x=>JSON.stringify({...x,updatedAt:"",dismissed:false});
@@ -2827,9 +2760,11 @@ function rvSaveBuildGuides(analysis,source){
  if(source)existing.forEach(x=>{
   if(x.source===source&&!snaps.some(s=>s.slug===x.slug)){bySlug.delete(x.slug);changed=true}
  });
- /* Kept / modify pieces tick into the owned checklist so the
-    Inventory "Build now" list matches this guide. */
+ /* Kept / modify pieces tick into the owned checklist and
+    trash-only pieces untick, so Inventory "Build now" matches
+    this review: have = Keep/Modify, don't have = Trash/missing. */
  analysis.ownedKeys.forEach(k=>{if(!ownedSet.has(k)){ownedSet.add(k);changed=true}});
+ (analysis.trashKeys||[]).forEach(k=>{if(ownedSet.has(k)){ownedSet.delete(k);changed=true}});
  if(!changed)return;
  localStorage.setItem("d2-build-guides",JSON.stringify([...bySlug.values()].slice(-40)));
  localStorage.setItem("d2-favs",JSON.stringify([...favs]));
@@ -2840,7 +2775,7 @@ function rvGuideSteps(g){
  const b=g.b,steps=[];
  const gear=slotParts(b.gear);
  if(g.missing.length)steps.push("Farm the missing piece"+(g.missing.length>1?"s":"")+" first: "+
-  g.missing.map(r=>r.group+" — "+r.label).join(" · ")+". The farm list above says exactly what rolls to look for.");
+  g.missing.map(r=>r.group+" — "+r.label).join(" · ")+".");
  steps.push("Equip the 6 gear pieces: "+SLOTNAMES.map(sn=>sn+" — "+invCleanGear((gear[sn]||{}).item||"—")).join(" · ")+".");
  const wlines=String(b.weapons||"").split("\n").map(x=>x.trim()).filter(Boolean);
  const weapons=wlines.filter(l=>/^(Primary|Secondary|Sidearm):/.test(l))
@@ -2935,7 +2870,7 @@ function savedGuidesPanel(){
 
 /* ---- Clear-out tools (better than a static cleaner list) ----
    Search, verdict/slot filter, sort, jump to next trash/modify,
-   mark pieces done in game (saved on device), copy trash/farm lists.
+   mark pieces done in game (saved on device), copy the trash list.
    No summary prose — only controls that help clear the stash. */
 let RV_CUR_KEY="";
 function rvHash(t){let h=5381;const x=String(t||"");for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))>>>0;return "rv"+h.toString(36)+":"+x.length}
@@ -3009,9 +2944,6 @@ window.rvCopyList=function(btn,kind){
   lines=[...wrap.querySelectorAll('.rv-row[data-verdict="delete"]:not(.done)')].map(r=>
    "✕ "+r.querySelector(".rv-num").textContent+" "+r.querySelector(".rv-name").textContent.trim()+" — "+r.querySelector(".rv-meta").textContent.trim());
   lines.unshift("TRASH LIST ("+lines.length+")");
- }else{
-  lines=[...wrap.querySelectorAll(".rv-farmcard")].map(c=>"• "+c.innerText.replace(/\n+/g," | ").trim());
-  lines.unshift("FARM LIST ("+lines.length+")");
  }
  const txt=lines.join("\n"),done=()=>{const o=btn.textContent;btn.textContent="Copied ✓";setTimeout(()=>btn.textContent=o,1500)};
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>{});
@@ -3038,7 +2970,6 @@ function rvToolsHTML(infos,es){
    <button type="button" class="rv-chipbtn delete" onclick="rvNext(this,'delete')">Next trash ↓</button>
    <button type="button" class="rv-chipbtn modify" onclick="rvNext(this,'modify')">Next modify ↓</button>
    <button type="button" class="rv-chipbtn" onclick="rvCopyList(this,'trash')">Copy trash list</button>
-   <button type="button" class="rv-chipbtn" onclick="rvCopyList(this,'farm')">Copy farm list</button>
   </div>
  </div>`;
 }
@@ -3052,17 +2983,13 @@ function reviewHTML(text,es,opts){
    .filter(n=>n&&!/^INVENTORY REVIEW/i.test(n));
   return `<div class="reviewwrap"><div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div></div>`;
  }
- /* No summary block: straight to the verdict list so clearing the
-    stash starts at piece #1. Exactly one verdict icon per item.
-    Then the farm list, and at the very end the build guide: builds
-    you can make, saved to your profile, have / need / equip steps.
+ /* No summary block and no farm list: straight to the verdict list
+    so clearing the stash starts at piece #1. Exactly one verdict
+    icon per item. At the very end the build guide: builds you can
+    make, saved to your profile, have / need / equip steps.
     Saving happens only in the player's own review view (opts.save),
-    never in admin preview. */
- const farmSec=sections.find(x=>x.kind==="farmlist");
- let farmItems=farmSec?rvFarmItemsFromSection(farmSec):[];
- if(farmItems.length)
-  farmItems=[...farmItems,...rvMissingModFarmItems(farmItems.map(it=>it.buildName),infos,farmItems)];
- if(!farmItems.length)farmItems=rvSynthesizeFarmItems(infos);
+    never in admin preview. A legacy FARM LIST section in stored
+    review text is parsed but never shown. */
  const analysis=rvAnalyzeBuilds(infos);
  if(opts&&opts.save)rvSaveBuildGuides(analysis,opts.source);
  /* Border line + title between video/photo reviews, numbering
@@ -3089,7 +3016,6 @@ function reviewHTML(text,es,opts){
  return `<div class="reviewwrap">
   ${rvToolsHTML(infos,es).replace("Cleared ","").replace('<span class="rv-cleartxt"></span>','<span class="rv-cleartxt">Cleared '+rvDoneCount+' of '+infos.length+' in game</span>').replace('style="width:0%"','style="width:'+(infos.length?Math.round(rvDoneCount/infos.length*100):0)+'%"')}
   <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1&&!isModSlot(infos[a[0]].slot)).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>divider(e)+reviewCardHTML(e,i,piecesSec,best.has(i),multiSeg?++segNum:null)).join("")})()}</div>
-  ${rvFarmListHTML(farmItems)}
   ${rvBuildGuideHTML(analysis,!!(opts&&opts.save))}
  </div>`;
 }
@@ -3511,14 +3437,50 @@ window.deleteReview=function(i){const subs=reviewSubmissions();const gone=subs.s
  if(gone)addTombstones([gone]);
  localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));renderInventory();
  if(authUser&&gone){syncNow();deleteQueueRowsFor([gone])}};
+/* "Build now" card, updated from the review results: Keep/Modify
+   pieces were ticked into ownedSet (Trash unticked) when the review
+   rendered above, so this shows plainly what you HAVE and what you
+   DON'T HAVE for the build — no guessing from a build name alone. */
+function buildNowCardHTML(b,guide){
+ const es=LANG==="es",req=b._required||[];
+ const have=req.filter(r=>ownedSet.has(r.key));
+ const dont=req.filter(r=>!ownedSet.has(r.key));
+ const ready=!dont.length;
+ const haveMods=(guide&&guide.haveMods)||[],needMods=(guide&&guide.needMods)||[];
+ const modify=(guide&&guide.modify)||[];
+ return `<article class="rv-guidecard ${ready?"ready":"almost"}">
+  <div class="rv-guidehead">${rvVerdictIcon(ready?"keep":"modify")}
+   <div class="rv-main"><div class="rv-guidename">${esc(b.name)}</div>
+   <div class="rv-guidemeta">${esc(b.tier)} tier · ${esc(b.category)}<br>${esc(b.mode)}</div></div>
+   <span class="rv-pill ${ready?"keep":"modify"}">${ready?(es?"✓ Lista ahora":"✓ Ready now"):(es?"● Casi":"● Almost there")}</span>
+   ${favs.has(b.slug)?`<span class="rv-savedbadge">★ Saved</span>`:""}</div>
+  <div class="rv-progress"><i style="width:${req.length?Math.round(have.length/req.length*100):0}%"></i></div>
+  <span class="rv-progresslabel">${es?`Tienes ${have.length} de ${req.length} piezas`:`You have ${have.length} of ${req.length} pieces`}${dont.length?(es?` — te faltan ${dont.length}`:` — you don't have ${dont.length}`):(es?" — todas":" — every piece")}</span>
+  <div class="rv-have-need">
+   <div><h5 class="have">✓ ${es?"Tienes":"You have"}</h5><ul>
+    ${have.map(r=>`<li>${esc(r.group)} — ${esc(r.label)}</li>`).join("")||`<li>${es?"Nada todavía":"Nothing yet"}</li>`}
+    ${haveMods.map(m=>`<li>◆ Mod — ${esc(m.label)} ×${m.have} of ${m.uses}</li>`).join("")}
+   </ul></div>
+   <div><h5 class="need">${ready?"✓":"●"} ${es?"No tienes":"You don't have"}</h5><ul>
+    ${dont.map(r=>`<li>${esc(r.group)} — ${esc(r.label)}</li>`).join("")}
+    ${needMods.map(m=>`<li>◆ Mod — ${esc(m.label)} ×${m.quantity} more</li>`).join("")}
+    ${!dont.length&&!needMods.length?`<li>${es?"Nada — tienes cada pieza":"Nothing — you have every piece"}</li>`:""}
+   </ul></div>
+  </div>
+  ${modify.length?`<p class="meta" style="margin-top:12px">🟡 ${es?"Modifica":"Modify"}: ${esc(modify.map(m=>m.slot+" — "+m.name).join(" · "))}</p>`:""}
+  <div class="rv-buildline" style="margin-top:14px"><button type="button" class="rv-openbuild" onclick="openBuild('${b.slug}')">${es?"Abrir build completa":"Open full build"}</button></div>
+ </article>`;
+}
 function renderInventory(){
  /* Upload panel first: rendering a completed review saves its build
-    guides and ticks kept pieces into the owned checklist, so the
-    Build now counts below already include them. */
+    guides and ticks Keep/Modify pieces into the owned checklist
+    (Trash unticks), so "Build now" below already matches the
+    review results — have vs don't have. */
  const subsHTML=submissionsPanel(),uploadHTML=uploadPanel();
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
  const near=DATA.builds.map(b=>({b,st:inventoryStatus(b)})).filter(x=>x.st.missing.length>=1&&x.st.missing.length<=2)
   .sort((a,b)=>a.st.missing.length-b.st.missing.length||tierRank[a.b.tier]-tierRank[b.b.tier]||a.b.rank-b.b.rank).slice(0,12);
+ const guideBySlug=new Map(buildGuides().map(g=>[g.slug,g]));
  $("#view-inventory").innerHTML=`<h2>${LANG==="es"?"Inventario":"Inventory"}</h2>
  <div class="rv-steps">
   <div class="rv-step"><span class="rv-stepn">Step 1</span><b>${LANG==="es"?"Revisa tu equipo":"Review your gear"}</b><span>${LANG==="es"?"Sube capturas o video. Recibes guardar / modificar / borrar por pieza.":"Upload screenshots or video. Get keep / modify / trash for every piece."}</span></div>
@@ -3529,9 +3491,10 @@ function renderInventory(){
  ${uploadHTML}
  ${savedGuidesPanel()}
  <h2>${LANG==="es"?"3 · Puedes hacer ahora":"3 · Build now"} (${makeable.length})</h2>
- <div class="grid">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(card).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna — marca tus piezas en la lista de abajo.":"None yet — tick your pieces in the checklist below."}</p>`}</div>
+ <p class="count">${LANG==="es"?"Actualizado desde tu revisión: ✓ Guardar y 🟡 Modificar cuentan como «tienes»; ✕ Basura no. Cada build muestra lo que tienes y lo que no tienes.":"Updated from your review results: ✓ Keep and 🟡 Modify count as “you have it”; ✕ Trash does not. Every build below shows what you have and what you don't have."}</p>
+ <div class="rv-guidecards">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(b=>buildNowCardHTML(b,guideBySlug.get(b.slug))).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna completa — mira «Casi» abajo: ahí ves lo que tienes y lo que no tienes.":"No complete build yet — check “Almost there” below to see what you have and what you don't have."}</p>`}</div>
  <h2>${LANG==="es"?"Casi — te faltan 1-2 piezas":"Almost there — missing 1–2 pieces"}</h2>
- ${near.map(({b,st})=>`<div class="mission"><button class="linkbtn" onclick="openBuild('${b.slug}')">${esc(b.name)}</button> ${badges(b)}<p class="meta">${st.owned}/${st.total} ${t("owned")} · ${LANG==="es"?"Falta":"Missing"}: ${esc(st.missing.map(x=>x.group+": "+x.label).join(" · "))}</p></div>`).join("")||'<p class="count">—</p>'}
+ <div class="rv-guidecards">${near.map(({b})=>buildNowCardHTML(b,guideBySlug.get(b.slug))).join("")||'<p class="count">—</p>'}</div>
  <details class="rv-checklist" ${ownedSet.size?"":"open"}><summary>${LANG==="es"?"Lista de piezas que tienes":"Owned-pieces checklist"} (${ownedSet.size} / ${INVENTORY_ITEMS.length})</summary>
  <p class="count">${LANG==="es"?"Marca el equipo y las armas que tienes. Una build es realizable con las 6 piezas y las armas equipadas.":"Tick the gear and weapons you own. A build is makeable with all 6 gear pieces plus its equipped weapons."}</p>
  <div class="panel"><div class="statgrid">
@@ -4144,7 +4107,7 @@ function drawAdminDetail(){
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
- <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>Open EVERY Drive link above in order and list pieces in the exact order they appear across all the videos/photos (link 1 first, then link 2, and so on), duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. List mods as <b>Mod: +10% Headshot Damage</b> (one line per copy — mods stack, multiple copies of the same mod are kept for builds that socket several, and missing mods land on the farm list with quantity). <b>Prototype rule: if a piece has an augment, it is Prototype, period</b> — write it after <b>|</b> like <b>Augment: Echo Lv6</b> (any of Quantum, Echo, Atomize, Amalgam, Trapper, Entropy, Anomaly, Paradox, Synesthesia, at any level, even if the name is not shown: <b>Augment Lv6</b>) and the card is labelled Prototype automatically, whatever rarity it looks like. Exotics never have augments. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 136 builds and their exact target stats.</p>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>Open EVERY Drive link above in order and list pieces in the exact order they appear across all the videos/photos (link 1 first, then link 2, and so on), duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. List mods as <b>Mod: +10% Headshot Damage</b> (one line per copy — mods stack, multiple copies of the same mod are kept for builds that socket several, and missing mods show in the build guide still-need list with quantity). <b>Prototype rule: if a piece has an augment, it is Prototype, period</b> — write it after <b>|</b> like <b>Augment: Echo Lv6</b> (any of Quantum, Echo, Atomize, Amalgam, Trapper, Entropy, Anomaly, Paradox, Synesthesia, at any level, even if the name is not shown: <b>Augment Lv6</b>) and the card is labelled Prototype automatically, whatever rarity it looks like. Exotics never have augments. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 136 builds and their exact target stats.</p>
  <textarea id="admin-observed" rows="8" placeholder="Mod: +10% Headshot Damage&#10;Mask: Striker | Augment: Echo Lv6 | +22.5% Weapon Damage, +9.0% Critical Hit Chance&#10;Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
@@ -4152,7 +4115,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\" and never \"recalibrate one attribute to Critical Hit Chance\" without naming which stat comes off; if the only minor is already that stat rolled low, write \"Optimize Critical Hit Chance (+4.5%) to Critical Hit Chance (+6% max)\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Same for Prototype augments: if a piece's augment is not the one its build runs (or is under Lv10), it is Modify — the augment that needs to be swapped shows in red text with the correct augment in green text right next to it (\"Swap augment Trapper Lv6 to Echo Lv10\"); a kept piece with only the wrong augment flips to Modify with no invented stat change. Farm list near the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
+ <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\" and never \"recalibrate one attribute to Critical Hit Chance\" without naming which stat comes off; if the only minor is already that stat rolled low, write \"Optimize Critical Hit Chance (+4.5%) to Critical Hit Chance (+6% max)\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Same for Prototype augments: if a piece's augment is not the one its build runs (or is under Lv10), it is Modify — the augment that needs to be swapped shows in red text with the correct augment in green text right next to it (\"Swap augment Trapper Lv6 to Echo Lv10\"); a kept piece with only the wrong augment flips to Modify with no invented stat change. No farm list section — verdict cards only. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -4442,14 +4405,8 @@ window.adminDraft=function(){
        ...(e.augmentCheck?["Change augment: "+e.augmentCheck.from+" -> "+e.augmentCheck.to]:[]),
        "Target augment: "+reviewAugmentText(b,e.slot,e.label)]})():[])]};
   }));
- /* Farm list last: closest builds, every missing gear/armor/weapon
-    item with its rolls, talent and Prototype augment. The player
-    view shows each item as its own separate bullet card. */
- const farmPicks=near.length?near.slice(0,5):scored.filter(x=>x.missing.length).slice(0,3);
- const ownedMods=ownedModCounts(entries);
- if(farmPicks.length)section("FARM LIST","",
-  farmPicks.map(x=>({title:x.b.name,
-   lines:reviewFarmListLines(x.b,[...x.missing,...missingModDescriptors(x.b,ownedMods)])})),false);
+ /* No farm list section: verdict cards only, then the player view
+    adds the build guide (have / still need / equip steps) itself. */
  $("#admin-result").value=lines.join("\n");adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
