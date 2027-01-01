@@ -3179,19 +3179,36 @@ function tombstoneMatches(t,x){
     that reuses some of the same links, which is also protected by
     the subset rule (its link set is bigger, not a subset). */
  const del=Date.parse(t.deletedAt||""),sub=reviewTime(x);
- if(!del||!sub||sub>=del)return false;
+ if(!del||(sub&&sub>=del))return false;
  const xl=driveLinksOf(x).map(normDriveLink);
  if(!xl.length)return false;
  const tl=new Set(driveLinksOf(t).map(normDriveLink));
  if(!xl.every(k=>tl.has(k)))return false;
- const tn=String(t.notes||"").trim().toLowerCase(),
-       xn=String(x.notes||"").trim().toLowerCase();
- if(tn&&xn&&tn!==xn)return false;
+ /* No title veto: duplicate copies of one deleted submission can
+    carry different titles (re-submits, merged copies), and a title
+    mismatch here was a resurrection path. Link-subset + submitted
+    before the delete is identity enough; a genuine re-submit after
+    the delete is protected by the time check above. A copy with no
+    submittedAt cannot prove it is a fresh re-submit, so it matches. */
  return true;
 }
 function isTombstoned(x,tombs){
  if(!x)return false;
- return (tombs||deletedReviews()).some(t=>tombstoneMatches(t,x));
+ const list=tombs||deletedReviews();
+ if(list.some(t=>tombstoneMatches(t,x)))return true;
+ /* Merged-copy evasion: dedupe union-merges Drive links, so a copy
+    resurrected from profile+queue merges can carry MORE links than
+    any single deleted submission and fail every subset check. If
+    every link it carries came from a deleted submission and it was
+    submitted before those deletes, it is still deleted material.
+    A legit combined submission containing a never-deleted link
+    survives, as does any genuine re-submit after the deletes. */
+ const xl=driveLinksOf(x).map(normDriveLink);
+ if(!xl.length||!list.length)return false;
+ const sub=reviewTime(x);
+ return xl.every(k=>list.some(t=>
+  driveLinksOf(t).map(normDriveLink).includes(k)&&
+  (!sub||sub<Date.parse(t.deletedAt||""))));
 }
 /* ---- Seen-submission ids (self-healing delete) ----
    Every submission id this device has ever displayed is remembered.
@@ -3230,23 +3247,37 @@ function tombstoneKey(t){
  return (t.id||"")+"|"+(t.deletedAt||"")+"|"+
   driveLinksOf(t).map(normDriveLink).join(",");
 }
-async function pushServerTombstones(tombs){
+async function pushServerTombstones(tombs,ownerIds){
  if(!sb||!authUser||!(tombs||[]).length)return;
+ /* Tombstones are keyed by user_id, but one person can hold several
+    Supabase accounts (Google vs Discord vs email/password sign-in
+    can be different user_ids with the same email). A delete under
+    one account never reached the others, so their profile copies
+    re-migrated the submission into the queue — the "deleted
+    submissions keep coming back" bug. Admin deletes therefore also
+    write a tombstone copy under every account that held a matching
+    queue row (RLS lets the admin do this), so each account's next
+    login filters and cleans its own profile copy. */
+ const owners=[...new Set([authUser.id,...(ownerIds||[])].filter(Boolean))];
  try{
-  await sb.from("deleted_reviews").upsert(tombs.map(t=>({
-   user_id:authUser.id,tombstone_key:tombstoneKey(t),
+  await sb.from("deleted_reviews").upsert(owners.flatMap(uid=>tombs.map(t=>({
+   user_id:uid,tombstone_key:tombstoneKey(t),
    client_id:t.id||"",drive_link:t.driveLink||"",
    notes:t.notes||"",
    submitted_at:t.submittedAt||null,deleted_at:t.deletedAt||null
-  })),{onConflict:"user_id,tombstone_key",ignoreDuplicates:true});
+  }))),{onConflict:"user_id,tombstone_key",ignoreDuplicates:true});
  }catch(e){}
 }
 async function pullServerTombstones(){
  if(!sb||!authUser)return deletedReviews();
  try{
-  const {data,error}=await sb.from("deleted_reviews")
-   .select("client_id,drive_link,notes,submitted_at,deleted_at")
-   .eq("user_id",authUser.id);
+  /* Admin pulls every account's tombstones (RLS allows it), so a
+     delete made under Daniel's other sign-in still blocks the copy
+     in front of him. Players still pull only their own. */
+  let q=sb.from("deleted_reviews")
+   .select("client_id,drive_link,notes,submitted_at,deleted_at");
+  if(!(typeof isAdmin==="function"&&isAdmin()))q=q.eq("user_id",authUser.id);
+  const {data,error}=await q;
   if(error||!data)return deletedReviews();
   const remote=data.map(r=>({id:r.client_id||"",
    driveLink:r.drive_link||"",notes:r.notes||"",
@@ -3276,14 +3307,31 @@ function addTombstones(gone){
 async function deleteQueueRowsFor(gone){
  if(!sb||!authUser||!gone||!gone.length)return;
  try{
-  const {data,error}=await sb.from("inventory_reviews")
-   .select("id,client_id,drive_link,created_at").eq("user_id",authUser.id);
+  /* Admin deletes matching rows under EVERY account, not just the
+     signed-in one: the same person's Google/Discord/password
+     accounts each hold their own queue rows, and a row left under
+     another account is what kept reappearing in the queue. Players
+     still only ever touch their own rows. */
+  const admin=typeof isAdmin==="function"&&isAdmin();
+  let q=sb.from("inventory_reviews")
+   .select("id,user_id,client_id,drive_link,notes,created_at");
+  if(!admin)q=q.eq("user_id",authUser.id);
+  const {data,error}=await q;
   if(error)return;
+  const tombs=gone.map(tombstoneOf),owners=new Set();
   for(const r of (data||[])){
-   const row={id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at};
-   if(gone.some(g=>tombstoneMatches(tombstoneOf(g),row)||sameReview(g,row)))
+   const row={id:r.client_id,driveLink:r.drive_link,notes:r.notes||"",submittedAt:r.created_at};
+   if(gone.some((g,i)=>tombstoneMatches(tombs[i],row)||sameReview(g,row))||
+      isTombstoned(row,tombs)){
+    owners.add(r.user_id);
     await sb.from("inventory_reviews").delete().eq("id",r.id);
+   }
   }
+  /* Leave a tombstone under each account that held a copy, so its
+     profile copy is filtered on its next login instead of
+     re-migrating the submission back into the queue. */
+  if(owners.size)await pushServerTombstones(
+   mergeTombstones(deletedReviews(),tombs),[...owners]);
  }catch(e){}
 }
 function reviewSubmissions(){const subs=capReviews(store("d2-inventory-reviews",[]));
@@ -3332,7 +3380,7 @@ window.subSelectAll=function(on){
  document.querySelectorAll(".sub-check").forEach(b=>b.checked=on);
  subSelectionChanged();
 };
-window.deleteSelectedReviews=function(){
+window.deleteSelectedReviews=async function(){
  const idx=[...document.querySelectorAll(".sub-check:checked")].map(b=>+b.value).sort((a,b)=>b-a);
  if(!idx.length)return;
  const es=LANG==="es";
@@ -3346,7 +3394,10 @@ window.deleteSelectedReviews=function(){
  addTombstones(gone);
  localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));
  renderInventory();
- if(authUser){syncNow();deleteQueueRowsFor(gone)}
+ /* Await the server writes: fire-and-forget meant a quick refresh
+    or app switch could kill them before they landed. */
+ if(authUser)await Promise.allSettled(
+  [pushServerTombstones(deletedReviews()),syncNow(),deleteQueueRowsFor(gone)]);
 };
 function uploadPanel(){
  const es=LANG==="es", subs=reviewSubmissions();
@@ -3443,10 +3494,11 @@ window.submitReview=function(){
  queueSync();renderInventory();
  if(authUser)pushReviewRow(sub).then(ok=>{if(!ok){reviewMsg="Submitted ✓ Saved to your profile, pending analysis. (Admin queue table not set up yet — see Admin tab setup.)";if(rendered.has("inventory"))renderInventory()}});
 };
-window.deleteReview=function(i){const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];
+window.deleteReview=async function(i){const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];
  if(gone)addTombstones([gone]);
  localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));renderInventory();
- if(authUser&&gone){syncNow();deleteQueueRowsFor([gone])}};
+ if(authUser&&gone)await Promise.allSettled(
+  [pushServerTombstones(deletedReviews()),syncNow(),deleteQueueRowsFor([gone])])};
 /* "Build now" card, updated from the review results: Keep/Modify
    pieces were ticked into ownedSet (Trash unticked) when the review
    rendered above, so this shows plainly what you HAVE and what you
@@ -4059,9 +4111,19 @@ async function renderAdmin(){
  <pre class="adminsql">${esc(ADMIN_SQL)}</pre></details>`;
  if(adminLoaded){drawAdminList();if(adminSel)drawAdminDetail();return}
  if(!sb){$("#admin-list").innerHTML=`<p class="warn">Login library did not load — check connection.</p>`;return}
+ await pullServerTombstones();
  const {data,error}=await sb.from("inventory_reviews").select("*").order("created_at",{ascending:false});
  if(error){$("#admin-list").innerHTML=`<p class="warn">Could not load the queue: ${esc(error.message)}<br>Most likely the one-time SQL below has not been run yet in Supabase.</p>`;return}
- adminRows=await dedupeAdminRows(data||[]);adminLoaded=true;drawAdminList();
+ /* Never show (or let the auto-review re-review) a submission that
+    was deleted under any account: drop tombstoned queue rows here
+    too, not only on the owner's next login. */
+ const live=[];
+ for(const r of (data||[])){
+  if(isTombstoned({id:r.client_id,driveLink:r.drive_link,notes:r.notes||"",submittedAt:r.created_at}))
+   await sb.from("inventory_reviews").delete().eq("id",r.id);
+  else live.push(r);
+ }
+ adminRows=await dedupeAdminRows(live);adminLoaded=true;drawAdminList();
  if(adminSel&&adminRows.some(r=>r.id===adminSel))drawAdminDetail();
 }
 async function dedupeAdminRows(rows){
@@ -4440,12 +4502,18 @@ window.adminDelete=async function(){
  if(!confirm("Delete this submission?"))return;
  const {error}=await sb.from("inventory_reviews").delete().eq("id",r.id);
  if(error){adminMsg="Delete failed: "+error.message;renderAdmin();return}
- /* Deleting your OWN submission from Admin must tombstone it too,
-    or your profile copy re-migrates it on next login. (Another
-    player's profile cannot be tombstoned from here.) */
- if(authUser&&r.user_id===authUser.id){
-  addTombstones([{id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}]);
-  syncNow();deleteQueueRowsFor([{id:r.client_id,driveLink:r.drive_link,submittedAt:r.created_at}]);
+ /* Deleting from Admin must ALWAYS tombstone, not only when the
+    row belongs to the signed-in account: Daniel's submissions can
+    sit under his other sign-in accounts (different user_id, same
+    person), and those profile copies re-migrated the row into the
+    queue on their next login. deleteQueueRowsFor removes matching
+    rows under every account and leaves a tombstone copy under each
+    owner, so no profile can bring it back. */
+ if(authUser){
+  const gone=[{id:r.client_id,driveLink:r.drive_link,notes:r.notes||"",submittedAt:r.created_at}];
+  addTombstones(gone);
+  await Promise.allSettled([pushServerTombstones(deletedReviews(),[r.user_id]),
+   syncNow(),deleteQueueRowsFor(gone)]);
   if(rendered.has("inventory"))renderInventory();
  }
  adminRows=adminRows.filter(x=>x.id!==r.id);adminSel=null;adminMsg="Submission deleted.";renderAdmin();
