@@ -331,7 +331,9 @@ html[data-theme=light] .apresult{background:linear-gradient(150deg,#fff7ec,var(-
 .rv-count{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
 .rv-count b{font-size:30px;line-height:1;display:block;font-variant-numeric:tabular-nums}
 .rv-count span{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.rv-count.keep b{color:#3ecf7a}.rv-count.modify b{color:#e8c832}.rv-count.delete b{color:#ff6b61}
+.rv-count.keep b,.rv-count.keep span{color:#3ecf7a}.rv-count.modify b,.rv-count.modify span{color:#ffd21f}.rv-count.delete b,.rv-count.delete span{color:#ff6b61}
+.rv-count span{display:inline-block;border-radius:999px;padding:2px 9px;margin-top:5px}
+.rv-count.keep span{background:rgba(62,207,122,.16)}.rv-count.modify span{background:rgba(255,210,31,.16)}.rv-count.delete span{background:rgba(255,107,97,.16)}
 .rv-count.keep{box-shadow:inset 0 2px 0 #3ecf7a}.rv-count.modify{box-shadow:inset 0 2px 0 #e8c832}.rv-count.delete{box-shadow:inset 0 2px 0 #ff6b61}
 .rv-ready{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .rv-ready button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -369,9 +371,13 @@ html[data-theme=light] .rv-icon{background:#2a2118}
 .rv-score .rv-bar{width:74px;height:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-top:4px}
 .rv-score .rv-bar i{display:block;height:100%;background:var(--accent)}
 .rv-pill{flex:0 0 auto;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;border:1px solid}
-.rv-pill.keep{color:#3ecf7a;border-color:rgba(62,207,122,.55);background:rgba(62,207,122,.08)}
-.rv-pill.modify{color:#e8c832;border-color:rgba(232,200,50,.55);background:rgba(232,200,50,.08)}
-.rv-pill.delete{color:#ff6b61;border-color:rgba(255,107,97,.55);background:rgba(255,107,97,.08)}
+.rv-pill.keep{color:#3ecf7a;border-color:rgba(62,207,122,.7);background:rgba(62,207,122,.18)}
+.rv-pill.modify{color:#ffd21f;border-color:rgba(255,210,31,.7);background:rgba(255,210,31,.18)}
+.rv-pill.delete{color:#ff6b61;border-color:rgba(255,107,97,.7);background:rgba(255,107,97,.18)}
+/* Light theme: darker shades of the same green / yellow / red so verdict text stays readable */
+html[data-theme=light] .rv-count.keep b,html[data-theme=light] .rv-count.keep span,html[data-theme=light] .rv-pill.keep{color:#177245}
+html[data-theme=light] .rv-count.modify b,html[data-theme=light] .rv-count.modify span,html[data-theme=light] .rv-pill.modify{color:#8a6d00}
+html[data-theme=light] .rv-count.delete b,html[data-theme=light] .rv-count.delete span,html[data-theme=light] .rv-pill.delete{color:#c92a2a}
 .rv-pill.farm{color:var(--accent2);border-color:rgba(255,122,26,.55);background:rgba(255,122,26,.08)}
 .rv-chev{flex:0 0 auto;color:var(--muted);transition:transform .18s}
 details[open]>.rv-chev,details[open]>summary .rv-chev{transform:rotate(90deg)}
@@ -1730,7 +1736,7 @@ function cleanerPieceInfo(e,i){
   pve:scoreFor(pveBuilds),pvp:scoreFor(pvpBuilds),pveBuilds,pvpBuilds,popularity,
   rolls:stats.map(x=>apStatRollPct(x,slot))}}
 function rvGradeClass(g){return "g-"+String(g||"F")[0].toLowerCase()}
-function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Remove",farm:"Farm"}[v]||v;
+function rvPill(v){const lab={keep:"Keep",modify:"Modify",delete:"Trash",farm:"Farm"}[v]||v;
  return `<span class="rv-pill ${v}">${lab}</span>`}
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
@@ -1747,7 +1753,7 @@ function reviewHTML(text,es){
   <div class="rv-counts">
    <div class="rv-count keep"><b>${count("keep")}</b><span>Keep</span></div>
    <div class="rv-count modify"><b>${count("modify")}</b><span>Modify</span></div>
-   <div class="rv-count delete"><b>${count("delete")}</b><span>Remove</span></div>
+   <div class="rv-count delete"><b>${count("delete")}</b><span>Trash</span></div>
   </div>
   <section class="reviewsection pieces"><div class="rv-list">${piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec)).join("")}</div></section>
  </div>`;
@@ -2799,7 +2805,7 @@ function drawAdminDetail(){
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Verdicts only: Keep / Modify / Remove counts, then every piece in exact video order, numbered, duplicates where they appeared. Each piece: grade, build it goes to, and its stats. Nothing else.</p>
+ <p class="count">Verdicts only: Keep (green) / Modify (yellow) / Trash (red) counts, then every piece in exact video order, numbered, duplicates where they appeared. Each piece: grade, build it goes to, and its stats. Nothing else.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
