@@ -395,6 +395,26 @@ details[open]>.rv-chev,details[open]>summary .rv-chev{transform:rotate(90deg)}
 .rv-farmbuild{border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow:hidden}
 .rv-farmbuild>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:13px 14px}
 .rv-farmbuild>summary::-webkit-details-marker{display:none}
+/* Farm list: ONE separate card per item to farm, bullet points inside,
+   generous space between cards so items never clump together. */
+.rv-farmlist{margin-top:26px}
+.rv-farmlist>h4{font-size:20px;margin:0 0 4px}
+.rv-farmlist>.rv-farmsub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.5}
+.rv-farmcards{display:grid;gap:18px}
+.rv-farmcard{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;background:var(--panel2);padding:18px}
+.rv-farmcard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rv-farmcard-name{font-size:19px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.rv-farmcard-meta{color:var(--muted);font-size:13.5px;margin-top:3px}
+.rv-farmbullets{margin:0;padding-left:22px;line-height:1.6;font-size:15px}
+.rv-farmbullets>li{margin:7px 0}
+.rv-farmbullets ul{margin:5px 0 2px;padding-left:20px}
+.rv-farmbullets ul li{margin:4px 0}
+.rv-farmbullets b{color:var(--text)}
+.rv-farmqty{flex:0 0 auto;font-size:13px;font-weight:950;color:#14100c;background:var(--accent);border-radius:999px;padding:5px 12px;white-space:nowrap}
+/* Mod icon: diamond tile so mods read at a glance in the list */
+.rv-modicon{flex:0 0 auto;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid rgba(255,122,26,.65);background:rgba(255,122,26,.12);color:var(--accent2);font-size:22px;line-height:1}
+@media(max-width:700px){.rv-modicon{width:38px;height:38px;font-size:20px}}
+@media(max-width:700px){.rv-farmcard{padding:15px}.rv-farmcards{gap:14px}}
 .farmpiece{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px}
 .farmpiecename{color:var(--text);font-size:17px}
 .reviewstats{margin:12px 0 0;display:grid;gap:7px;justify-items:stretch}
@@ -1439,7 +1459,7 @@ function parseReview(text){
  const pieceKey=e=>{
   const slot=(e.lines||[]).map(l=>l.match(/^Slot:\s*(.+)$/i)).find(Boolean);
   const piece=(e.lines||[]).map(l=>l.match(/^Piece:\s*(.+)$/i)).find(Boolean);
-  const t=e.title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+  const t=e.title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?|Gear Mod|Mods?):\s*(.+)$/i);
   return norm((slot?slot[1]:(t?t[1]:""))+"|"+(piece?piece[1]:(t?t[2]:e.title)));
  };
  byKind("modify").forEach(sec=>sec.entries.forEach(m=>{
@@ -1537,6 +1557,7 @@ function reviewStatChips(stats){
  }).join("")}</div>`;
 }
 function reviewBuildsForPiece(slot,name){
+ if(isModSlot(slot)||/\bmod$/i.test(String(name||"").trim()))return modBuildsFor(modStatName(name));
  const group=/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slot||"")?"Weapons":slot;
  const n=norm(name);
  return DATA.builds.filter(b=>(b._required||[]).some(x=>x.group===group&&(norm(x.label)===n||norm(x.label).startsWith(n)||n.startsWith(norm(x.label)))))
@@ -1559,15 +1580,26 @@ function reviewTalentText(b,slot,label){
  return"";
 }
 function reviewMissingPieceLines(b,m){
- // m = {group,label}; group is a gear slot or "Weapons".
+ // m = {group,label}; group is a gear slot, "Weapons", or "Mods".
  const lines=[];
+ if(m.group==="Mods"){
+  lines.push("Missing piece: Mod — "+m.label+" (High-End)");
+  if(m.quantity)lines.push("  Quantity: farm "+m.quantity+" more (build uses "+m.uses+", you have "+m.have+")");
+  if(m.roll)lines.push("  Look for: "+m.roll);
+  lines.push("  Augment: Mod — no Prototype augment");
+  return lines;
+ }
  if(m.group==="Weapons"){
   const wline=String(b.weapons||"").split("\n").find(l=>/^(Primary|Secondary|Sidearm):/.test(l)&&norm(l).includes(norm(m.label)))||"";
   const slot=(wline.match(/^(Primary|Secondary|Sidearm):/)||[])[1]||"Primary";
   const rarity=reviewRarity(m.label,wline,slot);
   lines.push("Missing piece: "+slot+" — "+m.label+" ("+rarity+")");
   const talent=reviewTalentText(b,slot,m.label);
-  if(talent)lines.push("  Talent: "+talent);
+  /* Weapon rolls/details from the build's weapon line (attributes,
+     attachments) so the farm card bullets say what to look for. */
+  const details=talent?talent.split("·").map(x=>x.trim()).filter(Boolean):[];
+  details.slice(1).forEach(v=>lines.push("  Look for: "+v));
+  if(talent)lines.push("  Talent: "+details[0]);
   lines.push("  Augment: "+reviewAugmentText(b,slot,wline||m.label));
   return lines;
  }
@@ -1585,9 +1617,10 @@ function reviewMissingPieceLines(b,m){
  return lines;
 }
 function reviewFarmListLines(b,missing){
- return ["Tier: "+b.tier+" tier","Role: "+b.category,
-  ...missing.flatMap(m=>reviewMissingPieceLines(b,m)),
-  "Why: farm these exact pieces to finish "+b.name+". Check stats, talent and augment against this card when they drop."];
+ /* Stored farm text stays clean: one Missing piece block per item,
+    each with its rolls, talent and Prototype augment. The player
+    view turns every block into its own separate bullet card. */
+ return missing.flatMap(m=>reviewMissingPieceLines(b,m));
 }
 function reviewCardHTML(e,i,sec,isBest){
  let title=String(e.title||"").trim();
@@ -1603,13 +1636,14 @@ function reviewCardHTML(e,i,sec,isBest){
  const verdictLine=take(/^Verdict:\s*/i);
  const goesLine=take(/^(?:Goes to build|Build|For):\s*/i);
  const alsoLine=take(/^Also (?:used in|for):\s*/i);
- const titleSlot=title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+ const titleSlot=title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?|Gear Mod|Mods?):\s*(.+)$/i);
  if(titleSlot){if(!slot)slot=titleSlot[1];if(!name)name=titleSlot[2].trim()}
  const suffixSlot=title.match(/^(.+?)\s+—\s+(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm)$/i);
  if(suffixSlot&&!name){name=title;slot=slot||suffixSlot[2]}
  if(!name)name=title;
  name=rvStripVerdictIcons(name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,""));
  if(/^weapons?$/i.test(slot))slot="Weapon";
+ if(isModSlot(slot))slot="Mod";
  if(!slot)slot=sec.kind==="summary"?"Summary":(sec.kind==="makeable"||sec.kind==="almost")?"Build":"Gear";
  if(!rarity)rarity=reviewRarity(name,title+" "+lines.join(" "),slot);
  if(!brand&&!/^(Summary|Build)$/.test(slot))brand=reviewBrand(name,lines.join("\n"));
@@ -1667,14 +1701,18 @@ function reviewCardHTML(e,i,sec,isBest){
    const goesBuild=DATA.builds.find(b=>norm(b.name)===norm((goesLine||"").replace(/^(?:Goes to build|Build|For):\s*/i,"").trim()))||info.builds[0];
    const vk=verdictKind||"keep";
    const meta=[slot,rarity,brand&&norm(brand)!==norm(name)&&!norm(name).startsWith(norm(brand))?brand:"",copy?"Copy "+copy:""].filter(Boolean).join(" · ");
-   const forLine=vk==="delete"?"No build needs this copy":goesBuild?"For the "+goesBuild.name+" build":"";
+   const modUses=isModSlot(slot)&&goesBuild?(modDemand(goesBuild).get(modStatName(name))||{}).count:0;
+   const forLine=vk==="delete"?"No build needs this copy":goesBuild?"For the "+goesBuild.name+" build"+(modUses?" · uses "+modUses+" copies":""):"";
+   const isMod=isModSlot(slot);
    const action=vk==="delete"
     ?`<b class="delete">Trash it.</b> No build needs this copy.`
+    :isMod
+    ?`<b class="keep">Keep it.</b> Mods stack — builds socket several copies at once${goesBuild?", like the "+esc(goesBuild.name)+" build":""}, so multiple copies of the same mod are kept.`
     :vk==="modify"
     ?`<b class="modify">Keep it, but modify it.</b> Change the stat marked “Change to”${goesBuild?" for the "+esc(goesBuild.name)+" build":""}.`
     :`<b class="keep">Keep it as is.</b>${goesBuild?" Use it in the "+esc(goesBuild.name)+" build.":""}`;
    return `<details class="rv-row verdict-${vk}" data-verdict="${vk}">
-   <summary>${rvVerdictIcon(vk)}<span class="rv-num">#${i+1}</span>
+   <summary>${rvVerdictIcon(vk)}<span class="rv-num">#${i+1}</span>${isMod?rvModIcon():""}
    <span class="rv-grade ${rvGradeClass(info.grade)}" title="Roll grade ${esc(info.grade)}">${esc(info.grade)}</span>
    <span class="rv-main"><span class="rv-name">${esc(name)}${isBest?' <span class="rv-bestcopy">★ Best copy</span>':""}</span>
    <span class="rv-meta" style="display:block">${esc(meta)}${forLine?" · "+esc(forLine):""}</span></span>
@@ -1761,10 +1799,11 @@ function cleanerPieceInfo(e,i){
  const lines=[...(e.lines||[])];
  const get=re=>{const l=lines.find(x=>re.test(x));return l?l.replace(re,"").trim():""};
  let slot=get(/^Slot:\s*/i),name=get(/^Piece:\s*/i);
- const ts=String(e.title||"").match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+ const ts=String(e.title||"").match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?|Gear Mod|Mods?):\s*(.+)$/i);
  if(ts){slot=slot||ts[1];name=name||ts[2].trim()}
  if(!name)name=String(e.title||"").trim();
  name=rvStripVerdictIcons(name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,""));
+ if(isModSlot(slot))slot="Mod";
  if(!slot)slot="Gear";
  const stats=lines.filter(l=>/^(Stat|Roll|Attribute|Core|Mod):/i.test(l)||/^[+-]\s*[\d]/.test(l))
   .map(l=>l.replace(/^(Stat|Roll|Attribute|Core|Mod):\s*/i,"").trim());
@@ -1827,6 +1866,172 @@ function rvVerdictIcon(v){
  const m={keep:["✓","Keep — good to keep"],modify:["●","Modify — change 1 stat"],delete:["✕","Trash — get rid of it"]}[v];
  if(!m)return"";
  return `<span class="rv-vicon ${v}" role="img" aria-label="${m[1]}" title="${m[1]}">${m[0]}</span>`}
+/* ---- Mods ----
+   Mods STACK: a build sockets several copies at once (Prima Donna /
+   Aces & Eights uses 3x headshot mods), and different builds socket
+   their own, so multiple copies of the same mod are KEEP, not trash.
+   Keep enough copies to socket two builds at once (max 6); only
+   copies past that, or mods no build uses, are trash. Missing mods
+   go on the farm list WITH QUANTITY (uses 3, you have 1, farm 2). */
+function isModSlot(slot){return /^(gear )?mods?$/i.test(String(slot||"").trim())}
+function modStatName(x){return reviewStatName(String(x||"").replace(/\bmods?\b/gi,"").replace(/[+-]?[\d.]+\s*%/g,""))}
+function modLabel(stat){return plainStatText(stat).replace(/\b\w/g,c=>c.toUpperCase())+" Mod"}
+function rvModIcon(){return `<span class="rv-modicon" role="img" aria-label="Mod" title="Mod">◆</span>`}
+function modDemand(b){
+ const map=new Map();
+ String(b.targets||"").split("\n").forEach(line=>{
+  if(!/\(mod\)/i.test(line))return;
+  const roll=line.replace(/^[A-Za-z]+:\s*/,"").replace(/\s*\(mod\)\s*/i,"").trim();
+  const stat=modStatName(roll);if(!stat)return;
+  const cur=map.get(stat)||{stat,count:0,roll};
+  cur.count++;map.set(stat,cur);
+ });
+ return map;
+}
+function modBuildsFor(stat){
+ return DATA.builds.filter(b=>modDemand(b).has(stat))
+  .sort((a,c)=>(tierRank[a.tier]-tierRank[c.tier])||a.rank-c.rank);
+}
+function ownedModCounts(list){
+ const counts=new Map();
+ (list||[]).forEach(x=>{
+  const o=x.obs||x,slot=o.slot||x.slot||"",name=o.name||x.name||"";
+  if(!isModSlot(slot)&&!/\bmod$/i.test(String(name).trim()))return;
+  let stat=modStatName(name);
+  if(!stat||/^[\d.]+$/.test(stat))stat=modStatName((o.stats||x.stats||[])[0]||"");
+  if(stat)counts.set(stat,(counts.get(stat)||0)+1);
+ });
+ return counts;
+}
+/* Missing-mod descriptors for one build: quantity still to farm. */
+function missingModDescriptors(b,owned){
+ const out=[];
+ modDemand(b).forEach(d=>{
+  const have=owned.get(d.stat)||0,quantity=d.count-have;
+  if(quantity>0)out.push({group:"Mods",label:modLabel(d.stat),stat:d.stat,
+   quantity,uses:d.count,have,roll:d.roll});
+ });
+ return out;
+}
+function rvMissingModFarmItems(buildNames,infos,existing){
+ const owned=ownedModCounts(infos),out=[];
+ [...new Set(buildNames.filter(Boolean))].forEach(name=>{
+  const b=DATA.builds.find(x=>norm(x.name)===norm(name));if(!b)return;
+  missingModDescriptors(b,owned).forEach(m=>{
+   if((existing||[]).some(it=>isModSlot(it.slot)&&norm(it.buildName)===norm(b.name)&&modStatName(it.name)===m.stat))return;
+   out.push({buildName:b.name,buildSlug:b.slug,slot:"Mod",name:m.label,rarity:"High-End",
+    rolls:m.roll?[m.roll]:[],protoRolls:[],talent:"",augment:"Mod — no Prototype augment",
+    notes:[],quantity:m.quantity,uses:m.uses,have:m.have});
+  });
+ });
+ return out;
+}
+/* ---- Farm list ----
+   One SEPARATE card per gear/armor/weapon item to farm — never clumped
+   into one build block. Each card is bullet points: the build it is
+   for, what to farm, the rolls to look for, its talent, and (for
+   Prototype) the augment it should have. */
+function rvFarmItemsFromSection(sec){
+ const items=[];
+ (sec?sec.entries:[]).forEach(e=>{
+  const title=reviewCleanTitle(e.title||"");
+  const build=DATA.builds.find(b=>norm(b.name)===norm(title))||null;
+  let cur=null;
+  const startItem=(slot,name,rarity)=>{
+   cur={buildName:build?build.name:"",buildSlug:build?build.slug:"",
+    slot:slot||"Gear",name:rvStripVerdictIcons(name||""),
+    rarity:rarity||"",rolls:[],protoRolls:[],talent:"",augment:"",notes:[]};
+   items.push(cur);return cur};
+  /* Legacy Farm Next entry: the entry itself is the item. */
+  if(!build){const tm=title.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
+   if(tm)startItem(tm[1],tm[2].trim(),"")}
+  (e.lines||[]).forEach(rawLine=>{
+   const line=String(rawLine||"").trim();
+   let m=line.match(/^Missing piece:\s*(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Mod)\s*[—-]\s*(.+?)(?:\s*\(([^)]+)\))?$/i);
+   if(m){startItem(m[1],m[2].trim(),(m[3]||"").trim());return}
+   m=line.match(/^Missing:\s*(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Weapons?)\s*[—-]\s*(.+)$/i);
+   if(m){startItem(/^weapons?$/i.test(m[1])?"Weapon":m[1],m[2].trim(),"");return}
+   m=line.match(/^(?:Goes to build|Farm for build|For build|Build|For):\s*(.+)$/i);
+   if(m){const b=DATA.builds.find(x=>norm(x.name)===norm(m[1].trim()));
+    if(cur){cur.buildName=b?b.name:m[1].trim();cur.buildSlug=b?b.slug:""}return}
+   if(!cur)return;
+   if(m=line.match(/^Look for:\s*(.+)$/i)){splitTop(m[1],",").map(x=>x.trim()).filter(Boolean).forEach(v=>cur.rolls.push(v));return}
+   if(m=line.match(/^Prototype (?:— )?look for:\s*(.+)$/i)){splitTop(m[1],",").map(x=>x.trim()).filter(Boolean).forEach(v=>cur.protoRolls.push(v));return}
+   if(m=line.match(/^(?:Target stat|Target|Rolls?|Attributes?):\s*(.+)$/i)){splitTop(m[1],",").map(x=>x.trim()).filter(Boolean).forEach(v=>cur.rolls.push(v));return}
+   if(m=line.match(/^Quantity:\s*farm\s*(\d+)\s*more\s*\(build uses\s*(\d+),\s*you have\s*(\d+)\)/i)){
+    cur.quantity=+m[1];cur.uses=+m[2];cur.have=+m[3];return}
+   if(m=line.match(/^Talent:\s*(.+)$/i)){cur.talent=m[1].trim();return}
+   if(m=line.match(/^(?:Prototype augment|Augment):\s*(.+)$/i)){cur.augment=m[1].trim();return}
+   if(/^(Tier|Role|Why):/i.test(line))return;
+   if(/^[+-]\s*\d/.test(line)){splitTop(line,",").map(x=>x.trim()).filter(Boolean).forEach(v=>cur.rolls.push(v));return}
+   cur.notes.push(line);
+  });
+ });
+ /* Fill any gaps (rolls / talent / augment) from the build data so a
+    card is never missing its bullet points. */
+ items.forEach(it=>{
+  if(!it.rarity)it.rarity=reviewRarity(it.name,"",it.slot);
+  const b=DATA.builds.find(x=>norm(x.name)===norm(it.buildName));
+  if(!b)return;
+  if(!it.buildSlug)it.buildSlug=b.slug;
+  const miss={group:isModSlot(it.slot)?"Mods":/^(Primary|Secondary|Sidearm|Weapon)$/i.test(it.slot)?"Weapons":it.slot,label:it.name,
+   quantity:it.quantity,uses:it.uses,have:it.have,roll:(it.rolls||[])[0]||""};
+  if(!it.rolls.length||!it.augment){
+   reviewMissingPieceLines(b,miss).forEach(l=>{
+    let m;
+    if(!it.rolls.length&&(m=l.match(/^\s*Look for:\s*(.+)$/i)))it.rolls.push(m[1].trim());
+    else if(!it.protoRolls.length&&(m=l.match(/^\s*Prototype look for:\s*(.+)$/i)))it.protoRolls.push(m[1].trim());
+    else if(!it.talent&&(m=l.match(/^\s*Talent:\s*(.+)$/i)))it.talent=m[1].trim();
+    else if(!it.augment&&(m=l.match(/^\s*Augment:\s*(.+)$/i)))it.augment=m[1].trim();
+   });
+  }
+ });
+ return items.filter(it=>it.name);
+}
+function rvFarmListHTML(items){
+ if(!items.length)return"";
+ const rollList=(label,rolls)=>rolls.length
+  ?`<li><b>${label}:</b><ul>${rolls.map(r=>`<li>${esc(plainStatText(rvStripVerdictIcons(r)))}</li>`).join("")}</ul></li>`:"";
+ return `<section class="rv-farmlist"><h4>Farm list</h4>
+ <p class="rv-farmsub">One card per item to farm. Each card says which build it is for and exactly what to look for.</p>
+ <div class="rv-farmcards">${items.map(it=>`<article class="rv-farmcard">
+  <div class="rv-farmcard-head">${isModSlot(it.slot)?rvModIcon():""}<div style="flex:1;min-width:0"><div class="rv-farmcard-name">${esc(it.name)}</div>
+  <div class="rv-farmcard-meta">${esc(it.slot)}${it.rarity?" · "+esc(it.rarity):""}</div></div>${it.quantity?`<span class="rv-farmqty">Farm ×${it.quantity}</span>`:""}${rvPill("farm")}</div>
+  <ul class="rv-farmbullets">
+   ${it.buildName?`<li><b>For build:</b> ${esc(it.buildName)}</li>`:""}
+   <li><b>Farm:</b> ${esc(it.slot)} — ${esc(it.name)}${it.rarity?" ("+esc(it.rarity)+")":""}</li>
+   ${it.quantity?`<li><b>Quantity:</b> farm ${it.quantity} more — this build uses ${it.uses}, you have ${it.have}</li>`:""}
+   ${rollList("Rolls to look for",it.rolls)}
+   ${it.talent?`<li><b>Talent:</b> ${esc(it.talent)}</li>`:""}
+   ${rollList("Prototype rolls",it.protoRolls)}
+   ${it.augment?`<li><b>Prototype augment:</b> ${esc(it.augment)}</li>`:""}
+   ${it.notes.map(n=>`<li>${esc(rvStripVerdictIcons(n))}</li>`).join("")}
+  </ul>
+  ${it.buildSlug?`<div class="rv-buildline" style="margin-top:12px"><button type="button" class="rv-openbuild" onclick="openBuild('${it.buildSlug}')">See this build</button></div>`:""}
+ </article>`).join("")}</div></section>`;
+}
+/* No written farm list (older reviews): work it out from the pieces in
+   the review — closest builds first, their missing pieces become the
+   farm cards. */
+function rvSynthesizeFarmItems(infos){
+ const owned=new Set();
+ infos.forEach(x=>{
+  const group=/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(x.slot||"")?"Weapons":x.slot;
+  DATA.builds.forEach(b=>(b._required||[]).forEach(r=>{
+   if(r.group===group&&(norm(r.label)===norm(x.name)||norm(r.label).startsWith(norm(x.name))||norm(x.name).startsWith(norm(r.label))))owned.add(r.key);
+  }));
+ });
+ if(!owned.size)return[];
+ const scored=DATA.builds.map(b=>({b,missing:(b._required||[]).filter(r=>!owned.has(r.key))}))
+  .filter(x=>x.missing.length)
+  .sort((a,c)=>a.missing.length-c.missing.length||tierRank[a.b.tier]-tierRank[c.b.tier]||a.b.rank-c.b.rank);
+ const near=scored.filter(x=>x.missing.length<=4).slice(0,5);
+ const picks=near.length?near:scored.slice(0,3);
+ const ownedMods=ownedModCounts(infos);
+ const sec={entries:picks.map(x=>({title:x.b.name,
+  lines:reviewFarmListLines(x.b,[...x.missing,...missingModDescriptors(x.b,ownedMods)])}))};
+ return rvFarmItemsFromSection(sec);
+}
 function reviewHTML(text,es){
  const sections=parseReview(text);if(!sections.length)return"";
  const piecesSec=sections.find(x=>x.kind==="pieces");
@@ -1838,9 +2043,16 @@ function reviewHTML(text,es){
   return `<div class="reviewwrap"><div class="rv-notes">${notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div></div>`;
  }
  /* No summary block: straight to the verdict list so clearing the
-    stash starts at piece #1. Exactly one verdict icon per item. */
+    stash starts at piece #1. Exactly one verdict icon per item.
+    Farm list last: one separate bullet card per item to farm. */
+ const farmSec=sections.find(x=>x.kind==="farmlist");
+ let farmItems=farmSec?rvFarmItemsFromSection(farmSec):[];
+ if(farmItems.length)
+  farmItems=[...farmItems,...rvMissingModFarmItems(farmItems.map(it=>it.buildName),infos,farmItems)];
+ if(!farmItems.length)farmItems=rvSynthesizeFarmItems(infos);
  return `<div class="reviewwrap">
-  <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec,best.has(i))).join("")})()}</div>
+  <div class="rv-list">${(()=>{const groups={};infos.forEach((x,i)=>{const k=norm(x.slot+" "+x.name);(groups[k]=groups[k]||[]).push(i)});const best=new Set(Object.values(groups).filter(a=>a.length>1&&!isModSlot(infos[a[0]].slot)).map(a=>a.reduce((m,i)=>infos[i].score>infos[m].score?i:m,a[0])));return piecesSec.entries.map((e,i)=>reviewCardHTML(e,i,piecesSec,best.has(i))).join("")})()}</div>
+  ${rvFarmListHTML(farmItems)}
  </div>`;
 }
 /* ---- Inventory-review dedupe ----
@@ -2882,15 +3094,15 @@ function drawAdminDetail(){
  ${shots.length?`<div class="adminshots">${shots.map(f=>`<figure style="margin:0"><img src="${f.dataUrl}" alt="${esc(f.name)}"><figcaption class="meta">${esc(f.name)}</figcaption></figure>`).join("")}</div>`:""}
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
- <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>Open EVERY Drive link above in order and list pieces in the exact order they appear across all the videos/photos (link 1 first, then link 2, and so on), duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 95 builds and their exact target stats.</p>
- <textarea id="admin-observed" rows="8" placeholder="Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
+ <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>Open EVERY Drive link above in order and list pieces in the exact order they appear across all the videos/photos (link 1 first, then link 2, and so on), duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. List mods as <b>Mod: +10% Headshot Damage</b> (one line per copy — mods stack, multiple copies of the same mod are kept for builds that socket several, and missing mods land on the farm list with quantity). Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 95 builds and their exact target stats.</p>
+ <textarea id="admin-observed" rows="8" placeholder="Mod: +10% Headshot Damage&#10;Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
  <span class="meta">Draft only — check rolls in their screenshots before posting. Nothing is sent until you save.</span>
  <h3>3. Result posted to their profile</h3>
  <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
- <p class="count">Item-card list only — no summary block: every piece in exact video order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build.</p>
+ <p class="count">Item-card list only — no summary block: every piece in exact video order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). Grade tile and score on each card; tap for stat roll bars, PvE/PvP stars, and its build. Farm list at the end: one separate card per item to farm, bullet points for its build, rolls, talent and Prototype augment.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
  <p><label>Status <select id="admin-status">${["pending analysis","in review","needs info","complete"].map(v=>`<option ${r.status===v?"selected":""}>${v}</option>`).join("")}</select></label></p>
  <button class="btn" onclick="adminSave()">Save + post to player profile</button>
@@ -2900,14 +3112,25 @@ function drawAdminDetail(){
 function parseObservedLine(line){
  const parts=String(line||"").split("|").map(x=>x.trim()).filter(Boolean);
  const head=parts.shift()||"";
- const slotM=head.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?):\s*(.+)$/i);
- const slot=slotM?(/^(Primary|Secondary|Sidearm|Weapons?)$/i.test(slotM[1])?slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase():slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase()):"";
- const name=(slotM?slotM[2]:head).trim();
+ const slotM=head.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads|Primary|Secondary|Sidearm|Weapons?|Gear Mod|Mods?):\s*(.+)$/i);
+ let slot=slotM?slotM[1][0].toUpperCase()+slotM[1].slice(1).toLowerCase():"";
+ if(isModSlot(slot))slot="Mod";
+ let name=(slotM?slotM[2]:head).trim();
  let rarity="",stats=[];
  parts.forEach(p=>{
   if(/^(prototype|proto|high-end|high end|exotic|named|gear set)$/i.test(p))rarity=p.replace(/^proto$/i,"Prototype").replace(/^high end$/i,"High-End");
   else stats.push(...splitTop(p,",").flatMap(x=>splitTop(x,";")).map(x=>x.trim()).filter(Boolean));
  });
+ if(slot==="Mod"){
+  /* "Mod: +10% Headshot Damage" / "Mod: Headshot Damage +10%" both
+     become name "Headshot Damage Mod", stat "+10% Headshot Damage". */
+  const stat=modStatName(name)||modStatName(stats[0]||"");
+  if(stat){
+   if(!stats.length){const vm=name.match(/[+-]?[\d.]+\s*%/);if(vm)stats=[vm[0].replace(/\s+/g,"")+" "+plainStatText(stat).replace(/\b\w/g,c=>c.toUpperCase())]}
+   name=modLabel(stat);
+  }
+  if(!rarity)rarity="High-End";
+ }
  return {line,slot,name,rarity,stats};
 }
 function reviewTargetStats(group,label){
@@ -2926,7 +3149,7 @@ function reviewTargetStats(group,label){
 function reviewPieceLines(group,label,obs){
  const slot=obs&&obs.slot?obs.slot:(group==="Weapons"?"Weapon":group);
  const rarity=(obs&&obs.rarity)||reviewRarity(label,"",slot);
- const brand=reviewBrand(label,"");
+ const brand=group==="Mods"?"Mod":reviewBrand(label,"");
  const actual=obs&&obs.stats&&obs.stats.length?obs.stats:[];
  const target=actual.length?[]:reviewTargetStats(group,label);
  return ["Slot: "+slot,"Piece: "+label,"Rarity: "+rarity,"Brand/Set: "+brand,
@@ -2938,6 +3161,11 @@ function matchObserved(text){
  const keys=new Set(),matched=[],unmatched=[],counts=new Map(),ordered=[];
  lines.forEach(line=>{
   const obs=parseObservedLine(line);
+  if(obs.slot==="Mod"){
+   const item={group:"Mods",label:obs.name,key:"Mods|"+norm(modStatName(obs.name))};
+   counts.set(item.key,(counts.get(item.key)||0)+1);
+   matched.push({line,items:[item],obs});ordered.push({obs,items:[item],item});return;
+  }
   const poolGroup=/^(Primary|Secondary|Sidearm|Weapon)$/i.test(obs.slot)?"Weapons":obs.slot;
   const pool=poolGroup?INVENTORY_ITEMS.filter(x=>x.group===poolGroup):INVENTORY_ITEMS;
   const n=norm(obs.name);
@@ -3027,6 +3255,20 @@ window.adminDraft=function(){
   const targetKeyOf=b=>targetVals(b,first.slot).map(reviewStatName).sort().join("|");
   ranked.forEach(e=>{
    e.builds=builds;e.primary=primary;
+   if(e.group==="Mods"){
+    /* Mods stack: keep enough copies to socket two builds at once
+       (Prima Donna uses 3 headshot mods, so keep up to 6). Only
+       copies past that — or a mod no build sockets — are trash. */
+    const stat=modStatName(e.label);
+    const users=modBuildsFor(stat)
+     .sort((a,c)=>(scoredOrder.get(a.slug)-scoredOrder.get(c.slug))||(tierRank[a.tier]-tierRank[c.tier])||a.rank-c.rank);
+    const maxPerBuild=users.length?Math.max(...users.map(b=>modDemand(b).get(stat).count)):0;
+    const keepLimit=Math.min(6,maxPerBuild*2);
+    e.builds=users;e.primary=users[0]||null;e.modKeepLimit=keepLimit;e.modUses=maxPerBuild;
+    if(users.length&&e.rank<keepLimit){e.verdict="keep";e.goes=users[0].name}
+    else{e.verdict="delete";e.goes=""}
+    return;
+   }
    if(!e.item||!primary){e.verdict="delete";e.goes="";return}
    const exotic=/^exotic$/i.test(rarityOf(e));
    const isWeapon=e.group==="Weapons";
@@ -3079,7 +3321,10 @@ window.adminDraft=function(){
   entries.map(e=>{
    const builds=e.builds||[],primary=e.primary||null;
    const verdictWord=e.verdict==="keep"?"Keep":e.verdict==="modify"?"Modify":"Trash";
-   const dupNote=e.copies>1?(e.rank===0?"best stats of "+e.copies+" copies":"duplicate — "+(e.rank===e.copies-1?"worst stats":"weaker stats")+" of "+e.copies+" copies"):"";
+   const dupNote=e.group==="Mods"
+    ?(e.verdict==="keep"?"mods stack — copy "+(e.rank+1)+" of "+e.copies+", kept (builds socket "+(e.modUses||1)+" at once; keep up to "+(e.modKeepLimit||e.copies)+")"
+      :"extra copy past the "+(e.modKeepLimit||0)+" kept — mods stack, but this many are not needed")
+    :e.copies>1?(e.rank===0?"best stats of "+e.copies+" copies":"duplicate — "+(e.rank===e.copies-1?"worst stats":"weaker stats")+" of "+e.copies+" copies"):"";
    return {title:e.slot+": "+e.label,lines:[
     ...reviewPieceLines(e.group,e.label,e.obs),
     ...(e.copies>1?["Copy: "+e.copy+" of "+e.copies+" in video order"+(dupNote?" — "+dupNote:"")+"."]:[]),
@@ -3090,6 +3335,14 @@ window.adminDraft=function(){
       const talent=reviewTalentText(b,e.slot,e.label);
       return [...(talent?["Talent: "+talent]:[]),"Augment: "+reviewAugmentText(b,e.slot,e.label)]})():[])]};
   }));
+ /* Farm list last: closest builds, every missing gear/armor/weapon
+    item with its rolls, talent and Prototype augment. The player
+    view shows each item as its own separate bullet card. */
+ const farmPicks=near.length?near.slice(0,5):scored.filter(x=>x.missing.length).slice(0,3);
+ const ownedMods=ownedModCounts(entries);
+ if(farmPicks.length)section("FARM LIST","",
+  farmPicks.map(x=>({title:x.b.name,
+   lines:reviewFarmListLines(x.b,[...x.missing,...missingModDescriptors(x.b,ownedMods)])})),false);
  $("#admin-result").value=lines.join("\n");adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
