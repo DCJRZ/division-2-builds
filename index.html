@@ -608,7 +608,7 @@ img{max-width:100%}
 <button class="tab" data-tab="escalation" aria-selected="false">Daily Escalation</button>
 <button class="tab" data-tab="finder" aria-selected="false">Finder</button>
 <button class="tab" data-tab="inventory" aria-selected="false">Inventory</button>
-<button class="tab" data-tab="matching" aria-selected="false">Build Shop</button>
+<button class="tab" data-tab="build-shop" aria-selected="false" aria-label="Build Shop">Build Shop</button>
 <button class="tab" data-tab="tools" aria-selected="false">Tools</button>
 <button class="tab hidden" id="admin-tab" data-tab="admin" aria-selected="false">Admin</button>
 </div></nav>
@@ -624,7 +624,7 @@ img{max-width:100%}
 <section id="view-escalation" class="hidden"></section>
 <section id="view-finder" class="hidden"></section>
 <section id="view-inventory" class="hidden"></section>
-<section id="view-matching" class="hidden"></section>
+<section id="view-build-shop" class="hidden"></section>
 <section id="view-tools" class="hidden"><div id="appraiser-wrap"></div><div id="builder-wrap"></div><div id="tierlist-wrap"></div></section>
 <section id="view-admin" class="hidden"></section>
 </main>
@@ -1376,12 +1376,12 @@ function ensureTab(name){
  else if(name==="escalation")loadEscalation();
  else if(name==="finder")renderFinder();
  else if(name==="inventory")renderInventory();
- else if(name==="matching")renderBuildShop();
+ else if(name==="build-shop")renderBuildShop();
  else if(name==="tools"){renderAppraiser();renderBuilder();renderTierList()}
  else if(name==="admin"){renderAdmin()}}
-function showTab(name){ensureTab(name);
+function showTab(name){if(name==="matching")name="build-shop";ensureTab(name);
  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
- ["meta","builds","escalation","finder","inventory","matching","tools","admin"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==name));
+ ["meta","builds","escalation","finder","inventory","build-shop","tools","admin"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==name));
  $("#controls").style.display=(name==="meta"||name==="builds")?"flex":"none"}
 
 /* ---- Tabs / filters / init ---- */
@@ -2991,7 +2991,7 @@ function bmCardHTML(g){
  </article>`;
 }
 function renderBuildShop(){
- const el=$("#view-matching");if(!el)return;
+ const el=$("#view-build-shop");if(!el)return;
  const latest=bmLatestReviewInfos();
  if(!latest){
   el.innerHTML=`<h2>Build Shop</h2><p class="count">Exact piece matching from your reviewed inventory and stash. Submit a review in Inventory first — pieces only count here when slot, set/brand, core and minor stats, talent, mods and Prototype augment actually fit a build. Nothing is guessed from a piece name alone.</p>`;
