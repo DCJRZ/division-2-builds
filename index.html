@@ -753,7 +753,7 @@ DATA.builds.forEach(b=>{b.season="Y8S4";b.updated="2026-12-31"});
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}};
 let ownedSet=new Set(store("d2-inventory",[]));
 let LANG=localStorage.getItem("d2-lang")||"en";
-const I18N={en:{meta:"Meta",builds:"Builds",escalation:"Daily Escalation",finder:"Finder",inventory:"Inventory",tools:"Tools",dailyLoot:"Daily targeted loot reset",weeklyVendor:"Weekly vendor reset",weeklyMissions:"Weekly missions / invasions",tueNote:"Tuesdays 08:00 UTC",install:"Install app",light:"☀️ Light",dark:"🌙 Dark",search:"Search Striker, Coyote, Memento, Lexington, Turmoil…",makeable:"✓ Makeable now",owned:"owned",open:"Open build",save:"☆ Save",saved:"★ Saved",compare:"＋ Compare",comparing:"✓ Comparing",copy:"Copy loadout",share:"Share"},es:{meta:"Meta",builds:"Builds",escalation:"Escalation diaria",finder:"Buscador",inventory:"Inventario",tools:"Herramientas",dailyLoot:"Reinicio diario de botín dirigido",weeklyVendor:"Reinicio semanal de vendedores",weeklyMissions:"Misiones / invasiones semanales",tueNote:"Martes 08:00 UTC",install:"Instalar app",light:"☀️ Claro",dark:"🌙 Oscuro",search:"Busca Striker, Coyote, Memento, Lexington, Turmoil…",makeable:"✓ Puedes hacerlo ahora",owned:"en inventario",open:"Abrir build",save:"☆ Guardar",saved:"★ Guardada",compare:"＋ Comparar",comparing:"✓ Comparando",copy:"Copiar equipo",share:"Compartir"}};
+const I18N={en:{meta:"Meta",builds:"Builds",escalation:"Daily Escalation",finder:"Finder",inventory:"Inventory","build-shop":"Build Shop",tools:"Tools",dailyLoot:"Daily targeted loot reset",weeklyVendor:"Weekly vendor reset",weeklyMissions:"Weekly missions / invasions",tueNote:"Tuesdays 08:00 UTC",install:"Install app",light:"☀️ Light",dark:"🌙 Dark",search:"Search Striker, Coyote, Memento, Lexington, Turmoil…",makeable:"✓ Makeable now",owned:"owned",open:"Open build",save:"☆ Save",saved:"★ Saved",compare:"＋ Compare",comparing:"✓ Comparing",copy:"Copy loadout",share:"Share"},es:{meta:"Meta",builds:"Builds",escalation:"Escalation diaria",finder:"Buscador",inventory:"Inventario","build-shop":"Tienda de builds",tools:"Herramientas",dailyLoot:"Reinicio diario de botín dirigido",weeklyVendor:"Reinicio semanal de vendedores",weeklyMissions:"Misiones / invasiones semanales",tueNote:"Martes 08:00 UTC",install:"Instalar app",light:"☀️ Claro",dark:"🌙 Oscuro",search:"Busca Striker, Coyote, Memento, Lexington, Turmoil…",makeable:"✓ Puedes hacerlo ahora",owned:"en inventario",open:"Abrir build",save:"☆ Guardar",saved:"★ Guardada",compare:"＋ Comparar",comparing:"✓ Comparando",copy:"Copiar equipo",share:"Compartir"}};
 const t=k=>(I18N[LANG]||I18N.en)[k]||I18N.en[k]||k;
 
 function badges(b){return `<span class="badge tier-${esc(b.tier)}">${esc(b.tier)} tier</span><span class="badge">${esc(b.metaRole)} #${esc(b.rank)}</span><span class="badge">${esc(b.code)}</span>`}
@@ -2994,7 +2994,7 @@ function renderBuildShop(){
  const el=$("#view-build-shop");if(!el)return;
  const latest=bmLatestReviewInfos();
  if(!latest){
-  el.innerHTML=`<h2>Build Shop</h2><p class="count">Exact piece matching from your reviewed inventory and stash. Submit a review in Inventory first — pieces only count here when slot, set/brand, core and minor stats, talent, mods and Prototype augment actually fit a build. Nothing is guessed from a piece name alone.</p>`;
+  el.innerHTML=`<h2>${t("build-shop")}</h2><p class="count">Exact piece matching from your reviewed inventory and stash. Submit a review in Inventory first — pieces only count here when slot, set/brand, core and minor stats, talent, mods and Prototype augment actually fit a build. Nothing is guessed from a piece name alone.</p>`;
   return;
  }
  const results=bmAssign(latest.infos);
@@ -3002,10 +3002,10 @@ function renderBuildShop(){
  const closest=results.filter(g=>g.status!=="ready"&&g.haveCount>0);
  const shown=bmFilter==="ready"?[...ready,...closest.slice(0,20)]
   :bmFilter==="closest"?closest.slice(0,40):results.filter(g=>g.haveCount>0);
- el.innerHTML=`<h2>Build Shop</h2>
+ el.innerHTML=`<h2>${t("build-shop")}</h2>
  <p class="count">Exact matching from “${esc(submissionTitle(latest.sub,false))}”: ✓ Keep and 🟡 Modify pieces count only when slot, set/brand, core + minor stats, talent, mods and Prototype augment fit. Ready builds first. Each copy is assigned to one build only — duplicates go where they help most, never double-counted.</p>
  <p class="count"><b>${ready.length} ready now</b> · ${closest.length} builds with at least one exact piece</p>
- <div class="controls" style="margin:12px 0"><select aria-label="Build Shop filter" onchange="bmSetFilter(this.value)">
+ <div class="controls" style="margin:12px 0"><select aria-label="${t("build-shop")} filter" onchange="bmSetFilter(this.value)">
   <option value="ready" ${bmFilter==="ready"?"selected":""}>Ready first + closest 20</option>
   <option value="closest" ${bmFilter==="closest"?"selected":""}>Closest 40</option>
   <option value="all" ${bmFilter==="all"?"selected":""}>All builds with an exact piece</option>
@@ -3963,7 +3963,7 @@ function applyLang(){document.documentElement.lang=LANG;
  const ib=$("#install-btn");if(ib)ib.textContent=t("install");
  applyTheme();tickCountdowns()}
 window.setLang=function(v){LANG=v==="es"?"es":"en";localStorage.setItem("d2-lang",LANG);applyLang();queueSync();
- renderChips();renderMeta();if(rendered.has("builds"))renderBuilds();if(rendered.has("inventory"))renderInventory();
+ renderChips();renderMeta();if(rendered.has("builds"))renderBuilds();if(rendered.has("inventory"))renderInventory();if(rendered.has("build-shop"))renderBuildShop();
  if(rendered.has("escalation"))loadEscalation()};
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e});
