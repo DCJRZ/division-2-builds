@@ -147,7 +147,20 @@ table.cmp-table thead th.cmp-stat{z-index:3}
 .cmp-best .cmp-delta{color:#2dd4bf;font-weight:800}
 .cmp-worst .cmp-delta{color:#f87171}
 .cmp-note{color:var(--muted);font-size:15px;line-height:1.7;margin:18px 4px 0}
-@media(max-width:700px){#compare-dialog{width:calc(100% - 8px);max-height:96vh;padding:22px 16px;border-radius:18px}.cmp-head{margin-right:0}.cmp-head h2{font-size:28px}.cmp-cards{gap:18px;margin:18px 0 24px}.cmp-card{padding:22px}table.cmp-table{min-width:640px}table.cmp-table th.cmp-stat,table.cmp-table td.cmp-stat{min-width:138px;max-width:156px;font-size:15px}table.cmp-table th,table.cmp-table td{padding:16px 18px}.cmp-val{font-size:21px}.cmp-bar{min-width:118px}}
+.cmp-slot-title{font-size:26px;margin:34px 0 6px}
+.cmp-slot-sub{color:var(--muted);font-size:15px;line-height:1.6;margin:0 0 16px}
+table.cmp-slot-table{min-width:1040px}
+table.cmp-slot-table tr.cmp-section td{background:rgba(249,115,22,.14);color:var(--text);font-weight:900;font-size:17px;letter-spacing:.06em;text-transform:uppercase;padding:14px 22px}
+table.cmp-slot-table td.cmp-stat{font-size:18px;color:var(--text)}
+.cmp-piece{font-size:20px;font-weight:900;line-height:1.35;margin-bottom:10px}
+.cmp-line{display:block;font-size:16px;line-height:1.55;padding:3px 0}
+.cmp-line b{color:var(--muted);font-weight:800}
+.cmp-line.cmp-mod{color:#fbbf24}
+.cmp-line.cmp-aug{color:#c4b5fd}
+.cmp-empty{color:var(--muted);font-size:16px}
+.cmp-line.cmp-best{color:#2dd4bf;font-weight:800}
+.cmp-line.cmp-worst{color:#f87171}
+@media(max-width:700px){#compare-dialog{width:calc(100% - 8px);max-height:96vh;padding:22px 16px;border-radius:18px}.cmp-head{margin-right:0}.cmp-head h2{font-size:28px}.cmp-cards{gap:18px;margin:18px 0 24px}.cmp-card{padding:22px}table.cmp-table{min-width:640px}table.cmp-table th.cmp-stat,table.cmp-table td.cmp-stat{min-width:138px;max-width:156px;font-size:15px}table.cmp-table th,table.cmp-table td{padding:16px 18px}.cmp-val{font-size:21px}.cmp-bar{min-width:118px}.cmp-piece{font-size:18px}.cmp-line{font-size:15px}table.cmp-slot-table td.cmp-stat{font-size:16px}}
 
 .stickyactions{position:sticky;bottom:-30px;background:rgba(22,26,32,.97);border-top:1px solid var(--line);padding:16px 0 4px;margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
 @media(max-width:700px){main{padding:14px}.card{padding:22px}.card h3{font-size:23px}.geartiles{grid-template-columns:repeat(3,1fr)}.slotgrid{grid-template-columns:1fr}dialog{padding:20px;width:calc(100% - 16px);max-height:94vh}.stickyactions{bottom:-20px}.stickyactions .action{flex:1;padding:13px 8px}}
@@ -966,6 +979,219 @@ function cmpFmt(v,unit){
 }
 window.setCompareProto=function(v){compareProto=!!v;openCompare(true)};
 window.removeCompare=function(slug){toggleCompare(slug);if(compareSet.size)openCompare(true);else{const d=$("#compare-dialog");if(d.open)d.close()}};
+/* Slot-aligned comparison: every category sits in the same row for every build —
+   Mask vs Mask, Chest vs Chest, Holster vs Holster, and so on through talents,
+   weapons, skills, mods and augments. Per-slot stats are shown on the piece and
+   the highest/lowest roll for the same stat in the same slot is coloured. */
+function cmpPrefixMap(text,prefixes){
+ const out={};
+ String(text||"").split("\n").map(x=>x.trim()).filter(Boolean).forEach(line=>{
+  const m=line.match(/^([^:]{1,30}):\s*(.+)$/);
+  if(m&&prefixes.includes(m[1].trim()))(out[m[1].trim()]=out[m[1].trim()]||[]).push(m[2].trim());
+  else (out.Other=out.Other||[]).push(line);
+ });
+ return out;
+}
+function cmpStatParse(part){
+ const m=String(part||"").trim().match(/^\+?([\d,]+(?:\.\d+)?)(%?)\s+(.+)$/);
+ if(!m)return null;
+ let name=m[3].trim().replace(/\s*\(mod\)\s*$/i,"").trim();
+ name=CMP_STAT_ALIAS[name]||name;
+ return {key:name+"|"+(m[2]||""),value:parseFloat(m[1].replace(/,/g,""))||0};
+}
+function cmpAugShort(slot,augMap,itemLine,useProto){
+ if(!useProto)return "Standard — no Prototype augment";
+ const head=String(itemLine||"").split(/\balt\b|;/i)[0];
+ if(/quickstep/i.test(head))return "Quantum Lv10";
+ if(/\(\s*exotic\b/i.test(head)||/\[exotic\b/i.test(head)||/\bexotic\b/i.test(head))return "Exotic — no Prototype augment";
+ const raw=augMap?augMap[slot]:"";
+ if(!raw)return "not stated";
+ if(/^exotic/i.test(raw))return "Exotic — no Prototype augment";
+ const m=raw.match(/^(Quantum|Echo|Atomize|Amalgam|Trapper|Entropy|Anomaly|Paradox|Synesthesia) Lv(\d+)/);
+ return m?m[1]+" Lv"+m[2]:raw;
+}
+let cmpDiffOnly=false;
+window.setCmpDiffOnly=function(v){cmpDiffOnly=!!v;openCompare(true)};
+let cmpShopCache={key:"",map:null,sub:null};
+function cmpShopResults(){
+ try{
+  if(typeof bmLatestReviewInfos!=="function"||typeof bmAssign!=="function")return null;
+  const latest=bmLatestReviewInfos();
+  if(!latest)return null;
+  const key=String(latest.sub.id||"")+"|"+String(latest.sub.updated_at||latest.sub.created_at||"")+"|"+String((latest.sub.result||"").length);
+  if(cmpShopCache.key!==key){
+   const results=bmAssign(latest.infos);
+   cmpShopCache={key,map:new Map(results.map(g=>[g.b.slug,g])),sub:latest.sub};
+  }
+  return cmpShopCache;
+ }catch(e){return null}
+}
+function cmpFarmDifficulty(c,useProto){
+ const gearText=String(c.x.gear||""),wepText=String(c.x.weapons||"");
+ const exoticCount=((gearText+" "+wepText).match(/\(exotic\b/gi)||[]).length;
+ const items=SLOTNAMES.map(sn=>(c.slots[sn]||{}).item||"").filter(Boolean);
+ const distinct=new Set(items.map(x=>x.replace(/\s*\(exotic\)\s*$/i,"").toLowerCase())).size;
+ const modCount=SLOTNAMES.reduce((n,sn)=>n+(splitTop((c.slots[sn]||{}).attrs||"",",").filter(p=>/\(mod\)/i.test(p)).length),0);
+ let score=exoticCount*2+Math.max(0,distinct-2)+modCount+(useProto?4:0);
+ const label=score<=5?"Easy":score<=8?"Moderate":score<=11?"Hard":"Very hard";
+ const dots=score<=5?"●○○○":score<=8?"●●○○":score<=11?"●●●○":"●●●●";
+ const reasons=[exoticCount+" exotic"+(exoticCount===1?"":"s"),distinct+" different gear pieces/brands",modCount+" gear mods"];
+ if(useProto)reasons.push("Prototype conversion / Escalation drops");
+ return {score,label,dots,reasons};
+}
+function cmpAlignedHTML(list,useProto){
+ const ctxs=list.map(b=>{
+  const x=useProto?b.proto:b;
+  return {b,x,slots:slotParts(x.gear),
+   talents:cmpPrefixMap(x.talents,["Mask","Chest","Holster","Backpack","Gloves","Kneepads","Other"]),
+   weapons:cmpPrefixMap(x.weapons,["Primary","Secondary","Sidearm","Skills","Specialization"]),
+   augMap:useProto?parseAugments(b.proto.augments):null,
+   brand:(String(x.gear||"").split("\n").find(l=>/^(Brand|Set\/brand):/.test(l))||"").replace(/^(Brand|Set\/brand):\s*/,"")};
+ });
+ /* Per-slot stat comparison: same slot + same stat across builds. */
+ const slotStatVals={};
+ SLOTNAMES.forEach(sn=>{
+  slotStatVals[sn]={};
+  ctxs.forEach((c,i)=>{
+   const attrs=(c.slots[sn]||{}).attrs||"";
+   splitTop(attrs,",").flatMap(p=>splitTop(p,";")).forEach(part=>{
+    const st=cmpStatParse(part);if(!st)return;
+    const arr=slotStatVals[sn][st.key]=slotStatVals[sn][st.key]||ctxs.map(()=>0);
+    arr[i]+=st.value;
+   });
+  });
+ });
+ function gearCell(c,i,sn){
+  const slot=c.slots[sn]||{item:"—",attrs:""};
+  const parts=splitTop(slot.attrs,",").flatMap(p=>splitTop(p,";")).map(p=>p.trim()).filter(Boolean);
+  const lines=parts.map(part=>{
+   const isMod=/\(mod\)/i.test(part);
+   const st=cmpStatParse(part);
+   let cls=isMod?"cmp-line cmp-mod":"cmp-line";
+   if(st&&list.length>1){
+    const allVals=slotStatVals[sn][st.key]||[];
+    const vals=allVals.filter(v=>v>0);
+    const best=Math.max(...vals),worst=Math.min(...vals);
+    const mine=allVals[i]||0;
+    if(best!==worst&&mine===best)cls+=" cmp-best";
+    else if(best!==worst&&mine===worst)cls+=" cmp-worst";
+   }
+   return `<span class="${cls}">${isMod?"<b>Mod:</b> ":""}${esc(part)}</span>`;
+  }).join("");
+  const aug=useProto?`<span class="cmp-line cmp-aug"><b>Augment:</b> ${esc(cmpAugShort(sn,c.augMap,slot.item+" "+slot.attrs,true))}</span>`:"";
+  return `<div class="cmp-piece">${esc(slot.item||"—")}</div>${lines||'<span class="cmp-empty">Stats not stated</span>'}${aug}`;
+ }
+ function textCell(lines){
+  const arr=(lines||[]).filter(Boolean);
+  return arr.length?arr.map(l=>`<span class="cmp-line">${esc(l)}</span>`).join(""):'<span class="cmp-empty">—</span>';
+ }
+ function weaponCell(c,slot){
+  const lines=c.weapons[slot]||[];
+  if(!lines.length)return '<span class="cmp-empty">—</span>';
+  const aug=useProto?`<span class="cmp-line cmp-aug"><b>Augment:</b> ${esc(cmpAugShort(slot,c.augMap,lines.join(" "),true))}</span>`:"";
+  return lines.map(l=>{
+   const parts=splitTop(l,",");
+   const name=(parts.shift()||l).trim();
+   const rest=parts.map(p=>p.trim()).filter(Boolean);
+   return `<div class="cmp-piece">${esc(name)}</div>${rest.map(p=>`<span class="cmp-line">${esc(p)}</span>`).join("")}`;
+  }).join("")+aug;
+ }
+ function modCell(c,sn){
+  const slot=c.slots[sn]||{item:"",attrs:""};
+  const mods=splitTop(slot.attrs,",").flatMap(p=>splitTop(p,";")).map(p=>p.trim()).filter(p=>/\(mod\)/i.test(p));
+  if(mods.length)return mods.map(m=>`<span class="cmp-line cmp-mod">${esc(m)}</span>`).join("");
+  if(/no mod slot/i.test(slot.attrs))return '<span class="cmp-empty">No mod slot</span>';
+  return '<span class="cmp-empty">No gear mod shown</span>';
+ }
+ function augCell(c,slot){
+  const item=SLOTNAMES.includes(slot)?((c.slots[slot]||{}).item||"")+" "+((c.slots[slot]||{}).attrs||""):(c.weapons[slot]||[]).join(" ");
+  return `<span class="cmp-line cmp-aug">${esc(cmpAugShort(slot,c.augMap,item,useProto))}</span>`;
+ }
+ const extraTalentSlots=[...new Set(ctxs.flatMap(c=>Object.keys(c.talents)))].filter(k=>k!=="Chest"&&k!=="Backpack");
+ const sections=[
+  ["Gear — slot vs slot",SLOTNAMES.map(sn=>[sn,(c,i)=>gearCell(c,i,sn)])],
+  ["Talents",[["Chest talent",c=>textCell(c.talents.Chest)],["Backpack talent",c=>textCell(c.talents.Backpack)],
+   ...extraTalentSlots.map(k=>[k==="Other"?"Other talent / effect":k+" talent",c=>textCell(c.talents[k])])]],
+  ["Weapons",[["Primary weapon",c=>weaponCell(c,"Primary")],["Secondary weapon",c=>weaponCell(c,"Secondary")],["Sidearm",c=>weaponCell(c,"Sidearm")]]],
+  ["Skills & specialization",[
+   ["Skill 1",c=>textCell([splitTop((c.weapons.Skills||[])[0]||"","+")[0]])],
+   ["Skill 2",c=>textCell([splitTop((c.weapons.Skills||[])[0]||"","+")[1]])],
+   ["Specialization",c=>textCell(c.weapons.Specialization)],
+   ["Exotic",c=>textCell(String(c.x.exotic||"").split("\n"))],
+   ["Set / brand bonuses",c=>textCell([c.brand])]]],
+  ["Gear mods — slot vs slot",SLOTNAMES.map(sn=>[sn+" mod",c=>modCell(c,sn)])],
+  ["Prototype augments — slot vs slot",[...SLOTNAMES,"Primary","Secondary","Sidearm"].map(sn=>[sn+" augment",c=>augCell(c,sn)])]
+ ];
+ const head=`<tr><th class="cmp-stat" scope="col">Slot</th>${list.map(b=>`<th scope="col">${esc(b.name)}<br><span class="meta">${esc(b.tier)} tier · ${esc(b.code)}</span></th>`).join("")}</tr>`;
+ const stripTags=h=>String(h).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().toLowerCase();
+ let hiddenRows=0,shownRows=0;
+ const body=sections.map(([title,rows])=>{
+  const rendered=rows.map(([label,fn])=>{
+   const cells=ctxs.map((c,i)=>fn(c,i));
+   const identical=list.length>1&&cells.every(x=>stripTags(x)===stripTags(cells[0]));
+   if(cmpDiffOnly&&identical){hiddenRows++;return ""}
+   shownRows++;
+   return `<tr><td class="cmp-stat" scope="row">${esc(label)}</td>${cells.map(x=>`<td>${x}</td>`).join("")}</tr>`;
+  }).join("");
+  return rendered?`<tr class="cmp-section"><td colspan="${list.length+1}">${esc(title)}</td></tr>`+rendered:"";
+ }).join("");
+ /* Winner summary: stat-total wins + per-slot stat wins. */
+ const totals=list.map(b=>compareTotals(b,useProto));
+ const totalKeys=new Map();totals.forEach(tm=>tm.forEach((v,k)=>totalKeys.set(k,v)));
+ const statWins=list.map(()=>0),slotWins=list.map(()=>0);
+ totalKeys.forEach((meta,key)=>{
+  const vals=totals.map(tm=>tm.has(key)?tm.get(key).value:0);
+  const best=Math.max(...vals);
+  if(best>0&&vals.filter(v=>v===best).length===1)statWins[vals.indexOf(best)]++;
+ });
+ SLOTNAMES.forEach(sn=>Object.values(slotStatVals[sn]).forEach(vals=>{
+  const present=vals.filter(v=>v>0);if(present.length<2)return;
+  const best=Math.max(...present);
+  if(vals.filter(v=>v===best).length===1)slotWins[vals.indexOf(best)]++;
+ }));
+ const farm=ctxs.map(c=>cmpFarmDifficulty(c,useProto));
+ const shop=cmpShopResults();
+ const shopFor=b=>shop&&shop.map?shop.map.get(b.slug):null;
+ const winnerIdx=list.map((b,i)=>i).sort((a,b)=>(statWins[b]-statWins[a])||(slotWins[b]-slotWins[a])||(tierRank[list[a].tier]-tierRank[list[b].tier])||(list[a].rank-list[b].rank))[0];
+ const winnerSummary=list.length>1?`<h3 class="cmp-slot-title">Winner summary</h3>
+ <p class="cmp-slot-sub">🏆 <b>${esc(list[winnerIdx].name)}</b> wins the most stat totals (${statWins[winnerIdx]} of ${totalKeys.size} stats, ${slotWins[winnerIdx]} per-slot stat wins). Wins count unique highest totals only — ties win for nobody. This is sheet math, not a full damage simulation: talents, set bonuses and playstyle sit on top — read it strongest when comparing builds for the same role.</p>
+ <div class="cmp-cards">${list.map((b,i)=>{const g=shopFor(b);return `<div class="cmp-card">${i===winnerIdx?'<span class="badge tier-S">🏆 Winner</span>':""}<h3>${esc(b.name)}</h3>
+ <span class="cmp-line"><b>Stat totals won:</b> ${statWins[i]} / ${totalKeys.size}</span>
+ <span class="cmp-line"><b>Per-slot stats won:</b> ${slotWins[i]}</span>
+ <span class="cmp-line"><b>Farm difficulty:</b> ${farm[i].dots} ${farm[i].label} <span class="meta">(estimate — ${esc(farm[i].reasons.join(" · "))})</span></span>
+ <span class="cmp-line"><b>Build Shop:</b> ${g?esc(g.haveCount+" of "+g.total+" exact pieces owned"+(g.missingCount?" · "+g.missingCount+" missing":" · ✓ Ready now")):"no reviewed inventory yet"}</span>
+ </div>`}).join("")}</div>`:"";
+ /* Build Shop overlap: shared required pieces + exact ownership. */
+ const shared=[];
+ [...SLOTNAMES,"Primary","Secondary","Sidearm"].forEach(slot=>{
+  const byItem=new Map();
+  ctxs.forEach((c,i)=>{
+   const label=SLOTNAMES.includes(slot)?((c.slots[slot]||{}).item||""):(((c.weapons[slot]||[])[0]||"").split("(")[0].trim());
+   const key=label.replace(/\s*\(exotic\)\s*$/i,"").trim().toLowerCase();
+   if(!key)return;
+   if(!byItem.has(key))byItem.set(key,{label:label.replace(/\s*\(exotic\)\s*$/i,""),who:[]});
+   byItem.get(key).who.push(list[i].name);
+  });
+  byItem.forEach(v=>{if(v.who.length>1)shared.push(slot+": "+v.label+" — shared by "+v.who.join(" + "))});
+ });
+ const shopRows=list.map(b=>{
+  const g=shopFor(b);
+  if(!g)return `<tr><td class="cmp-stat" scope="row">${esc(b.name)}</td><td colspan="${list.length}"><span class="cmp-empty">No reviewed inventory yet — submit a review in Inventory and Build Shop exact matching will show what you own for this build.</span></td></tr>`;
+  const have=g.have.map(r=>r.slot+": "+(r.piece?r.piece.name:r.label)).join(" · ")||"none yet";
+  const miss=[...g.missing.map(r=>r.slot+": "+r.label),...g.needMods.map(m=>"Mod: "+m.label+" ×"+m.quantity)].join(" · ")||"nothing — ✓ Ready now";
+  return `<tr><td class="cmp-stat" scope="row">${esc(b.name)}</td><td colspan="${list.length}"><span class="cmp-line">✅ <b>Exact pieces owned (${g.haveCount}/${g.total}):</b> ${esc(have)}</span><span class="cmp-line">❌ <b>Still missing:</b> ${esc(miss)}</span>${g.modify.length?`<span class="cmp-line">🟡 <b>Modify:</b> ${esc(g.modify.map(m=>m.slot+" "+m.name+(m.changes.length?" — "+m.changes.join("; "):"")).join(" · "))}</span>`:""}</td></tr>`;
+ }).join("");
+ const overlap=`<h3 class="cmp-slot-title">Build Shop overlap</h3>
+ <p class="cmp-slot-sub">${shared.length?"These builds share gear, so farming once covers more than one build:":"No slot uses the exact same piece across these builds — each build needs its own gear in every slot."}</p>
+ ${shared.length?`<div class="cmp-cards"><div class="cmp-card">${shared.map(x=>`<span class="cmp-line">🔁 ${esc(x)}</span>`).join("")}</div></div>`:""}
+ <div class="cmp-scroll" tabindex="0" aria-label="Build Shop exact ownership for compared builds"><table class="cmp-table cmp-slot-table"><tbody>${shopRows}</tbody></table></div>
+ <p class="cmp-note">Exact ownership uses the Build Shop engine: a piece only counts when slot, set/brand, core + minor stats, talent, mods and Prototype augment fit. Each copy is assigned to one build only across the whole library, so a piece counted here may be assigned to a readier build in Build Shop.</p>`;
+ return winnerSummary+`<h3 class="cmp-slot-title">Slot-by-slot comparison</h3>
+ <p class="cmp-slot-sub">Every category lines up in the same row for every build — Mask vs Mask, Chest vs Chest, Holster vs Holster, Backpack vs Backpack, Gloves vs Gloves, Kneepads vs Kneepads, then talents, weapons, skills, mods and augments. On gear pieces, <span style="color:#2dd4bf;font-weight:800">teal</span> is the highest roll for that stat in that slot and <span style="color:#f87171;font-weight:800">red</span> is the lowest.</p>
+ <div class="toggle" role="group" aria-label="Show all rows or differences only" style="margin:0 0 14px"><button aria-pressed="${!cmpDiffOnly}" onclick="setCmpDiffOnly(false)">All rows</button><button aria-pressed="${cmpDiffOnly}" onclick="setCmpDiffOnly(true)">Differences only</button></div>
+ ${cmpDiffOnly?`<p class="cmp-slot-sub">Showing ${shownRows} rows that differ · ${hiddenRows} identical rows hidden.</p>`:""}
+ <div class="cmp-scroll" tabindex="0" aria-label="Slot by slot comparison table, scroll sideways on small screens"><table class="cmp-table cmp-slot-table"><thead>${head}</thead><tbody>${body||`<tr><td colspan="${list.length+1}"><span class="cmp-empty">No differences — these builds match in every slot shown.</span></td></tr>`}</tbody></table></div>`+overlap;
+}
 window.openCompare=function(keepOpen){
  const list=[...compareSet].map(slug=>DATA.builds.find(x=>x.slug===slug)).filter(Boolean);
  const d=$("#compare-dialog");
@@ -998,7 +1224,7 @@ window.openCompare=function(keepOpen){
  <div class="cmp-legend"><span><span class="sw" style="background:#2dd4bf"></span>Highest</span><span><span class="sw" style="background:#f87171"></span>Lowest</span><span>Bar = share of the highest total · −number = how far behind the highest</span></div>
  <div class="cmp-scroll" tabindex="0" aria-label="Stat comparison table, scroll sideways on small screens"><table class="cmp-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>
  <p class="cmp-note">Totals are the exact sum of each build's target rolls — cores, minor attributes and gear mods. Set/brand bonuses, talents and weapon bonuses sit on top of these numbers and are shown in each full build. “—” means that stat is not in the build's target rolls.</p>
- <div class="comparegrid" style="margin-top:18px">${list.map(b=>`<div class="slotcard"><h3>${esc(b.name)}</h3>${expand("Talents",talentHTML(compareProto?b.proto.talents:b.talents),true)}${expand("Weapons & skills",weaponHTML(compareProto?b.proto.weapons:b.weapons,null),true,"Equip one card from each section.")}</div>`).join("")}</div>`;
+ ${cmpAlignedHTML(list,compareProto)}`;
  if(!keepOpen||!d.open)openDlg(d);
 };
 /* Structured fields only: equipped slot items + primary weapon + role/mode/name */
