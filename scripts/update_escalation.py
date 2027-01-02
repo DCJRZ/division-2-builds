@@ -14,7 +14,7 @@ import os
 import re
 import sys
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 URL = "https://prototrack.gg/target-loot/target-loot.php"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "escalation.json")
@@ -89,11 +89,34 @@ def parse(page):
     }
 
 
+def expected_date(now=None):
+    """Rotation date for the current 08:00 UTC reset period."""
+    now = now or datetime.now(timezone.utc)
+    if now.hour < 8:
+        now -= timedelta(days=1)
+    return now.strftime("%Y-%m-%d")
+
+
 def main():
+    want = expected_date()
+    # Frequent cron retries are cheap: once today's rotation is saved, stop.
+    try:
+        with open(OUT, encoding="utf-8") as fh:
+            if json.load(fh).get("date") == want:
+                print(f"escalation.json already current: {want}")
+                return
+    except Exception:
+        pass
     req = urllib.request.Request(URL, headers={"User-Agent": "division2-builds-site/1.0 (+daily escalation fetch)"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         page = resp.read().decode("utf-8", "replace")
     data = parse(page)
+    if data["date"] != want:
+        # ProtoTrack has not published the new rotation yet (or published
+        # early). Never overwrite with a stale/future date; the next cron
+        # retry will pick it up. Exit 0 so retries stay green, not failed.
+        print(f"ProtoTrack still showing {data['date']}, waiting for {want}; keeping saved file")
+        return
     tmp = OUT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=2, ensure_ascii=False)
