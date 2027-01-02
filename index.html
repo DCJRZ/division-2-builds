@@ -566,6 +566,16 @@ html[data-theme=light] .rv-have-need h5.need{color:#8a6d00}
 .rv-donebtn{border:1px solid rgba(62,207,122,.7);color:#3ecf7a;background:rgba(62,207,122,.12);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;margin-top:10px}
 html[data-theme=light] .rv-donebtn{color:#177245}
 .rv-row[hidden],.rv-segment[hidden]{display:none}
+/* Mobile overflow + sticky offset fixes (2027-01-02 audit) */
+html{scroll-padding-top:76px}
+input[type=file]{display:block;width:100%;max-width:100%;min-width:0;margin:8px 0}
+input,select,textarea{max-width:100%}
+.formgrid label,.formgrid select,.formgrid input{min-width:0}
+input[type=search]{min-width:min(220px,100%)}
+.catcard b{white-space:normal}
+td,th,.slotcard p,code,figcaption{overflow-wrap:anywhere}
+img{max-width:100%}
+.mission,.panel,.card,.rolecard{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -670,6 +680,7 @@ const ESC_FALLBACK={
 }
 ;
 window.openDlg=function(d){if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute("open","")}};
+document.addEventListener("DOMContentLoaded",()=>{const d=document.querySelector("#detail");if(d)d.addEventListener("close",()=>{if(DATA.builds.some(b=>"#"+b.slug===location.hash))history.replaceState(null,"",location.pathname+location.search)})});
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function code(name){let h=2166136261;for(const c of name){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const A="0123456789ABCDEFGHJKMNPQRSTVWXYZ";let s="";for(let i=0;i<6;i++){s=A[h%32]+s;h=Math.floor(h/32)}return "D2-"+s}
@@ -723,7 +734,7 @@ function searchSuggestions(raw){const q=norm(raw);if(q.length<2)return[];
   .sort((a,b)=>b.sc-a.sc||b.v.count-a.v.count).slice(0,8).map(x=>x.v)}
 const byName=Object.fromEntries(DATA.builds.map(b=>[b.name,b]));
 const tierRank={S:0,A:1,B:2,C:3};
-let favs=new Set(JSON.parse(localStorage.getItem("d2-favs")||"[]"));
+let favs=new Set((()=>{try{return JSON.parse(localStorage.getItem("d2-favs")||"[]")}catch(e){return[]}})());
 DATA.builds.forEach(b=>{b.season="Y8S4";b.updated="2026-12-31"});
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}};
 let ownedSet=new Set(store("d2-inventory",[]));
@@ -734,7 +745,7 @@ const t=k=>(I18N[LANG]||I18N.en)[k]||I18N.en[k]||k;
 function badges(b){return `<span class="badge tier-${esc(b.tier)}">${esc(b.tier)} tier</span><span class="badge">${esc(b.metaRole)} #${esc(b.rank)}</span><span class="badge">${esc(b.code)}</span>`}
 const SLOTNAMES=["Mask","Chest","Holster","Backpack","Gloves","Kneepads"];
 function slotParts(gear){const out={};String(gear||"").split("\n").forEach(line=>{const m=line.match(/^(Mask|Chest|Holster|Backpack|Gloves|Kneepads):\s*(.+)$/);if(m&&!out[m[1]]){const bits=m[2].split(/\s+—\s+/);out[m[1]]={item:(bits[0]||"").trim(),attrs:(bits.slice(1).join(" — ")||"").trim()}}});return out}
-function corePips(b,gear){const slots=slotParts(gear||b.gear);let r=0,bl=0,y=0,u=0;SLOTNAMES.forEach(sn=>{const a=(slots[sn]?.attrs||"").split(",")[0];if(/Weapon Damage/i.test(a))r++;else if(/Armor/i.test(a))bl++;else if(/Skill Tier/i.test(a))y++;else u++});
+function corePips(b,gear){const slots=slotParts(gear||b.gear);let r=0,bl=0,y=0,u=0;SLOTNAMES.forEach(sn=>{const x=slots[sn]||{item:"",attrs:""},a=splitTop(x.attrs,",")[0]||"";if(/memento|ninjabike/i.test(x.item)){if(/Weapon Damage|\bWD\b/i.test(x.attrs))r++;if(/\+[\d,]+ Armor\b/i.test(x.attrs))bl++;if(/Skill Tier/i.test(x.attrs))y++}else if(/Weapon Damage|\bWD\b/i.test(a))r++;else if(/Armor/i.test(a))bl++;else if(/Skill Tier/i.test(a))y++;else u++});
  return `<div class="pips" aria-label="Core split ${r} red, ${bl} blue, ${y} yellow">${"●".repeat(0)}${Array(r).fill('<span class="pip red" title="Red core"></span>').join("")}${Array(bl).fill('<span class="pip blue" title="Blue core"></span>').join("")}${Array(y).fill('<span class="pip yellow" title="Yellow core"></span>').join("")}${Array(u).fill('<span class="pip unknown" title="Core not parsed"></span>').join("")}<span class="meta">${r}R / ${bl}B / ${y}Y</span></div>`}
 function gearTiles(b,gear){const slots=slotParts(gear||b.gear);return `<div class="geartiles">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—"};return `<div class="tile ${/exotic/i.test(x.item)?"exotic":""}"><span class="slot">${sn}</span><span class="item">${esc(x.item.replace(/\s*\(exotic\)$/i,""))}</span></div>`}).join("")}</div>`}
 let compareSet=new Set(store("d2-compare",[]));
@@ -744,11 +755,11 @@ const CHIPS=[["S tier","tier:S"],["A tier","tier:A"],["Solo","mode:solo"],["Grou
 function renderChips(){$("#filter-chips").innerHTML=CHIPS.map(([label,key])=>`<button class="fchip" aria-pressed="${chipState.has(key)}" onclick="toggleChip('${key}')">${label}</button>`).join("")+(chipState.size?`<button class="fchip" onclick="clearChips()">Clear filters ×</button>`:"")}
 window.toggleChip=function(k){chipState.has(k)?chipState.delete(k):chipState.add(k);renderChips();renderMeta();if(rendered.has("builds"))renderBuilds()};
 window.clearChips=function(){chipState.clear();renderChips();renderMeta();if(rendered.has("builds"))renderBuilds()};
-function chipMatch(b){for(const k of chipState){if(k.startsWith("tier:")&&b.tier!==k.slice(5))return false;if(k==="saved"&&!favs.has(b.slug))return false;if(k==="makeable"&&inventoryStatus(b).missing.length)return false;if(k.startsWith("mode:")&&!(b.mode+" "+b.category).toLowerCase().includes(k.slice(5)))return false}return true}
+function chipMatch(b){for(const k of chipState){if(k.startsWith("tier:")&&b.tier!==k.slice(5))return false;if(k==="saved"&&!favs.has(b.slug))return false;if(k==="makeable"&&inventoryStatus(b).missing.length)return false;if(k.startsWith("mode:")){const mm=b.mode.toLowerCase(),want=k.slice(5);const ok=want==="pvp"?/pvp|dark zone|conflict/.test(mm):mm.includes(want);if(!ok)return false}}return true}
 function filters(){const raw=$("#q").value.trim(),c=$("#fcat").value,m=$("#fmode").value;
  const list=DATA.builds.map(b=>{const r=searchScore(b,raw);b._score=r.score;b._why=r.why;return b})
-  .filter(b=>chipMatch(b)&&b._score>0&&(!c||b.category.startsWith(c))&&(!m||b.mode.toLowerCase().includes(m.toLowerCase())));
- const el=$("#search-count");if(el)el.textContent=raw?`${list.length} result${list.length===1?"":"s"} for “${raw}” across all ${DATA.builds.length} builds`:"";
+  .filter(b=>chipMatch(b)&&b._score>0&&(!c||b.category.startsWith(c))&&(!m||(m==="PvP"?/pvp|dark zone|conflict/i.test(b.mode):b.mode.toLowerCase().includes(m.toLowerCase().replace(/s$/,"")))));
+ const el=$("#search-count");if(el)el.textContent=raw?`${list.length} result${list.length===1?"":"s"} for “${raw}” across all ${DATA.builds.length} builds`:(c||m||chipState.size)?`${list.length} of ${DATA.builds.length} builds match the filters`:"";
  return raw?list.sort((a,b)=>(b._score-a._score)||(tierRank[a.tier]-tierRank[b.tier])||a.rank-b.rank):list}
 const CATPLAIN={"Weapon DPS":"Shoot enemies down fast","Skill & Status":"Turrets, drones, fire and crowd control","Tank & Support":"Stay alive and protect the team","Hybrid & PvP":"Mixed damage, healing and player-vs-player"};
 function glossaryHTML(){return expand("New here? Plain-English terms",`<div class="glossary">${[["Red / Blue / Yellow cores","Red = weapon damage. Blue = armor. Yellow = stronger skills."],["CHC / CHD","Critical Hit Chance / Critical Hit Damage. CHC caps at 60%."],["HazPro","Hazard Protection — resist fire, shock, bleed and other status effects. Caps at 100%."],["PfE","Protection from Elites — take less damage from yellow-bar elites. Caps at 80%."],["Prototype","A stronger upgraded version of normal gear and weapons. Exotics do not get Prototype versions."],["Talent","A special bonus on chest, backpack or a weapon. Hover or tap a talent line to see what it does."],["Exotic","Rare named gear or weapon with a unique talent. Only one exotic gear piece can be worn."],["Meta / tier","Meta means strongest current choices. S is best, then A, B and C."]].map(x=>`<div class="term"><b>${x[0]}</b><br>${x[1]}</div>`).join("")}</div>`)}
@@ -758,7 +769,7 @@ let bestRoleIdx=Math.min(BEST_ROLES.length-1,Math.max(0,parseInt(localStorage.ge
 function bestRoleCardHTML(){const r=BEST_ROLES[bestRoleIdx],b=byName[r.build];if(!b)return "";
  const inv=inventoryStatus(b);
  return `<article class="rolecard" onclick="openBuild('${b.slug}')" title="Open full build info">${badges(b)}${ownedSet.size?`<span class="badge ${inv.missing.length?"":"tier-S"}">${inv.missing.length?inv.owned+"/"+inv.total+" "+t("owned"):t("makeable")}</span>`:""}
- <div class="roleeyebrow">#1 best build for this role · best of ${r.field} build${r.field===1?"":"s"}</div>
+ <div class="roleeyebrow">#1 best build for this role · best of ${DATA.builds.filter(x=>x.metaRole===r.role).length||r.field} builds in this role</div>
  <h3>${favs.has(b.slug)?"★ ":""}${esc(b.name)}</h3>
  <p class="meta">${esc(r.role)}<br>${esc(b.mode)}<br>Exotic: ${esc(b.exotic.replace(/\n/g," · "))}</p>
  <div class="mathbox"><b>Why it wins — the math:</b> ${esc(r.math)}.</div>
@@ -784,7 +795,7 @@ function renderModes(){$("#modes-wrap").innerHTML="<h2>Builds by game mode</h2>"
  `<div class="mission"><h3>${esc(m["Game Mode"])}</h3>
  <p>Solo: ${buildLink(m["Top Solo Build"])}<br>Group / Meta: ${buildLink(m["Top Group / Meta Build"])}<br>Support: ${buildLink(m["Support / Utility Option"])}</p>
  <p class="meta">${esc(m["Key Mode Mechanics & Tips"])}</p></div>`).join("")}
-function buildLink(name){const b=byName[name];return b?`<button class="linkbtn" onclick="openBuild('${b.slug}')">${esc(name)}</button>`:esc(name)}
+function buildLink(name){const b=byName[name]||byName[String(name||"").replace(/\s*\(.*$/,"").trim()];return b?`<button class="linkbtn" onclick="openBuild('${b.slug}')">${esc(name)}</button>`:esc(name)}
 /* ---- Escalation: match a drop to builds, Aim to build = top 3 by Meta ---- */
 const ALIASES={"striker":["striker"],"china light industries":["china light"],"walker, harris & co":["walker"],"walker, harris & co.":["walker"],
  "marksman rifle":["marksman","model 700","m700","nemesis","white death","prima donna","blizzard","hotshot","aces and eights","chainkiller"],
@@ -797,8 +808,9 @@ function matchBuilds(loot){const key=loot.toLowerCase().trim();
  return DATA.builds.map(b=>{const gear=b.gear.toLowerCase(),wep=b.weapons.toLowerCase().replace(/striker (drone|shield)/g,"");
    let hits=0;for(const t of terms){hits+=(gear.split(t).length-1)+(wep.split(t).length-1)+(b.name.toLowerCase().includes(t)?2:0)}
    return {b,hits}}).filter(x=>x.hits>0)
-  .sort((x,y)=>(tierRank[x.b.tier]-tierRank[y.b.tier])||(x.b.rank-y.b.rank)||(y.hits-x.hits))}
+  .sort((x,y)=>(y.hits-x.hits)||(tierRank[x.b.tier]-tierRank[y.b.tier])||(x.b.rank-y.b.rank))}
 function renderEscalation(escData,stale){
+ escData=escData&&Array.isArray(escData.missions)?escData:ESC_FALLBACK;
  const missions=escData.missions.map(m=>{const matches=matchBuilds(m.loot),aim=matches.slice(0,3);
   return `<div class="mission"><h3>${esc(m.mission)} ${m.priority?'<span class="badge tier-S">Priority farm</span>':""}</h3>
   <p>Dropping: <span class="loot">${esc(m.loot)}</span></p>
@@ -807,14 +819,14 @@ function renderEscalation(escData,stale){
   </div>`}).join("");
  const caches=(escData.vendorCaches||[]).map(c=>`<tr><td>${esc(c.cache)}</td><td><strong>${esc(c.contents)}</strong></td></tr>`).join("");
  $("#view-escalation").innerHTML=vendorPanelHTML()+`<h2>Daily Escalation target loot — ${esc(escData.date)}</h2>
- <p class="count">${stale?"Showing last saved rotation — live file unavailable. ":""}Resets daily 08:00 UTC · missions rotate weekly · source: <a href="${esc(escData.sourceUrl)}" target="_blank" rel="noopener">ProtoTrack</a></p>
+ <p class="count">${stale?"Showing last saved rotation — live rotation may have changed. ":""}Resets daily 08:00 UTC · missions rotate weekly · source: <a href="${esc(escData.sourceUrl)}" target="_blank" rel="noopener">ProtoTrack</a></p>
  ${missions}<h2>Escalation vendor caches</h2><table>${caches}</table>`}
-async function loadEscalation(){try{const r=await fetch("escalation.json",{cache:"no-store"});if(!r.ok)throw 0;renderEscalation(await r.json(),false)}
+async function loadEscalation(){try{const r=await fetch("escalation.json",{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();const reset=new Date();if(reset.getUTCHours()<8)reset.setUTCDate(reset.getUTCDate()-1);const today=reset.toISOString().slice(0,10);renderEscalation(j,!j||j.date!==today)}
  catch(e){renderEscalation(ESC_FALLBACK,true)}}
 /* ---- Detail ---- */
 let current=null,proto=false;
-window.openBuild=function(s){current=DATA.builds.find(b=>b.slug===s);proto=false;drawDetail();
- const d=$("#detail");openDlg(d);history.replaceState(null,"","#"+s)};
+window.openBuild=function(s){const found=DATA.builds.find(b=>b.slug===s);if(!found)return;current=found;proto=false;drawDetail();
+ const d=$("#detail");d.scrollTop=0;openDlg(d);history.replaceState(null,"","#"+s)};
 
 function field(t,v){return v?`<div class="field"><h4>${t}</h4><p>${esc(v)}</p></div>`:""}
 function expand(title,body,open,intro){return body?`<details class="expand" ${open?"open":""}><summary>${title}</summary><div class="body">${intro?`<p class="sectionintro">${intro}</p>`:""}${body}</div></details>`:""}
@@ -846,10 +858,10 @@ function weaponHTML(text,augMap){const cards=String(text||"").split("\n").filter
 function pieceHeadHTML(slot,item,rarityOverride){const name=String(item||"—").replace(/\s*\((?:exotic|named|prototype)\)\s*$/i,"").trim();const rarity=rarityOverride||reviewRarity(name,item,slot);const brand=reviewBrand(name,"");return {name,rarity,brand,html:`<div class="piecehead"><div class="pieceicon" title="${esc(brand)} symbol" aria-label="${esc(brand)} symbol">${esc(reviewIconText(brand,name))}</div><div><div class="pieceslot">${esc(slot)}</div><div class="piecename">${esc(name)}</div><span class="raritybadge">${esc(rarity)}</span>${brand&&norm(brand)!==norm(name)?` <span class="raritybadge" style="--rarity:#93a5c4">${esc(brand)}</span>`:""}</div></div>`}}
 function slotLayout(gear,augMap){const slots=slotParts(gear);const brand=String(gear||"").split("\n").find(x=>/^(Brand|Set\/brand):/.test(x));return `<div class="slotgrid">${SLOTNAMES.map(sn=>{const x=slots[sn]||{item:"—",attrs:""};const h=pieceHeadHTML(sn,x.item,augMap&&!/\(exotic\)/i.test(x.item)?"Prototype":null);return `<div class="slotcard rarity-${h.rarity.toLowerCase().replace(/\s+/g,"-")}">${h.html}${statChips(x.attrs)}${augMap?augmentHTML(sn,augMap,x.item+" "+x.attrs):""}</div>`}).join("")}${brand?`<div class="slotcard"><h4>Set / brand bonuses</h4><div class="item">Why these pieces work together</div><p>${esc(brand.replace(/^(Brand|Set\/brand):\s*/,""))}</p></div>`:""}</div>`}
 function farmItems(b){const slots=slotParts(b.gear);const items=SLOTNAMES.map(sn=>`${sn}: ${(slots[sn]||{}).item||"—"}`);String(b.weapons||"").split("\n").forEach(l=>{if(/^(Primary|Secondary|Sidearm):/.test(l))items.push(l.split("(")[0].trim())});return items}
-function farmHTML(b){const key="d2-farm-"+b.slug,done=new Set(store(key,[])),items=farmItems(b),pct=items.length?Math.round(done.size/items.length*100):0;
- return `<p class="count">Farm progress on this device: ${done.size}/${items.length} pieces (${pct}%)</p><div class="progress"><i style="width:${pct}%"></i></div>${items.map((x,i)=>`<label class="checkrow"><input type="checkbox" ${done.has(i)?"checked":""} onchange="toggleFarm(${i},this.checked)"><span>${esc(x)}</span></label>`).join("")}`}
-window.toggleFarm=function(i,on){const key="d2-farm-"+current.slug,done=new Set(store(key,[]));on?done.add(i):done.delete(i);localStorage.setItem(key,JSON.stringify([...done]));queueSync();drawDetail(true)};
-function drawDetail(keepScroll){const b=current,p=b.proto,d=$("#detail"),st=keepScroll?d.scrollTop:0;
+function farmHTML(b){const key="d2-farm-"+b.slug,items=farmItems(b),done=new Set(store(key,[]).filter(i=>i>=0&&i<items.length)),pct=items.length?Math.round(done.size/items.length*100):0;
+ return `<p class="count farm-count">Farm progress on this device: ${done.size}/${items.length} pieces (${pct}%)</p><div class="progress"><i class="farm-bar" style="width:${pct}%"></i></div>${items.map((x,i)=>`<label class="checkrow"><input type="checkbox" ${done.has(i)?"checked":""} onchange="toggleFarm(${i},this.checked,this)"><span>${esc(x)}</span></label>`).join("")}`}
+window.toggleFarm=function(i,on,el){const key="d2-farm-"+current.slug,done=new Set(store(key,[]));on?done.add(i):done.delete(i);localStorage.setItem(key,JSON.stringify([...done]));queueSync();const box=el&&el.closest?el.closest("details"):null;if(box){const total=box.querySelectorAll('.checkrow input[type="checkbox"]').length,pct=total?Math.round(done.size/total*100):0,c=box.querySelector(".farm-count"),bar=box.querySelector(".farm-bar");if(c)c.textContent=`Farm progress on this device: ${done.size}/${total} pieces (${pct}%)`;if(bar)bar.style.width=pct+"%"}else drawDetail(true)};
+function drawDetail(keepScroll){const b=current,p=b.proto,d=$("#detail"),st=keepScroll?d.scrollTop:0,openSecs=keepScroll?new Map([...d.querySelectorAll("details.expand")].map(x=>{const s=x.querySelector("summary");return s?[s.textContent.trim(),x.open]:null}).filter(Boolean)):null;
  d.innerHTML=`<div class="proto-anim"><button class="close" onclick="document.querySelector('#detail').close()">Close</button>
  <h2 style="margin:0 40px 10px 0;font-size:32px;line-height:1.2">${esc(b.name)}</h2>${badges(b)}
  <p class="meta">${esc(b.category)} · ${esc(b.mode)}<br>Code ${esc(b.code)} · Y8S4 · Updated Dec 31, 2026</p>
@@ -865,6 +877,7 @@ function drawDetail(keepScroll){const b=current,p=b.proto,d=$("#detail"),st=keep
  ${expand("Farm progress checklist",farmHTML(b),false,"Tick each piece as you get it. Progress saves on this device and syncs to your profile when logged in.")}
  ${expand("Why this rank",noteHTML(b.basis,"Ranking reason"),true)}${glossaryHTML()}
  <div class="stickyactions"><button class="action" aria-pressed="${favs.has(b.slug)}" onclick="toggleFav()">${favs.has(b.slug)?"★ Saved":"☆ Save"}</button><button class="action" onclick="copyLoadout(this)">Copy loadout</button><button class="action" aria-pressed="${compareSet.has(b.slug)}" onclick="toggleCompare('${b.slug}')">${compareSet.has(b.slug)?"✓ Comparing":"＋ Compare"}</button><button class="action" onclick="copyShareSlug(current.slug,this)">Share</button><button class="action primary" onclick="document.querySelector('#detail').close()">Done</button></div></div>`;
+ if(openSecs)d.querySelectorAll("details.expand").forEach(x=>{const s=x.querySelector("summary"),t=s?s.textContent.trim():"";if(openSecs.has(t))x.open=openSecs.get(t)});
  if(keepScroll)d.scrollTop=st}
 window.setProto=function(v){proto=v;drawDetail(true)};
 window.toggleFav=function(){toggleFavSlug(current.slug)};
@@ -930,7 +943,7 @@ window.browsePick=function(i){
 let myTier=store("d2-mytier",{S:[],A:[],B:[],C:[],D:[]});let sharedTier=null;
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
-let tlSelected=new Set(),tlTierPick="S";
+let tlSelected=new Set(),tlTierPick="S",tlQuery="";
 function tlMatches(q){return DATA.builds.map(b=>({b,score:searchScore(b,q||"").score})).filter(x=>x.score>0).sort((x,y)=>y.score-x.score||tierRank[x.b.tier]-tierRank[y.b.tier]||x.b.rank-y.b.rank||x.b.name.localeCompare(y.b.name)).map(x=>x.b)}
 function renderTlPicker(){
  const qEl=$("#tl-q");if(!qEl)return;const q=qEl.value.trim();
@@ -942,25 +955,25 @@ function renderTlPicker(){
  const add=$("#tl-add");if(add)add.textContent=tlSelected.size?`Add ${tlSelected.size} build${tlSelected.size===1?"":"s"} to ${tlTierPick} tier`:`Add to ${tlTierPick} tier`}
 window.tlToggle=function(slug){tlSelected.has(slug)?tlSelected.delete(slug):tlSelected.add(slug);renderTlPicker()};
 window.tlPickTier=function(t){tlTierPick=t;renderTlPicker()};
-window.tierSearch=function(){renderTlPicker()};
+window.tierSearch=function(){tlQuery=$("#tl-q")?.value||"";renderTlPicker()};
 function renderTierList(){
  const viewing=sharedTier!==null, list=viewing?sharedTier:myTier;
  $("#tierlist-wrap").innerHTML=`<h2>Player Tier List Maker</h2><p class="count">${viewing?"Viewing a shared list — your own list is untouched.":"Build your own S–D list and share it — the whole list travels in the link, no account needed."}</p>
  ${viewing?`<div class="panel"><button class="btn" onclick="tierCopyShared()">Copy to mine</button><button class="btn2" onclick="sharedTier=null;renderTierList()">Back to my list</button></div>`:""}
- <div class="panel"><label style="display:block;color:var(--muted);font-size:14px">Search builds — tap to multi-select<input id="tl-q" class="picksearch" type="search" placeholder="Type Striker, healer, tank, Coyote…" autocomplete="off" oninput="tierSearch()"></label>
+ <div class="panel"><label style="display:block;color:var(--muted);font-size:14px">Search builds — tap to multi-select<input id="tl-q" class="picksearch" type="search" value="${esc(tlQuery)}" placeholder="Type Striker, healer, tank, Coyote…" autocomplete="off" oninput="tierSearch()"></label>
  <div class="selectedrow" id="tl-selected" aria-label="Selected builds"></div>
  <div class="pickresults" id="tl-results" aria-label="Matching builds"></div><p class="pickmore" id="tl-more"></p>
  <p class="meta" style="margin:14px 0 0">Put selected builds in tier:</p>
  <div class="tierpick">${["S","A","B","C","D"].map(t=>`<button type="button" class="chip tl-tierchip" data-tier="${t}" aria-pressed="${t==="S"}" onclick="tlPickTier('${t}')">${t}</button>`).join("")}</div>
- <button class="btn" id="tl-add" onclick="tierAdd()">Add to S tier</button><button class="btn2" onclick="tierShare()">Copy share link</button><button class="btn2" onclick="tierClear()">Clear list</button></div>
+ ${viewing?'<span class="meta">Shared list — copy it to yours to edit.</span>':'<button class="btn" id="tl-add" onclick="tierAdd()">Add to S tier</button><button class="btn2" onclick="tierShare()">Copy share link</button><button class="btn2" onclick="tierClear()">Clear list</button>'}</div>
  ${["S","A","B","C","D"].map(t=>`<div class="tierrow"><div class="tierlab">${t}</div><div class="chips">${(list[t]||[]).map(slug=>{const b=DATA.builds.find(x=>x.slug===slug);return b?`<button class="chip" onclick="openBuild('${slug}')">${esc(b.name)}</button>${viewing?"":`<button class="chip" title="Remove" onclick="tierRemove('${t}','${slug}')">✕</button>`}`:""}).join("")||'<span class="meta">Empty</span>'}</div></div>`).join("")}`;renderTlPicker()}
-window.tierCopyShared=function(){if(sharedTier){myTier=JSON.parse(JSON.stringify(sharedTier));localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();sharedTier=null;renderTierList()}};
+window.tierCopyShared=function(){if(sharedTier){if(Object.values(myTier).some(a=>a.length)&&!confirm("Replace your own tier list with this shared list?"))return;myTier=JSON.parse(JSON.stringify(sharedTier));localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();sharedTier=null;renderTierList()}};
 window.tierAdd=function(){if(sharedTier){alert("Copy the shared list to yours first.");return}if(!tlSelected.size){alert("Type in the search bar and tap at least one build first.");return}
  tlSelected.forEach(slug=>{Object.keys(myTier).forEach(k=>myTier[k]=(myTier[k]||[]).filter(x=>x!==slug));myTier[tlTierPick].push(slug)});
  tlSelected.clear();
  localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
 window.tierRemove=function(t,slug){myTier[t]=myTier[t].filter(x=>x!==slug);localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
-window.tierClear=function(){myTier={S:[],A:[],B:[],C:[],D:[]};localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
+window.tierClear=function(){if(sharedTier)return;if(!confirm("Clear your whole tier list?"))return;myTier={S:[],A:[],B:[],C:[],D:[]};localStorage.setItem("d2-mytier",JSON.stringify(myTier));queueSync();renderTierList()};
 window.tierShare=function(){const url=location.origin+location.pathname+"#tier="+b64e(myTier);history.replaceState(null,"","#tier="+b64e(myTier));
  navigator.clipboard&&navigator.clipboard.writeText(url);alert("Tier list link copied — anyone opening it sees your list.")};
 /* ---- Roll Appraiser: Division 2 only ----
@@ -1379,7 +1392,7 @@ $("#q").addEventListener("keydown",e=>{
 
 
 /* ---- Inventory checklist: owned gear/weapons -> makeable builds ---- */
-function invCleanGear(x){return cleanItem(x).replace(/,\s*named\)/i,")").replace(/\s*\(no gear brand\)/i,"").trim()}
+function invCleanGear(x){let v=String(x||"").replace(/\s*\(no gear brand\)/i,"").replace(/,\s*named not exotic\)/i,")").replace(/\(Ceska Vyroba(?: s\.r\.o\.)?\)/i,"(Ceska Vyroba)");return cleanItem(v).replace(/,\s*named\)/i,")").trim()}
 function invCleanWeapon(x){let w=String(x||"").split(",")[0].split(/\s+—\s+/)[0].trim();
  w=w.replace(/\s+(AR|LMG|shotgun|pistol|rifle|marksman rifle)$/i,"").replace(/"/g,"").trim();
  if(/^the bighorn$/i.test(w))w="Bighorn";return w}
@@ -2888,6 +2901,7 @@ window.rvToggleDone=function(btn){
  if(set.has(key)){set.delete(key);row.classList.remove("done");btn.textContent="Mark done in game"}
  else{set.add(key);row.classList.add("done");btn.textContent="✓ Done in game — tap to undo"}
  rvSaveDone(set);rvProgress(wrap);rvApplyFilter(wrap);
+ wrap.querySelectorAll("button").forEach(b=>{if(/^No trash left/.test(b.textContent))b.textContent="Next trash ↓";if(/^No modify left/.test(b.textContent))b.textContent="Next modify ↓"});
 };
 function rvApplyFilter(wrap){
  const q=norm((wrap.querySelector(".rv-q")||{}).value||"");
@@ -2919,22 +2933,29 @@ window.rvToggleHideDone=function(btn){
  rvApplyFilter(rvWrap(btn));
 };
 window.rvSort=function(sel){
- const wrap=rvWrap(sel),list=wrap.querySelector(".rv-list"),rows=[...list.querySelectorAll(".rv-row")];
- const mode=sel.value;
- rows.sort((a,b)=>mode==="trash"?((a.dataset.verdict==="delete"?0:a.dataset.verdict==="modify"?1:2)-(b.dataset.verdict==="delete"?0:b.dataset.verdict==="modify"?1:2))||(+a.dataset.idx-+b.dataset.idx)
-  :(+a.dataset.idx-+b.dataset.idx));
- rows.forEach(r=>list.appendChild(r));
+ const wrap=rvWrap(sel),list=wrap.querySelector(".rv-list"),mode=sel.value;
+ const kids=[...list.children];let nextIdx=1e9;
+ for(let i=kids.length-1;i>=0;i--){const ch=kids[i];
+  if(ch.classList.contains("rv-row")){ch.dataset.order=+ch.dataset.idx;nextIdx=+ch.dataset.idx}
+  else ch.dataset.order=nextIdx-0.5}
+ const rank=r=>r.dataset.verdict==="delete"?0:r.dataset.verdict==="modify"?1:2;
+ kids.sort((a,b)=>mode==="trash"
+  ?((a.classList.contains("rv-row")?0:1)-(b.classList.contains("rv-row")?0:1))
+   ||(a.classList.contains("rv-row")&&b.classList.contains("rv-row")?(rank(a)-rank(b))||(+a.dataset.idx-+b.dataset.idx):(+a.dataset.order-+b.dataset.order))
+  :(+a.dataset.order-+b.dataset.order));
+ kids.forEach(ch=>list.appendChild(ch));
  list.querySelectorAll(".rv-segment").forEach(seg=>seg.hidden=mode!=="video");
  if(mode==="video")rvApplyFilter(wrap);
 };
 window.rvNext=function(btn,kind){
  const wrap=rvWrap(btn);
- const rows=[...wrap.querySelectorAll(".rv-row")].filter(r=>r.dataset.verdict===kind&&!r.classList.contains("done"));
+ const rows=[...wrap.querySelectorAll(".rv-row")].filter(r=>r.dataset.verdict===kind&&!r.classList.contains("done")&&!r.hidden);
  if(!rows.length){btn.textContent=kind==="delete"?"No trash left ✓":"No modify left ✓";return}
- const cur=wrap.dataset.rvNext?+wrap.dataset.rvNext:-1;
+ const key=kind==="delete"?"rvNextDelete":"rvNextModify";
+ const cur=wrap.dataset[key]?+wrap.dataset[key]:-1;
  const next=rows.find(r=>+r.dataset.idx>cur)||rows[0];
- wrap.dataset.rvNext=next.dataset.idx;
- next.hidden=false;next.open=true;
+ wrap.dataset[key]=next.dataset.idx;
+ next.open=true;
  next.scrollIntoView({behavior:"smooth",block:"center"});
  next.classList.add("flash");setTimeout(()=>next.classList.remove("flash"),1600);
 };
@@ -3439,7 +3460,7 @@ function uploadPanel(){
  <button class="btn" onclick="submitReview()">${es?"Enviar para revisión":"Submit for review"}</button>
  ${authUser?"":`<span class="meta"> ${es?"Como invitado se guarda en este dispositivo; inicia sesión para sincronizarlo a tu perfil.":"As guest it saves on this device; log in to sync it to your profile."}</span>`}
  <p class="authmsg" id="review-msg">${esc(reviewMsg)}</p></div>
- ${subs.length?`<h3>${es?"Tus revisiones":"Your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${driveCountTxt(x,es)}</span>${driveLinksHTML(x,es)}${x.result?reviewHTML(x.result,es,{save:true,source:x.id||submissionTitle(x,es)}):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
+ ${subs.length?`<h3>${es?"2 · Limpia tu alijo — tus revisiones":"2 · Clean the stash — your reviews"} (${subs.length})</h3>`+subs.map((x,i)=>`<div class="mission" id="submission-${i}"><h3 style="margin:0 0 6px;overflow-wrap:anywhere">${esc(submissionTitle(x,es))}</h3><span class="statuspill ${x.status==="complete"?"complete":x.status==="needs info"?"needs":""}">${esc(x.status||"pending")}</span> · ${esc(new Date(x.submittedAt).toLocaleString())}<br><span class="meta">${esc((x.categories||[]).join(", "))} · ${(x.files||[]).length} file(s)${driveCountTxt(x,es)}</span>${driveLinksHTML(x,es)}${x.result?reviewHTML(x.result,es,{save:true,source:x.id||submissionTitle(x,es)}):""}<br><button class="btn2" onclick="deleteReview(${i})">${es?"Borrar envío":"Delete submission"}</button></div>`).join(""):""}
  </div>`;
 }
 window.pickReviewFiles=async function(list){
@@ -3491,10 +3512,10 @@ window.submitReview=function(){
     resurrection path. */
  const subs=reviewSubmissions();subs.unshift(sub);localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));
  reviewFiles=[];reviewMsg=authUser?"Submitted ✓ Saved to your profile, pending analysis. Don't delete/recalibrate yet.":"Submitted ✓ Saved on this device, pending analysis. Log in to sync it to your profile.";
- queueSync();renderInventory();
+ queueSync();invKeepDraft=false;renderInventory();invKeepDraft=true;
  if(authUser)pushReviewRow(sub).then(ok=>{if(!ok){reviewMsg="Submitted ✓ Saved to your profile, pending analysis. (Admin queue table not set up yet — see Admin tab setup.)";if(rendered.has("inventory"))renderInventory()}});
 };
-window.deleteReview=async function(i){const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];
+window.deleteReview=async function(i){if(!confirm(LANG==="es"?"¿Borrar este envío y su revisión? No se puede deshacer.":"Delete this submission and its review? This cannot be undone."))return;const subs=reviewSubmissions();const gone=subs.splice(i,1)[0];
  if(gone)addTombstones([gone]);
  localStorage.setItem("d2-inventory-reviews",JSON.stringify(capReviews(subs)));renderInventory();
  if(authUser&&gone)await Promise.allSettled(
@@ -3507,7 +3528,7 @@ function buildNowCardHTML(b,guide){
  const es=LANG==="es",req=b._required||[];
  const have=req.filter(r=>ownedSet.has(r.key));
  const dont=req.filter(r=>!ownedSet.has(r.key));
- const ready=!dont.length;
+ const ready=!dont.length&&!((guide&&guide.needMods)||[]).length;
  const haveMods=(guide&&guide.haveMods)||[],needMods=(guide&&guide.needMods)||[];
  const modify=(guide&&guide.modify)||[];
  return `<article class="rv-guidecard ${ready?"ready":"almost"}">
@@ -3533,12 +3554,46 @@ function buildNowCardHTML(b,guide){
   <div class="rv-buildline" style="margin-top:14px"><button type="button" class="rv-openbuild" onclick="openBuild('${b.slug}')">${es?"Abrir build completa":"Open full build"}</button></div>
  </article>`;
 }
+let invKeepDraft=true;
+function invSnapshot(){const v=$("#view-inventory");if(!v||!v.innerHTML)return null;
+ const val=id=>{const e=document.getElementById(id);return e?e.value:null};
+ const ae=document.activeElement;
+ return {notes:val("review-notes"),drive:val("review-drive"),
+  cats:[...document.querySelectorAll(".review-cat:checked")].map(x=>x.value),
+  consent:!!document.getElementById("review-consent")?.checked,
+  how:document.querySelector(".rv-how")?.open??null,
+  checklist:document.querySelector(".rv-checklist")?.open??null,
+  openRows:new Set([...document.querySelectorAll(".rv-row[open]")].map(r=>r.dataset.rvKey)),
+  wraps:[...document.querySelectorAll(".reviewwrap")].map(w=>({q:w.querySelector(".rv-q")?.value||"",slot:w.querySelector(".rv-slotf")?.value||"all",
+   vf:w.querySelector('.rv-chipbtn[data-vf][aria-pressed="true"]')?.dataset.vf||"all",
+   hide:!!w.querySelector('.rv-chipbtn[data-hide-done][aria-pressed="true"]')})),
+  scroll:v.classList.contains("hidden")?null:window.scrollY,
+  focus:ae&&v.contains(ae)&&ae.id?ae.id:null}}
+function invRestore(snap){if(!snap)return;
+ if(invKeepDraft){const n=document.getElementById("review-notes");if(n&&snap.notes!=null)n.value=snap.notes;
+  const d=document.getElementById("review-drive");if(d&&snap.drive!=null)d.value=snap.drive;
+  document.querySelectorAll(".review-cat").forEach(x=>x.checked=snap.cats.includes(x.value));
+  const c=document.getElementById("review-consent");if(c)c.checked=snap.consent}
+ const how=document.querySelector(".rv-how");if(how&&snap.how!=null)how.open=snap.how;
+ const cl=document.querySelector(".rv-checklist");if(cl&&snap.checklist!=null)cl.open=snap.checklist;
+ document.querySelectorAll(".rv-row").forEach(r=>{if(snap.openRows.has(r.dataset.rvKey))r.open=true});
+ document.querySelectorAll(".reviewwrap").forEach((w,i)=>{const st=snap.wraps[i];if(!st)return;
+  const q=w.querySelector(".rv-q");if(q)q.value=st.q;
+  const sl=w.querySelector(".rv-slotf");if(sl)sl.value=st.slot;
+  w.querySelectorAll(".rv-chipbtn[data-vf]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.vf===st.vf?"true":"false"));
+  const h=w.querySelector(".rv-chipbtn[data-hide-done]");if(h)h.setAttribute("aria-pressed",st.hide?"true":"false");
+  if(typeof rvApplyFilter==="function")rvApplyFilter(w)});
+ if(snap.scroll!=null)window.scrollTo(0,snap.scroll);
+ if(snap.focus){const e=document.getElementById(snap.focus);if(e){e.focus({preventScroll:true});
+  try{e.setSelectionRange(e.value.length,e.value.length)}catch(_){}}}}
 function renderInventory(){
  /* Upload panel first: rendering a completed review saves its build
     guides and ticks Keep/Modify pieces into the owned checklist
     (Trash unticks), so "Build now" below already matches the
     review results — have vs don't have. */
+ const snap=invSnapshot();
  const subsHTML=submissionsPanel(),uploadHTML=uploadPanel();
+ const validOwned=INVENTORY_ITEMS.filter(x=>ownedSet.has(x.key)).length;
  const makeable=DATA.builds.filter(b=>!inventoryStatus(b).missing.length);
  const guideBySlug=new Map(buildGuides().map(g=>[g.slug,g]));
  $("#view-inventory").innerHTML=`<h2>${LANG==="es"?"Inventario":"Inventory"}</h2>
@@ -3549,21 +3604,22 @@ function renderInventory(){
  </div>
  ${subsHTML}
  ${uploadHTML}
+ ${reviewSubmissions().length?"":`<div class="panel"><h2>${LANG==="es"?"2 · Limpia tu alijo":"2 · Clean the stash"}</h2><p class="count">${LANG==="es"?"Tu revisión aparecerá aquí con guardar / modificar / borrar por pieza cuando envíes tu equipo arriba.":"Your review will appear here with keep / modify / trash for every piece once you submit your gear above."}</p></div>`}
  ${savedGuidesPanel()}
  <h2>${LANG==="es"?"3 · Puedes hacer ahora":"3 · Build now"} (${makeable.length})</h2>
  <p class="count">${LANG==="es"?"Actualizado desde tu revisión: ✓ Guardar y 🟡 Modificar cuentan como «tienes»; ✕ Basura no. Cada build muestra lo que tienes y lo que no tienes.":"Updated from your review results: ✓ Keep and 🟡 Modify count as “you have it”; ✕ Trash does not. Every build below shows what you have and what you don't have."}</p>
  <div class="rv-guidecards">${makeable.slice().sort((a,b)=>tierRank[a.tier]-tierRank[b.tier]||a.rank-b.rank).map(b=>buildNowCardHTML(b,guideBySlug.get(b.slug))).join("")||`<p class="count">${LANG==="es"?"Todavía ninguna completa — cuando las piezas de tu revisión completen una build, aparecerá aquí automáticamente.":"No complete build yet — as pieces from your review complete a build, it will show here automatically."}</p>`}</div>
- <details class="rv-checklist" ${ownedSet.size?"":"open"}><summary>${LANG==="es"?"Lista de piezas que tienes":"Owned-pieces checklist"} (${ownedSet.size} / ${INVENTORY_ITEMS.length})</summary>
+ <details class="rv-checklist" ${ownedSet.size?"":"open"}><summary>${LANG==="es"?"Lista de piezas que tienes":"Owned-pieces checklist"} (${validOwned} / ${INVENTORY_ITEMS.length})</summary>
  <p class="count">${LANG==="es"?"Marca el equipo y las armas que tienes. Una build es realizable con las 6 piezas y las armas equipadas.":"Tick the gear and weapons you own. A build is makeable with all 6 gear pieces plus its equipped weapons."}</p>
  <div class="panel"><div class="statgrid">
- <div class="stat"><span class="meta">${LANG==="es"?"Piezas en inventario":"Pieces owned"}</span><b>${ownedSet.size} / ${INVENTORY_ITEMS.length}</b></div>
+ <div class="stat"><span class="meta">${LANG==="es"?"Piezas en inventario":"Pieces owned"}</span><b>${validOwned} / ${INVENTORY_ITEMS.length}</b></div>
  <div class="stat"><span class="meta">${LANG==="es"?"Builds realizables":"Makeable builds"}</span><b>${makeable.length} / ${DATA.builds.length}</b></div>
 </div>
  <div class="controls" style="margin-top:16px"><input type="search" id="inv-q" placeholder="${LANG==="es"?"Buscar pieza o arma…":"Search a piece or weapon…"}" value="${esc(invQuery)}" oninput="invQuery=this.value;renderInventoryList()">
  <select id="inv-filter" onchange="invFilter=this.value;renderInventoryList()"><option value="all" ${invFilter==="all"?"selected":""}>${LANG==="es"?"Todo":"All"}</option><option value="owned" ${invFilter==="owned"?"selected":""}>${LANG==="es"?"En inventario":"Owned"}</option><option value="missing" ${invFilter==="missing"?"selected":""}>${LANG==="es"?"Faltan":"Missing"}</option></select>
  <button class="btn2" onclick="clearInventory()">${LANG==="es"?"Borrar inventario":"Clear inventory"}</button></div></div>
  <div id="inv-results"></div></details>`;
- renderInventoryList()}
+ renderInventoryList();invRestore(snap)}
 function renderInventoryList(){const el=$("#inv-results");if(!el)return;const q=norm(invQuery);
  const groups=[...SLOTNAMES,"Weapons"];
  el.innerHTML=`<div class="invgrid">${groups.map(g=>{
@@ -4093,7 +4149,7 @@ async function syncReviewRows(){
   }
  }catch(e){}
 }
-let adminRows=[],adminSel=null,adminFilter="all",adminMsg="",adminLoaded=false;
+let adminRows=[],adminSel=null,adminFilter="all",adminMsg="",adminLoaded=false;const adminDraft={};window.adminDraftSave=function(){if(adminSel)adminDraft[adminSel]={observed:$("#admin-observed")?.value??"",result:$("#admin-result")?.value??""}};
 async function renderAdmin(){
  const el=$("#view-admin");if(!el)return;
  if(!isAdmin()){el.innerHTML=`<div class="panel"><h2>Admin</h2><p class="count">Admin only. Log in with the admin account (${esc(ADMIN_EMAILS.join(", "))}) to view inventory-review submissions.</p></div>`;return}
@@ -4107,7 +4163,7 @@ async function renderAdmin(){
  <div id="admin-detail"></div>
  <details class="panel"><summary><b>One-time setup (SQL) — run in Supabase if the queue errors</b></summary>
  <p class="count">Supabase Dashboard → SQL Editor → New query → paste → Run. Also saved as <b>supabase-admin.sql</b> in the site repo. If you log in with Discord and its email differs, add that email to the SQL list and to ADMIN_EMAILS in index.html.</p>
- <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText(ADMIN_SQL);adminMsg='SQL copied ✓';renderAdmin()">Copy SQL</button>
+ <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText(ADMIN_SQL);this.textContent='SQL copied ✓'">Copy SQL</button>
  <pre class="adminsql">${esc(ADMIN_SQL)}</pre></details>`;
  if(adminLoaded){drawAdminList();if(adminSel)drawAdminDetail();return}
  if(!sb){$("#admin-list").innerHTML=`<p class="warn">Login library did not load — check connection.</p>`;return}
@@ -4176,12 +4232,12 @@ function drawAdminDetail(){
  ${(r.files||[]).length?`<p class="meta">Files: ${esc((r.files||[]).map(f=>f.name+" ("+fmtBytes(f.size||0)+")").join(" · "))}</p>`:""}
  <h3>1. Pieces you can see (one per line)</h3>
  <p class="count">Prefilled from their inventory checklist. Add / fix pieces from their screenshots, stash, mods and SHD screen — gear, weapons, named items, exotics. <b>Open EVERY Drive link above in order and list pieces in the exact order they appear across all the videos/photos (link 1 first, then link 2, and so on), duplicates on separate lines where they appear</b> (one line per copy) so each copy gets its own numbered card in that same order — never grouped by keep/modify/trash. List mods as <b>Mod: +10% Headshot Damage</b> (one line per copy — mods stack, multiple copies of the same mod are kept for builds that socket several, and missing mods show in the build guide still-need list with quantity). <b>Prototype rule: if a piece has an augment, it is Prototype, period</b> — write it after <b>|</b> like <b>Augment: Echo Lv6</b> (any of Quantum, Echo, Atomize, Amalgam, Trapper, Entropy, Anomaly, Paradox, Synesthesia, at any level, even if the name is not shown: <b>Augment Lv6</b>) and the card is labelled Prototype automatically, whatever rarity it looks like. Exotics never have augments. Add rarity and the actual roll after <b>|</b> when visible — the card shows slot, brand/set symbol, piece name, rarity badge, and each stat on its own line. The draft matches these against all 136 builds and their exact target stats.</p>
- <textarea id="admin-observed" rows="8" placeholder="Mod: +10% Headshot Damage&#10;Mask: Striker | Augment: Echo Lv6 | +22.5% Weapon Damage, +9.0% Critical Hit Chance&#10;Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(r.observed_items||(r.owned_items||[]).join("\n"))}</textarea>
+ <textarea id="admin-observed" rows="8" oninput="adminDraftSave()" placeholder="Mod: +10% Headshot Damage&#10;Mask: Striker | Augment: Echo Lv6 | +22.5% Weapon Damage, +9.0% Critical Hit Chance&#10;Mask: Unit Alloy Mask | High-End | +15.0% Weapon Damage, +12.0% Critical Hit Damage, +6.0% Critical Hit Chance&#10;Chest: Striker | Gear Set | +15.0% Weapon Damage, +12.0% Critical Hit Damage&#10;Holster: Waveform | Exotic&#10;Primary: Lexington | Named">${esc(adminDraft[r.id]?.observed??r.observed_items??(r.owned_items||[]).join("\n"))}</textarea>
  <h3>2. Cross-reference draft</h3>
  <button class="btn" onclick="adminDraft()">Generate keep / delete / modify / farm draft</button>
  <span class="meta">Draft only — check rolls in their screenshots before posting. Nothing is sent until you save.</span>
  <h3>3. Result posted to their profile</h3>
- <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminPreview()">${esc(r.result||"")}</textarea>
+ <textarea id="admin-result" rows="16" placeholder="Generate the draft above, edit it here, then save." oninput="adminDraftSave();adminPreview()">${esc(adminDraft[r.id]?.result??r.result??"")}</textarea>
  <h3>Player preview — exactly how it reads</h3>
  <p class="count">Item-card list only — no summary block. Start each video or photo with its own titled heading (\"# Weapons — Inventory Review\", \"Video: Weapons\" or \"Photo: Mask screenshot\") so the player view draws a border line with that title between videos/photos and numbering restarts at #1 in each. Every piece in exact video/photo order, numbered, duplicates where they appeared, best copy starred, one big verdict icon per item (green check keep / yellow circle modify / red x trash). No letter grade and no percentage score on the cards — verdict only; tap for its stats and its build. An exotic in none of the 136 builds is never automatic trash: keep the best copy (duplicates trash) with meta exact stats from the CSV fixed attributes plus the meta mod/third attribute. Exotic cards must tell the exact stats the exotic should have (core, minors and mod at the exact values the build runs; weapons: fixed cores plus the exact third attribute) so the player knows what to modify/optimize in game — a kept exotic with rolls under those exact values is Modify, naming each low roll and what it should be. <b>Augment seen on a piece = Prototype, period</b> — an "Augment: Echo Lv6" line labels the card Prototype automatically; the augment a build recommends is written "Target augment:" and does not make the owned piece Prototype. Modify cards must name the exact stat change (for example \"Change Weapon Handling (+8.0%) to Critical Hit Damage (+12% max)\") — never \"change the stat marked Change to\" and never \"recalibrate one attribute to Critical Hit Chance\" without naming which stat comes off; if the only minor is already that stat rolled low, write \"Optimize Critical Hit Chance (+4.5%) to Critical Hit Chance (+6% max)\". The player view shows the stat that needs to be modified in red text with the correct stat in green text right next to it. Same for Prototype augments: if a piece's augment is not the one its build runs (or is under Lv10), it is Modify — the augment that needs to be swapped shows in red text with the correct augment in green text right next to it (\"Swap augment Trapper Lv6 to Echo Lv10\"); a kept piece with only the wrong augment flips to Modify with no invented stat change. No farm list section — verdict cards only. At the very end the player automatically gets a build guide — builds they can make from the kept pieces, saved to their profile, with what they have, what they still need, and steps to put each build together in game. You do not need to write that section; it is worked out from the pieces.</p>
  <div id="admin-preview">${r.result?reviewHTML(r.result,false):'<p class="count">Generate the draft to preview it here.</p>'}</div>
@@ -4283,6 +4339,8 @@ function reviewCopyScore(stats){
 }
 window.adminDraft=function(){
  const r=adminRow();if(!r)return;
+ const existing=$("#admin-result")?.value||"";
+ if(existing.trim()&&existing.trim()!==(r.result||"").trim()&&!confirm("Generate a new draft? This replaces the edited result text in the box below."))return;
  const obs=$("#admin-observed").value;
  const {keys,ordered}=matchObserved(obs);
  (r.owned_keys||[]).forEach(k=>keys.add(k));
@@ -4475,7 +4533,7 @@ window.adminDraft=function(){
   }));
  /* No farm list section: verdict cards only, then the player view
     adds the build guide (have / still need / equip steps) itself. */
- $("#admin-result").value=lines.join("\n");adminPreview();
+ $("#admin-result").value=lines.join("\n");adminDraftSave();adminPreview();
  const st=$("#admin-status");if(st&&st.value==="pending analysis")st.value="in review";
 };
 window.adminPreview=function(){const el=$("#admin-preview"),ta=$("#admin-result");if(el&&ta)el.innerHTML=ta.value.trim()?reviewHTML(ta.value,false):'<p class="count">Generate the draft to preview it here.</p>'};
