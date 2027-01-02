@@ -1,48 +1,48 @@
 {
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "source": "ProtoTrack",
   "sourceUrl": "https://prototrack.gg/target-loot/target-loot.php",
-  "fetchedAtUtc": "2027-01-01T10:38:45Z",
+  "fetchedAtUtc": "2027-01-02T08:41:21Z",
   "resetUtc": "08:00",
   "missions": [
     {
       "mission": "The Pentagon",
-      "loot": "Hana-U Corporation",
+      "loot": "Gear Mods",
       "priority": false
     },
     {
       "mission": "DARPA Research Labs",
-      "loot": "Brazos de Arcabuz",
+      "loot": "Palisade Steelworks",
       "priority": false
     },
     {
       "mission": "District Union Arena",
-      "loot": "Ongoing Directive",
-      "priority": true
+      "loot": "Badger Tuff",
+      "priority": false
     },
     {
       "mission": "Roosevelt Island",
-      "loot": "Aces & Eights",
-      "priority": true
+      "loot": "Wyvern Wear",
+      "priority": false
     },
     {
       "mission": "Space Administration HQ",
-      "loot": "Gear Mods",
-      "priority": false
+      "loot": "Rifle",
+      "priority": true
     }
   ],
   "vendorCaches": [
     {
       "cache": "Prototype Gear Cache",
-      "contents": "Chest Pieces"
+      "contents": "Backpacks"
     },
     {
       "cache": "Prototype Weapon Cache",
-      "contents": "Assault Rifles"
+      "contents": "Rifles"
     },
     {
       "cache": "Weapon Talent Schematics",
-      "contents": "Rifle Talent Schematic"
+      "contents": "General Weapon Talent Schematic"
     },
     {
       "cache": "Gear Talent Schematics",
@@ -50,7 +50,7 @@
     },
     {
       "cache": "Advanced Schematics",
-      "contents": "Advanced Gear Schematic"
+      "contents": "Advanced Weapon Schematic"
     },
     {
       "cache": "Experimental Schematics",
