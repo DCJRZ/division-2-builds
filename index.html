@@ -119,6 +119,36 @@ details.expand .body{white-space:pre-wrap;margin-top:14px;line-height:1.75}
 #compare-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:20;background:var(--tray);border:1px solid var(--accent);border-radius:18px;padding:14px 18px;box-shadow:0 16px 40px rgba(0,0,0,.45);display:none;gap:12px;align-items:center;max-width:calc(100% - 24px);flex-wrap:wrap}
 #compare-tray.show{display:flex}
 .comparegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+/* Compare: Mobalytics-style clean cards + DIM-style stat rows */
+#compare-dialog{max-width:1040px}
+.cmp-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 44px 6px 0}
+.cmp-head h2{margin:0}
+.cmp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px;margin:14px 0 18px}
+.cmp-card{background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:16px;padding:16px;min-width:0}
+.cmp-card h3{margin:6px 0 4px;font-size:20px;line-height:1.25}
+.cmp-card .geartiles{margin:10px 0}
+.cmp-legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--muted);font-size:14px;margin:0 0 10px}
+.cmp-legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cmp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+table.cmp-table{border-collapse:separate;border-spacing:0;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+table.cmp-table th,table.cmp-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.cmp-table thead th{position:sticky;top:0;background:var(--panel2);z-index:2;font-size:14px;line-height:1.3}
+table.cmp-table tbody tr:last-child td{border-bottom:0}
+table.cmp-table th.cmp-stat,table.cmp-table td.cmp-stat{position:sticky;left:0;background:var(--panel2);z-index:1;min-width:150px;max-width:190px;color:var(--muted);font-weight:700}
+table.cmp-table thead th.cmp-stat{z-index:3}
+.cmp-val{font-size:19px;font-weight:900;line-height:1.2;white-space:nowrap}
+.cmp-best .cmp-val{color:#2dd4bf}
+.cmp-worst .cmp-val{color:#f87171}
+.cmp-bar{height:6px;border-radius:99px;background:rgba(127,140,160,.25);margin:6px 0 5px;overflow:hidden;min-width:90px}
+.cmp-bar i{display:block;height:100%;border-radius:99px;background:#93a5c4}
+.cmp-best .cmp-bar i{background:#2dd4bf}
+.cmp-worst .cmp-bar i{background:#f87171}
+.cmp-delta{font-size:13px;color:var(--muted);white-space:nowrap}
+.cmp-best .cmp-delta{color:#2dd4bf;font-weight:800}
+.cmp-worst .cmp-delta{color:#f87171}
+.cmp-note{color:var(--muted);font-size:14px;margin:10px 2px 0}
+@media(max-width:640px){table.cmp-table{min-width:470px}table.cmp-table th.cmp-stat,table.cmp-table td.cmp-stat{min-width:112px;max-width:128px;font-size:14px}table.cmp-table th,table.cmp-table td{padding:9px 10px}.cmp-val{font-size:17px}.cmp-bar{min-width:72px}}
+
 .stickyactions{position:sticky;bottom:-30px;background:rgba(22,26,32,.97);border-top:1px solid var(--line);padding:16px 0 4px;margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
 @media(max-width:700px){main{padding:14px}.card{padding:22px}.card h3{font-size:23px}.geartiles{grid-template-columns:repeat(3,1fr)}.slotgrid{grid-template-columns:1fr}dialog{padding:20px;width:calc(100% - 16px);max-height:94vh}.stickyactions{bottom:-20px}.stickyactions .action{flex:1;padding:13px 8px}}
 .glossary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}.term{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}.term b{color:var(--accent2)}
@@ -908,8 +938,69 @@ window.copyLink=function(btn){copyText(location.origin+location.pathname+"#"+cur
 window.toggleCompare=function(slug){if(compareSet.has(slug))compareSet.delete(slug);else{if(compareSet.size>=3){alert("Compare holds up to 3 builds — remove one first.");return}compareSet.add(slug)}localStorage.setItem("d2-compare",JSON.stringify([...compareSet]));queueSync();renderCompareTray();renderMeta();if(rendered.has("builds"))renderBuilds();if(current&&$("#detail").open)drawDetail(true)};
 function renderCompareTray(){const tray=$("#compare-tray");if(!compareSet.size){tray.className="";tray.innerHTML="";return}tray.className="show";tray.innerHTML=`<b>Compare (${compareSet.size}/3):</b> ${[...compareSet].map(slug=>{const b=DATA.builds.find(x=>x.slug===slug);return b?`<span class="badge">${esc(b.name)} <button class="linkbtn" aria-label="Remove ${esc(b.name)}" onclick="toggleCompare('${slug}')">×</button></span>`:""}).join("")}<button class="action primary" onclick="openCompare()">Compare now</button><button class="action" onclick="clearCompare()">Clear</button>`}
 window.clearCompare=function(){compareSet.clear();localStorage.setItem("d2-compare","[]");queueSync();renderCompareTray();renderMeta();if(rendered.has("builds"))renderBuilds()};
-window.openCompare=function(){const list=[...compareSet].map(slug=>DATA.builds.find(x=>x.slug===slug)).filter(Boolean);const d=$("#compare-dialog");
- d.innerHTML=`<button class="close" onclick="document.querySelector('#compare-dialog').close()">Close</button><h2>Compare builds</h2><div class="comparegrid">${list.map(b=>`<div class="slotcard"><h3>${esc(b.name)}</h3>${badges(b)}<p class="meta">${esc(b.category)}<br>${esc(b.mode)}</p>${corePips(b)}${gearTiles(b)}${expand("Talents",talentHTML(b.talents),true)}${expand("Weapons & skills",weaponHTML(b.weapons,null),true,"Equip one card from each section.")}<button class="action primary" onclick="document.querySelector('#compare-dialog').close();openBuild('${b.slug}')">Open full build</button></div>`).join("")}</div>`;openDlg(d)};
+let compareProto=false;
+const CMP_STAT_ALIAS={WD:"Weapon Damage",CHC:"Critical Hit Chance",CHD:"Critical Hit Damage",HSD:"Headshot Damage",DTTOOC:"Damage to Targets Out of Cover","DMG to target out of cover":"Damage to Targets Out of Cover"};
+const CMP_STAT_ORDER=["Weapon Damage","Critical Hit Chance","Critical Hit Damage","Headshot Damage","Damage to Targets Out of Cover","Damage to Armor","Rate of Fire","Weapon Handling","Skill Tier","Skill Damage","Skill Haste","Status Effects","Repair Skills","Incoming Repairs","Armor","Health","Armor Regen","Armor Regen (%)","Protection from Elites","Hazard Protection","Explosive Resistance","Bleed Resistance"];
+/* Exact gear-sheet totals: sum of the build's stated target rolls (cores + minors + mods).
+   Set/brand bonuses, talents and weapon bonuses are not in the target rolls, so they are
+   not folded in — nothing is estimated or invented. */
+function compareTotals(b,useProto){
+ const totals=new Map();
+ String((useProto?b.proto:b).targets||"").split("\n").forEach(line=>{
+  const m=line.match(/^(?:Mask|Chest|Holster|Backpack|Gloves|Kneepads):\s*\+?([\d,]+(?:\.\d+)?)(%?)\s+(.+)$/);
+  if(!m)return;
+  let name=m[3].trim().replace(/\s*\([^)]*\)\s*$/,"").trim();
+  name=CMP_STAT_ALIAS[name]||name;
+  const unit=m[2]||"";
+  const label=name==="Armor Regen"&&unit==="%"?"Armor Regen (%)":name;
+  const key=label+"|"+unit;
+  const cur=totals.get(key)||{label,unit,value:0};
+  cur.value+=parseFloat(m[1].replace(/,/g,""))||0;
+  totals.set(key,cur);
+ });
+ return totals;
+}
+function cmpFmt(v,unit){
+ const n=Math.round(v*10)/10;
+ return n.toLocaleString("en-US",{maximumFractionDigits:1})+unit;
+}
+window.setCompareProto=function(v){compareProto=!!v;openCompare(true)};
+window.removeCompare=function(slug){toggleCompare(slug);if(compareSet.size)openCompare(true);else{const d=$("#compare-dialog");if(d.open)d.close()}};
+window.openCompare=function(keepOpen){
+ const list=[...compareSet].map(slug=>DATA.builds.find(x=>x.slug===slug)).filter(Boolean);
+ const d=$("#compare-dialog");
+ if(!list.length){d.innerHTML=`<button class="close" onclick="document.querySelector('#compare-dialog').close()">Close</button><h2>Compare builds</h2><p class="count">Pick up to 3 builds with the Compare button on any build card, then come back here.</p>`;if(!keepOpen||!d.open)openDlg(d);return}
+ const totals=list.map(b=>compareTotals(b,compareProto));
+ const keys=new Map();
+ totals.forEach(tm=>tm.forEach((v,k)=>keys.set(k,v)));
+ const rows=[...keys.entries()].sort((a,b)=>{
+  const ia=CMP_STAT_ORDER.indexOf(a[1].label),ib=CMP_STAT_ORDER.indexOf(b[1].label);
+  return ((ia<0?99:ia)-(ib<0?99:ib))||a[1].label.localeCompare(b[1].label);
+ });
+ const cards=list.map(b=>`<div class="cmp-card">${badges(b)}<h3>${esc(b.name)}</h3><p class="meta">${esc(b.category)}<br>${esc(b.mode)}</p>${corePips(b,compareProto?b.proto.gear:b.gear)}${gearTiles(b,compareProto?b.proto.gear:b.gear)}<div class="cardactions"><button class="action primary" onclick="document.querySelector('#compare-dialog').close();openBuild('${b.slug}')">Open full build</button><button class="action" aria-label="Remove ${esc(b.name)} from compare" onclick="removeCompare('${b.slug}')">Remove ×</button></div></div>`).join("");
+ const head=`<tr><th class="cmp-stat" scope="col">Stat</th>${list.map(b=>`<th scope="col">${esc(b.name)}<br><span class="meta">${esc(b.tier)} tier · ${esc(b.code)}</span></th>`).join("")}</tr>`;
+ const body=rows.map(([key,meta])=>{
+  const vals=totals.map(tm=>tm.has(key)?tm.get(key).value:0);
+  const best=Math.max(...vals),worst=Math.min(...vals);
+  const cells=vals.map(v=>{
+   const cls=list.length>1&&v===best?"cmp-best":list.length>1&&v===worst&&best!==worst?"cmp-worst":"";
+   const delta=v===best?(list.length>1?"★ Highest":"—"):"−"+cmpFmt(best-v,meta.unit);
+   const shown=v===0?"—":cmpFmt(v,meta.unit);
+   const width=best>0?Math.max(3,Math.round(v/best*100)):0;
+   return `<td class="${cls}"><div class="cmp-val">${shown}</div><div class="cmp-bar" aria-hidden="true"><i style="width:${width}%"></i></div><div class="cmp-delta">${delta}</div></td>`;
+  }).join("");
+  return `<tr><td class="cmp-stat" scope="row">${esc(meta.label)}</td>${cells}</tr>`;
+ }).join("");
+ d.innerHTML=`<button class="close" onclick="document.querySelector('#compare-dialog').close()">Close</button>
+ <div class="cmp-head"><h2>Compare builds</h2><div class="toggle" role="group" aria-label="Standard or Prototype totals"><button aria-pressed="${!compareProto}" onclick="setCompareProto(false)">Standard</button><button aria-pressed="${compareProto}" onclick="setCompareProto(true)">Prototype</button></div></div>
+ <p class="count">${compareProto?"Prototype":"Standard"} gear-sheet totals, stat by stat.${list.length<2?" Add another build to see highest vs lowest.":""}</p>
+ <div class="cmp-cards">${cards}</div>
+ <div class="cmp-legend"><span><span class="sw" style="background:#2dd4bf"></span>Highest</span><span><span class="sw" style="background:#f87171"></span>Lowest</span><span>Bar = share of the highest total · −number = how far behind the highest</span></div>
+ <div class="cmp-scroll" tabindex="0" aria-label="Stat comparison table, scroll sideways on small screens"><table class="cmp-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+ <p class="cmp-note">Totals are the exact sum of each build's target rolls — cores, minor attributes and gear mods. Set/brand bonuses, talents and weapon bonuses sit on top of these numbers and are shown in each full build. “—” means that stat is not in the build's target rolls.</p>
+ <div class="comparegrid" style="margin-top:18px">${list.map(b=>`<div class="slotcard"><h3>${esc(b.name)}</h3>${expand("Talents",talentHTML(compareProto?b.proto.talents:b.talents),true)}${expand("Weapons & skills",weaponHTML(compareProto?b.proto.weapons:b.weapons,null),true,"Equip one card from each section.")}</div>`).join("")}</div>`;
+ if(!keepOpen||!d.open)openDlg(d);
+};
 /* Structured fields only: equipped slot items + primary weapon + role/mode/name */
 DATA.builds.forEach(b=>{
  const items=[];b.gear.split("\n").forEach(line=>{const m=line.match(/^(?:Mask|Chest|Holster|Backpack|Gloves|Kneepads):\s*([^—\n]+)/);if(m)items.push(m[1])});
