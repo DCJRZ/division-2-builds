@@ -535,6 +535,18 @@ html[data-theme=light] .rv-exact b{color:#b34a00}
 html[data-theme=light] .rv-have-need h5.have{color:#177245}
 html[data-theme=light] .rv-have-need h5.need{color:#8a6d00}
 .rv-have-need ul{margin:0;padding-left:20px;line-height:1.55;font-size:14.5px}
+.bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:18px;align-items:start}
+.bm-slots{display:grid;gap:10px;margin-top:14px}
+.bm-slot{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.bm-slot.ok{border-left:5px solid #3ecf7a}.bm-slot.miss{border-left:5px solid #e5484d;opacity:.92}
+.bm-mark{font-size:22px;line-height:1.2;flex:0 0 auto}
+.bm-slotmain{min-width:0;flex:1}
+.bm-slothead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.bm-slotname{text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--muted);font-weight:700}
+.bm-mod{color:#ffd21f;font-weight:700;font-size:13px}
+.bm-stats{margin:6px 0 0;padding-left:18px;line-height:1.5;font-size:14.5px}
+.bm-change{margin-top:6px;color:#ffd21f;font-size:14px}
+@media(max-width:700px){.bm-slot{padding:10px}.bm-mark{font-size:19px}}
 .rv-have-need li{margin:5px 0}
 .rv-have-need li ul{padding-left:18px;color:var(--muted);font-size:13.5px}
 .rv-steps-list{margin:8px 0 0;padding-left:24px;line-height:1.6;font-size:15px}
@@ -596,6 +608,7 @@ img{max-width:100%}
 <button class="tab" data-tab="escalation" aria-selected="false">Daily Escalation</button>
 <button class="tab" data-tab="finder" aria-selected="false">Finder</button>
 <button class="tab" data-tab="inventory" aria-selected="false">Inventory</button>
+<button class="tab" data-tab="matching" aria-selected="false">Build Shop</button>
 <button class="tab" data-tab="tools" aria-selected="false">Tools</button>
 <button class="tab hidden" id="admin-tab" data-tab="admin" aria-selected="false">Admin</button>
 </div></nav>
@@ -611,6 +624,7 @@ img{max-width:100%}
 <section id="view-escalation" class="hidden"></section>
 <section id="view-finder" class="hidden"></section>
 <section id="view-inventory" class="hidden"></section>
+<section id="view-matching" class="hidden"></section>
 <section id="view-tools" class="hidden"><div id="appraiser-wrap"></div><div id="builder-wrap"></div><div id="tierlist-wrap"></div></section>
 <section id="view-admin" class="hidden"></section>
 </main>
@@ -1362,11 +1376,12 @@ function ensureTab(name){
  else if(name==="escalation")loadEscalation();
  else if(name==="finder")renderFinder();
  else if(name==="inventory")renderInventory();
+ else if(name==="matching")renderBuildShop();
  else if(name==="tools"){renderAppraiser();renderBuilder();renderTierList()}
  else if(name==="admin"){renderAdmin()}}
 function showTab(name){ensureTab(name);
  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===name));
- ["meta","builds","escalation","finder","inventory","tools","admin"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==name));
+ ["meta","builds","escalation","finder","inventory","matching","tools","admin"].forEach(v=>$("#view-"+v).classList.toggle("hidden",v!==name));
  $("#controls").style.display=(name==="meta"||name==="builds")?"flex":"none"}
 
 /* ---- Tabs / filters / init ---- */
@@ -2430,8 +2445,8 @@ function cleanerPieceInfo(e,i){
  name=rvStripVerdictIcons(name.replace(/\s*\((?:exotic|named|prototype|proto|high-end|gear set)\)\s*$/i,""));
  if(isModSlot(slot))slot="Mod";
  if(!slot)slot="Gear";
- const stats=lines.filter(l=>/^(Stat|Roll|Attribute|Core|Mod):/i.test(l)||/^[+-]\s*[\d]/.test(l))
-  .map(l=>l.replace(/^(Stat|Roll|Attribute|Core|Mod):\s*/i,"").trim());
+ const stats=lines.filter(l=>/^(Stat|Stats|Roll|Rolls|Attribute|Attributes|Core|Mod):/i.test(l)||/^[+-]\s*[\d]/.test(l))
+  .map(l=>l.replace(/^(Stat|Stats|Roll|Rolls|Attribute|Attributes|Core|Mod):\s*/i,"").trim());
  const talent=get(/^Talent:\s*/i);
  const goes=get(/^(?:Goes to build|Build|For):\s*/i);
  const targetStats=lines.filter(l=>/^Target stat:/i.test(l)).map(l=>l.replace(/^Target stat:\s*/i,"").trim());
@@ -2475,7 +2490,7 @@ function cleanerPieceInfo(e,i){
    if(!builds.length||!attr)return{stat:s,attr,pct:0};
    const hits=builds.filter(b=>norm(b.targets+" "+b.weapons).includes(norm(attr))).length;
    return{stat:s,attr,pct:Math.round(hits/builds.length*100)}});
- return{num:i+1,slot,name,stats,talent,goes,targetStats,rarity,augment:augmentSeen?augmentSeen.label:"",prototype:!!augmentSeen,builds,verdict,score,
+ return{num:i+1,slot,name,stats,talent,goes,targetStats,rarity,brand:get(/^(?:Brand\/Set|Brand|Set|Gear set):\s*/i),lines,augment:augmentSeen?augmentSeen.label:"",prototype:!!augmentSeen,builds,verdict,score,
   pve:scoreFor(pveBuilds),pvp:scoreFor(pvpBuilds),pveBuilds,pvpBuilds,popularity,
   rolls:stats.map(x=>apStatRollPct(x,slot))}}
 
@@ -2709,41 +2724,317 @@ function rvOwnedKeysFromInfos(infos,onlyTrash){
  });
  return owned;
 }
+/* ---- Build Shop: exact piece matching ----
+   A reviewed Keep/Modify piece counts for a build ONLY when slot,
+   set/brand or named item, core + minor stat names, talent (chest /
+   backpack / weapon), socketed mod demand and Prototype augment
+   actually fit that build. One recalibration (one stat OR talent)
+   plus an augment swap/level is a Modify match, named exactly.
+   Stats/talent not shown = not counted (never guessed). Assignment
+   is global: ready builds first, then closest, tier/rank inside —
+   each physical copy (duplicates included) and each mod copy is
+   assigned to ONE build, never double-counted across builds. */
+function bmStatEntries(texts){
+ const out=[];
+ (texts||[]).forEach(t=>rvSplitStats(String(t||"").replace(/^(?:core|attributes?|stats?|rolls?)\s*:\s*/i,"")).forEach(part=>{
+  const text=part.trim();if(!text)return;
+  const isMod=/\([^)]*mod\)/i.test(text);
+  let name=reviewStatName(text.replace(/\([^)]*\)/g,""));
+  if(name==="handling")name="weapon handling";
+  if(name==="armor regen"||/^armor regen/.test(name))name="armor regen";
+  if(!name||!rvIsKnownStat(name))return;
+  out.push({name,text:plainStatText(text),mod:isMod});
+ }));
+ return out;
+}
+function bmNameKey(x){
+ return norm(String(x||"").replace(/\((?:exotic|named|prototype|proto|high-end|gear set|no gear brand)\)/gi,"")
+  .replace(/\bs\.?r\.?o\.?\b/gi,"").replace(/\bcorporation\b/gi,"").replace(/\bcompany\b/gi,"")
+  .replace(/\bgroup\b/gi,"").replace(/\bdefense\b/gi,"").replace(/&/g," and "));
+}
+function bmItemMatches(reqLabel,piece){
+ const label=String(reqLabel||"");
+ const par=label.match(/^(.+?)\s*\((.+)\)\s*$/);
+ const wanted=[label];
+ if(par&&!/exotic/i.test(par[2]))wanted.push(par[1],par[2]);
+ const have=piece._bmKeys||(piece._bmKeys=[piece.name,piece.brand||""].filter(Boolean).map(bmNameKey));
+ const wantKeys=reqLabel&&bmItemMatches._cache&&bmItemMatches._cache.get(reqLabel);
+ const wantedKeys=wantKeys||wanted.map(bmNameKey);
+ if(reqLabel){(bmItemMatches._cache=bmItemMatches._cache||new Map()).set(reqLabel,wantedKeys)}
+ return wantedKeys.some(a=>have.some(b=>{
+  if(!a||!b)return false;
+  if(a===b)return true;
+  /* Set shorthand: "Striker" piece for "Striker's Battlegear" build,
+     "Aces and Eights" vs "Aces & Eights" (norm already folds &). */
+  return (a.startsWith(b+" ")||b.startsWith(a+" "))&&Math.min(a.length,b.length)>=5;
+ }));
+}
+function bmTalentName(text){
+ const t=String(text||"").split("(")[0].replace(/\)+\s*$/,"").replace(/^(?:chest|backpack|primary|secondary|sidearm)\s*:\s*/i,"").trim();
+ return t&&!/^(none|not stated|recommended|exotic|named|prototype)$/i.test(t)?t:"";
+}
+function bmRequirements(b){
+ if(b._bmReqs)return b._bmReqs;
+ const reqs=[],slots=slotParts(b.gear),aug=parseAugments(b.proto&&b.proto.augments);
+ const talentFor=slot=>{
+  const line=String(b.talents||"").split("\n").find(l=>new RegExp("^"+slot+":","i").test(l));
+  return line?bmTalentName(line.replace(new RegExp("^"+slot+":\\s*","i"),"")):"";
+ };
+ SLOTNAMES.forEach(sn=>{
+  const item=invCleanGear((slots[sn]||{}).item||"");if(!item||item==="—")return;
+  const targetLines=String(b.targets||"").split("\n").map(x=>x.trim())
+   .filter(x=>new RegExp("^"+sn+":","i").test(x))
+   .map(x=>x.replace(new RegExp("^"+sn+":\\s*","i"),""));
+  let stats=bmStatEntries(targetLines).filter(x=>!x.mod);
+  if(!stats.length)stats=bmStatEntries(splitTop((slots[sn]||{}).attrs||"",",")).filter(x=>!x.mod);
+  /* Dedupe repeated target lines, keep core+minor order. */
+  const seen=new Map();stats.forEach(x=>{if(!seen.has(x.name))seen.set(x.name,x)});
+  reqs.push({group:sn,slot:sn,label:item,key:invKey(sn,item),
+   stats:[...seen.values()],talent:(sn==="Chest"||sn==="Backpack")?talentFor(sn):"",
+   augment:rvParseAugment(aug[sn]||"")});
+ });
+ String(b.weapons||"").split("\n").forEach(line=>{
+  const m=line.match(/^(Primary|Secondary|Sidearm):\s*(.+)$/);if(!m)return;
+  const label=invCleanWeapon(m[2]).split("(")[0].trim();if(!label)return;
+  const inner=(m[2].match(/\((.*)\)\s*$/)||[])[1]||"";
+  const bits=splitTop(inner,",").map(x=>x.trim())
+   .filter(x=>x&&!/^(exotic|named|prototype|recommended.*|alt:.*)$/i.test(x));
+  const talent=bits.find(x=>!bmStatEntries([x]).length&&!/third attribute/i.test(x))||"";
+  const stats=bmStatEntries(bits.filter(x=>x!==talent));
+  reqs.push({group:"Weapons",slot:m[1],label,key:invKey("Weapons",label),
+   stats,talent:bmTalentName(String(talent).replace(/\)+$/,"")),augment:rvParseAugment(aug[m[1]]||"")});
+ });
+ b._bmReqs=reqs;return reqs;
+}
+function bmSlotFits(req,piece){
+ const s=String(piece.slot||"");
+ if(SLOTNAMES.includes(req.slot))return norm(s)===norm(req.slot);
+ if(req.slot==="Sidearm")return /sidearm/i.test(s);
+ return /^(primary|secondary|weapons?)$/i.test(s)&&norm(s)===norm(req.slot)||/^weapons?$/i.test(s);
+}
+function bmCandidate(req,piece){
+ if(!piece||piece.verdict==="delete"||isModSlot(piece.slot))return null;
+ if(!bmSlotFits(req,piece)||!bmItemMatches(req.label,piece))return null;
+ const changes=[];
+ /* Core + minors: every target stat name must be on the piece.
+    One missing target + one extra stat = one recalibration. */
+ const have=bmStatEntries(piece.stats||[]).filter(x=>!x.mod);
+ if(req.stats.length&&!have.length)return null; /* stats not shown: never guess */
+ const haveNames=have.map(x=>x.name),used=new Set();
+ const missingStats=[];
+ req.stats.forEach(t=>{
+  const i=haveNames.findIndex((n,j)=>n===t.name&&!used.has(j));
+  if(i<0)missingStats.push(t);else used.add(i);
+ });
+ const extraStats=have.filter((x,j)=>!used.has(j));
+ if(missingStats.length>1)return null;
+ if(missingStats.length===1){
+  if(!extraStats.length)return null;
+  changes.push("Change "+extraStats[0].text+" to "+missingStats[0].text);
+ }
+ /* Talent: required talent must be shown and match, or it is the
+    one recalibration. Not shown = not exact, do not count. */
+ if(req.talent){
+  const pt=bmTalentName(piece.talent);
+  if(!pt)return null;
+  if(norm(pt)!==norm(req.talent)){
+   if(changes.length)return null; /* only one recalibration */
+   changes.push("Change talent "+pt+" to "+req.talent);
+  }
+ }
+ /* Augment: Prototype piece must run the build augment (swap or
+    level = Modify). Exotic slot + augment shown = wrong piece. */
+ const augSeen=piece.augment?rvParseAugment(piece.augment):null;
+ if(piece.prototype&&augSeen&&augSeen.name){
+  if(!req.augment)return null;
+  if(augSeen.name!==req.augment.name)
+   changes.push("Swap augment "+augSeen.label+" to "+req.augment.label);
+  else if(augSeen.level!=null&&req.augment.level!=null&&augSeen.level<req.augment.level)
+   changes.push("Level augment "+augSeen.label+" to "+req.augment.label);
+ }
+ const exact=!changes.length&&piece.verdict!=="modify";
+ return {piece,req,changes,exact,
+  score:(exact?100:60)+(norm(piece.goes||"")===norm(req.buildName||"")?10:0)+(piece.score||0)/10};
+}
+function bmAssign(infos){
+ const pieces=(infos||[]).map((x,i)=>({...x,_id:i}))
+  .filter(x=>x.verdict!=="delete");
+ const modPieces=pieces.filter(x=>isModSlot(x.slot)||/\bmod$/i.test(String(x.name||"").trim()));
+ const gearPieces=pieces.filter(x=>!modPieces.includes(x));
+ const candidateKeys=new Set();
+ /* Index copies by slot + first name word so exact matching over
+    hundreds of reviewed pieces stays fast. */
+ const pieceIndex=new Map();
+ gearPieces.forEach(p=>{
+  const keys=p._bmKeys||(p._bmKeys=[p.name,p.brand||""].filter(Boolean).map(bmNameKey));
+  const slots=/^(primary|secondary|sidearm|weapons?)$/i.test(p.slot||"")
+   ?(/^sidearm$/i.test(p.slot)?["Sidearm"]:["Primary","Secondary"]):[p.slot];
+  slots.forEach(sl=>keys.forEach(k=>{
+   const id=sl+"|"+(k.split(" ")[0]||"");
+   if(!pieceIndex.has(id))pieceIndex.set(id,[]);
+   if(!pieceIndex.get(id).includes(p))pieceIndex.get(id).push(p);
+  }));
+ });
+ const poolFor=r=>{
+  const par=String(r.label||"").match(/^(.+?)\s*\((.+)\)\s*$/);
+  const labels=[r.label];if(par&&!/exotic/i.test(par[2]))labels.push(par[1],par[2]);
+  const out=new Set();
+  labels.forEach(l=>{const first=bmNameKey(l).split(" ")[0];
+   (pieceIndex.get(r.slot+"|"+first)||[]).forEach(p=>out.add(p))});
+  return [...out];
+ };
+ const builds=DATA.builds.map(b=>{
+  const reqs=bmRequirements(b);reqs.forEach(r=>r.buildName=b.name);
+  const cand=reqs.map(r=>poolFor(r).filter(p=>bmSlotFits(r,p)&&bmItemMatches(r.label,p)).map(p=>bmCandidate(r,p)).filter(Boolean)
+   .sort((a,c)=>c.score-a.score));
+  const demand=[...modDemand(b).values()];
+  const modUnits=demand.reduce((n,d)=>n+d.count,0);
+  const potential=cand.filter(c=>c.length).length;
+  cand.forEach((c,i)=>{if(c.length)candidateKeys.add(reqs[i].key)});
+   return {b,reqs,cand,demand,modUnits,total:reqs.length+modUnits,potential,readyPotential:potential===reqs.length};
+ }).sort((a,c)=>(c.readyPotential-a.readyPotential)||
+  (c.potential/Math.max(1,c.reqs.length)-a.potential/Math.max(1,a.reqs.length))||
+  tierRank[a.b.tier]-tierRank[c.b.tier]||a.b.rank-c.b.rank);
+ const usedPiece=new Set(),usedMod=new Set(),assignedTo=new Map();
+ const modStatOf=p=>{let st=modStatName(p.name);
+  if(!st||/^[\d.]+$/.test(st))st=modStatName((p.stats||[])[0]||"");return st};
+ const results=builds.map(x=>{
+  const have=[],missing=[],modify=[];
+  x.reqs.forEach((r,i)=>{
+   const pick=x.cand[i].find(c=>!usedPiece.has(c.piece._id));
+   if(pick){usedPiece.add(pick.piece._id);assignedTo.set(pick.piece._id,x.b.name);
+    have.push({...r,piece:pick.piece,changes:pick.changes,exact:pick.exact});
+    if(pick.changes.length||pick.piece.verdict==="modify")
+     modify.push({slot:r.slot,name:pick.piece.name,changes:pick.changes,
+      targetStats:pick.piece.targetStats||[]});
+   }else missing.push({...r,usedElsewhere:x.cand[i].length>0});
+  });
+  const haveMods=[],needMods=[];
+  x.demand.forEach(d=>{
+   let got=0;
+   for(const p of modPieces){
+    if(got>=d.count)break;
+    if(usedMod.has(p._id)||modStatOf(p)!==d.stat)continue;
+    usedMod.add(p._id);got++;
+   }
+   if(got)haveMods.push({label:modLabel(d.stat),roll:d.roll,uses:d.count,have:got});
+   if(got<d.count)needMods.push({group:"Mods",label:modLabel(d.stat),stat:d.stat,
+    quantity:d.count-got,uses:d.count,have:got,roll:d.roll});
+  });
+  const haveCount=have.length+haveMods.reduce((n,m)=>n+m.have,0);
+  const missingCount=missing.length+needMods.reduce((n,m)=>n+m.quantity,0);
+  return {b:x.b,have,missing,needMods,haveMods,modify,total:x.total,
+   haveCount,missingCount,
+   status:!missingCount?"ready":missingCount<=2?"almost":"closest"};
+ });
+ /* Ready first, then closest progress, then tier/rank. */
+ results.sort((a,c)=>(a.missingCount-c.missingCount)||
+  (c.haveCount/Math.max(1,c.total)-a.haveCount/Math.max(1,a.total))||
+  tierRank[a.b.tier]-tierRank[c.b.tier]||a.b.rank-c.b.rank);
+ results.candidateKeys=candidateKeys;return results;
+}
+let bmFilter="ready";
+window.bmSetFilter=function(v){bmFilter=v;renderBuildShop()};
+function bmLatestReviewInfos(){
+ const subs=reviewSubmissions().filter(x=>x.result);
+ if(!subs.length)return null;
+ const sub=subs.slice().sort((a,c)=>
+  reviewStatusRank(c.status)-reviewStatusRank(a.status)||reviewTime(c)-reviewTime(a))[0];
+ const sec=parseReview(sub.result).find(x=>x.kind==="pieces");
+ if(!sec||!sec.entries.length)return null;
+ return {sub,infos:sec.entries.map(cleanerPieceInfo)};
+}
+function bmCardHTML(g){
+ const b=g.b,pct=g.total?Math.round(g.haveCount/g.total*100):0;
+ const ready=g.status==="ready";
+ const haveBySlot=new Map(g.have.map(r=>[r.slot,r]));
+ const missBySlot=new Map(g.missing.map(r=>[r.slot,r]));
+ const reqs=bmRequirements(b);
+ const slotRow=r=>{
+  const h=haveBySlot.get(r.slot),m=missBySlot.get(r.slot);
+  const ok=!!h;
+  const stats=(h?bmStatEntries(h.piece.stats||[]):r.stats);
+  return `<div class="bm-slot ${ok?"ok":"miss"}">
+   <span class="bm-mark" role="img" aria-label="${ok?"Matching piece owned":"Missing piece"}">${ok?"✅":"❌"}</span>
+   <div class="bm-slotmain">
+    <div class="bm-slothead"><span class="bm-slotname">${esc(r.slot)}</span>
+     <b>${esc(h?h.piece.name:r.label)}</b>
+     ${h&&h.changes.length?`<span class="bm-mod">🟡 Modify</span>`:""}
+     ${!ok&&m&&m.usedElsewhere?`<span class="meta">your copy is assigned to a build above</span>`:""}</div>
+    <ul class="bm-stats">
+     ${stats.map(x=>`<li>${esc(x.text)}${x.mod?" (mod)":""}</li>`).join("")}
+     ${r.talent?`<li>Talent: ${esc(h&&h.piece.talent?bmTalentName(h.piece.talent):r.talent)}${h&&h.changes.some(c=>/talent/i.test(c))?` → ${esc(r.talent)}`:""}</li>`:""}
+     ${r.augment?`<li>Prototype augment: ${esc(h&&h.piece.augment?h.piece.augment:r.augment.label)}</li>`:""}
+     ${!stats.length&&!r.talent?`<li class="meta">${ok?"Exact piece owned":"Exact piece needed"}</li>`:""}
+    </ul>
+    ${h&&h.changes.length?`<div class="bm-change">🟡 ${esc(h.changes.join("; "))}</div>`:""}
+   </div></div>`;
+ };
+ const modRows=[...g.haveMods.map(m=>({ok:true,m})),...g.needMods.map(m=>({ok:false,m}))];
+ return `<article class="rv-guidecard ${ready?"ready":"almost"}">
+  <div class="rv-guidehead">${rvVerdictIcon(ready?"keep":"modify")}
+   <div class="rv-main"><div class="rv-guidename">${esc(b.name)}</div>
+   <div class="rv-guidemeta">${esc(b.tier)} tier · ${esc(b.category)}<br>${esc(b.mode)}</div></div>
+   <span class="rv-pill ${ready?"keep":"modify"}">${ready?"✓ Ready now":"● Missing "+g.missingCount}</span>
+   ${favs.has(b.slug)?`<span class="rv-savedbadge">★ Saved</span>`:""}</div>
+  <div class="rv-progress"><i style="width:${pct}%"></i></div>
+  <span class="rv-progresslabel">Exact match: ${g.haveCount} of ${g.total} ✅${g.missingCount?" · "+g.missingCount+" ❌ missing":" · every piece ✅"}</span>
+  <div class="bm-slots">${reqs.map(slotRow).join("")}
+   ${modRows.map(({ok,m})=>`<div class="bm-slot ${ok?"ok":"miss"}">
+     <span class="bm-mark" role="img" aria-label="${ok?"Matching mod owned":"Missing mod"}">${ok?"✅":"❌"}</span>
+     <div class="bm-slotmain"><div class="bm-slothead"><span class="bm-slotname">Mod</span>
+      <b>${esc(m.label)} ×${ok?m.have:m.quantity}</b>
+      <span class="meta">build uses ${m.uses}${ok?"":", assigned "+m.have}</span></div>
+      <ul class="bm-stats"><li>${esc(plainStatText(m.roll))}</li></ul></div></div>`).join("")}
+  </div>
+  <div class="rv-buildline" style="margin-top:14px"><button type="button" class="rv-openbuild" onclick="openBuild('${b.slug}')">Open full build</button></div>
+ </article>`;
+}
+function renderBuildShop(){
+ const el=$("#view-matching");if(!el)return;
+ const latest=bmLatestReviewInfos();
+ if(!latest){
+  el.innerHTML=`<h2>Build Shop</h2><p class="count">Exact piece matching from your reviewed inventory and stash. Submit a review in Inventory first — pieces only count here when slot, set/brand, core and minor stats, talent, mods and Prototype augment actually fit a build. Nothing is guessed from a piece name alone.</p>`;
+  return;
+ }
+ const results=bmAssign(latest.infos);
+ const ready=results.filter(g=>g.status==="ready");
+ const closest=results.filter(g=>g.status!=="ready"&&g.haveCount>0);
+ const shown=bmFilter==="ready"?[...ready,...closest.slice(0,20)]
+  :bmFilter==="closest"?closest.slice(0,40):results.filter(g=>g.haveCount>0);
+ el.innerHTML=`<h2>Build Shop</h2>
+ <p class="count">Exact matching from “${esc(submissionTitle(latest.sub,false))}”: ✓ Keep and 🟡 Modify pieces count only when slot, set/brand, core + minor stats, talent, mods and Prototype augment fit. Ready builds first. Each copy is assigned to one build only — duplicates go where they help most, never double-counted.</p>
+ <p class="count"><b>${ready.length} ready now</b> · ${closest.length} builds with at least one exact piece</p>
+ <div class="controls" style="margin:12px 0"><select aria-label="Build Shop filter" onchange="bmSetFilter(this.value)">
+  <option value="ready" ${bmFilter==="ready"?"selected":""}>Ready first + closest 20</option>
+  <option value="closest" ${bmFilter==="closest"?"selected":""}>Closest 40</option>
+  <option value="all" ${bmFilter==="all"?"selected":""}>All builds with an exact piece</option>
+ </select></div>
+ <div class="bm-grid">${shown.map(bmCardHTML).join("")||`<p class="count">No exact matches yet — pieces with stats or talents not shown in the review cannot be counted. Re-record showing every panel in full.</p>`}</div>`;
+}
 function rvAnalyzeBuilds(infos){
- const ownedKeys=rvOwnedKeysFromInfos(infos);
- /* Trash-only keys: matched a required piece, but every copy in
-    this review was Trash, so "Build now" must not count it as
-    owned just because it was ticked before the review. */
+ /* Exact matching (Build Shop engine): guides, ready/almost and
+    have/missing come from assigned exact pieces only. ownedKeys
+    still ticks every exact/modify candidate into the checklist;
+    trash-only keys untick. */
+ const results=bmAssign(infos);
+ const ownedKeys=new Set();
+ results.forEach(g=>g.have.forEach(r=>ownedKeys.add(r.key)));
+ (results.candidateKeys||[]).forEach(k=>ownedKeys.add(k));
  const trashKeys=new Set([...rvOwnedKeysFromInfos(infos,true)].filter(k=>!ownedKeys.has(k)));
- const empty={ready:[],almost:[],guides:[],ownedKeys,trashKeys};
- if(!ownedKeys.size)return empty;
- const mods=ownedModCounts(infos);
- const scored=DATA.builds.map(b=>{
-  const req=b._required||[];
-  const have=req.filter(r=>ownedKeys.has(r.key));
-  const missing=req.filter(r=>!ownedKeys.has(r.key));
-  const needMods=missingModDescriptors(b,mods);
-  const haveMods=[...modDemand(b).values()]
-   .map(d=>({label:modLabel(d.stat),roll:d.roll,uses:d.count,have:Math.min(d.count,mods.get(d.stat)||0)}))
-   .filter(x=>x.have>0);
-  const modify=(infos||[]).filter(x=>x.verdict==="modify"&&
-   (x.goes?norm(x.goes)===norm(b.name):(x.builds||[]).some(y=>y.slug===b.slug)))
-   .map(x=>({slot:x.slot,name:x.name,targetStats:x.targetStats||[]}));
-  return {b,have,missing,needMods,haveMods,modify,total:req.length,
-   status:!missing.length?"ready":missing.length<=2?"almost":"closest"};
- }).sort((a,c)=>a.missing.length-c.missing.length||tierRank[a.b.tier]-tierRank[c.b.tier]||a.b.rank-c.b.rank);
- const ready=scored.filter(x=>x.status==="ready");
- const almost=scored.filter(x=>x.status==="almost");
+ const ready=results.filter(g=>g.status==="ready");
+ const almost=results.filter(g=>g.status==="almost");
  let guides=[...ready.slice(0,10),...almost.slice(0,5)];
- if(!guides.length)guides=scored.filter(x=>x.missing.length<=4).slice(0,3);
- return {ready,almost,guides,ownedKeys,trashKeys};
+ if(!guides.length)guides=results.filter(g=>g.missingCount<=4&&g.haveCount>0).slice(0,3);
+ guides=guides.map(g=>({...g,total:g.total}));
+ return {ready,almost,guides,ownedKeys,trashKeys,results};
 }
 function buildGuides(){const g=store("d2-build-guides",[]);return Array.isArray(g)?g:[]}
 function rvGuideSnapshot(g,source){
  return {slug:g.b.slug,name:g.b.name,tier:g.b.tier,category:g.b.category,mode:g.b.mode,
   status:g.status,total:g.total,
-  have:g.have.map(r=>({slot:r.group,label:r.label})),
-  need:g.missing.map(r=>({slot:r.group,label:r.label})),
+  have:g.have.map(r=>({slot:r.slot||r.group,label:r.piece?r.piece.name:r.label})),
+  need:g.missing.map(r=>({slot:r.slot||r.group,label:r.label})),
   haveMods:g.haveMods,needMods:g.needMods.map(m=>({label:m.label,roll:m.roll,quantity:m.quantity,uses:m.uses,have:m.have})),
   modify:g.modify,source:source||"",dismissed:false,updatedAt:new Date().toISOString()};
 }
@@ -2790,7 +3081,7 @@ function rvGuideSteps(g){
  const b=g.b,steps=[];
  const gear=slotParts(b.gear);
  if(g.missing.length)steps.push("Farm the missing piece"+(g.missing.length>1?"s":"")+" first: "+
-  g.missing.map(r=>r.group+" — "+r.label).join(" · ")+".");
+  g.missing.map(r=>(r.slot||r.group)+" — "+r.label).join(" · ")+".");
  steps.push("Equip the 6 gear pieces: "+SLOTNAMES.map(sn=>sn+" — "+invCleanGear((gear[sn]||{}).item||"—")).join(" · ")+".");
  const wlines=String(b.weapons||"").split("\n").map(x=>x.trim()).filter(Boolean);
  const weapons=wlines.filter(l=>/^(Primary|Secondary|Sidearm):/.test(l))
@@ -2816,7 +3107,7 @@ function rvBuildGuideHTML(analysis,saved){
  if(!analysis||!analysis.guides.length)return "";
  const statusLabel={ready:"✓ Ready now",almost:"● Almost there",closest:"● Closest build"};
  const cards=analysis.guides.map(g=>{
-  const b=g.b,pct=g.total?Math.round(g.have.length/g.total*100):0;
+  const b=g.b,pct=g.total?Math.round((g.haveCount!=null?g.haveCount:g.have.length)/g.total*100):0;
   const farmItems=rvFarmItemsFromSection({entries:[{title:b.name,
    lines:reviewFarmListLines(b,[...g.missing,...g.needMods])}]});
   const detailFor=r=>farmItems.find(it=>norm(it.name)===norm(r.label)&&
@@ -2838,10 +3129,10 @@ function rvBuildGuideHTML(analysis,saved){
    <span class="rv-pill ${g.status==="ready"?"keep":"modify"}">${statusLabel[g.status]}</span>
    ${saved&&favs.has(b.slug)?`<span class="rv-savedbadge">★ Saved</span>`:""}</div>
   <div class="rv-progress"><i style="width:${pct}%"></i></div>
-  <span class="rv-progresslabel">You have ${g.have.length} of ${g.total} pieces${g.missing.length?" — missing "+g.missing.length:" — every piece"}</span>
+  <span class="rv-progresslabel">You have ${g.haveCount!=null?g.haveCount:g.have.length} of ${g.total} pieces and mods${g.missingCount?" — missing "+g.missingCount:" — every piece"}</span>
   <div class="rv-have-need">
    <div><h5 class="have">✓ You have</h5><ul>
-    ${g.have.map(r=>`<li>${esc(r.group)} — ${esc(r.label)}</li>`).join("")||"<li>Nothing yet</li>"}
+    ${g.have.map(r=>`<li>${esc(r.slot||r.group)} — ${esc(r.piece?r.piece.name:r.label)}${r.changes&&r.changes.length?` <span class="meta">🟡 ${esc(r.changes.join("; "))}</span>`:""}</li>`).join("")||"<li>Nothing yet</li>"}
     ${g.haveMods.map(m=>`<li>◆ Mod — ${esc(m.label)} ×${m.have} of ${m.uses}</li>`).join("")}
    </ul></div>
    <div><h5 class="need">● You still need</h5><ul>
