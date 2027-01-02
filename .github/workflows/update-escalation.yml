@@ -1,11 +1,14 @@
 name: Daily Escalation loot update
 on:
   schedule:
-    # 08:05 UTC daily, just after the 08:00 UTC Escalation reset.
-    # GitHub cron can run a few minutes late; that is fine.
-    - cron: "5 8 * * *"
-    # Second try at 08:35 UTC in case ProtoTrack publishes late.
-    - cron: "35 8 * * *"
+    # Escalation resets 08:00 UTC. GitHub cron is best-effort and can be
+    # delayed hours or dropped (2027-01-01 rotation landed 10:38 UTC), so
+    # retry every 10 minutes through the morning. The script no-ops once
+    # today's rotation is saved and refuses stale dates, so retries are
+    # cheap and cannot overwrite with yesterday's loot.
+    - cron: "2,12,22,32,42,52 8-13 * * *"
+    # Hourly safety catch-up the rest of the day.
+    - cron: "7 14-23,0-7 * * *"
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -17,16 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch today's Escalation rotation from ProtoTrack
         run: python3 scripts/update_escalation.py
-      - name: Generate share pages
-        run: python3 scripts/generate_share_pages.py
-      - name: Commit if the rotation or share pages changed
+      - name: Commit if the rotation changed
         run: |
-          git add escalation.json share sitemap.xml
-          if git diff --cached --quiet; then
-            echo "Rotation and share pages unchanged, nothing to commit."
+          if git diff --quiet -- escalation.json; then
+            echo "Rotation unchanged, nothing to commit."
             exit 0
           fi
           git config user.name "escalation-bot"
           git config user.email "actions@github.com"
-          git commit -m "Daily Escalation loot and share pages $(date -u +%F)"
+          git add escalation.json
+          git commit -m "Daily Escalation loot $(date -u +%F)"
           git push
